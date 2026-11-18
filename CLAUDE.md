@@ -13,6 +13,8 @@
 
 Clip 必须是正常独立应用：`LSUIElement=false` + `.regular` activation policy，显示 Dock / ⌘Tab / 前台应用菜单；启动打开主窗口，关窗可从 Dock 重开。菜单栏按钮只作为附加入口。
 
+复制提示音（本人 2026-09-07：「所有的复制都有声音……不在 clip 里复制也有声音」）：Clip 运行时，任何 App 里的复制都响，不只 Clip 内部复制；反馈与「记录开关 / 忽略应用」无关（`PasteboardWatcher.poll` 先 `onCopy` 再判断是否入库），同一次复制只响一次，失败不响，带 `org.nspasteboard.source` 标记的 `clip copy` 不响。默认开（Tink、音量 35%），设置里可关、从 `/System/Library/Sounds` 选音效、试听、调音量（`copySound*` 偏好，随配置同步）。改 Watcher / `CopyFeedback` 时别把外部复制的声音收窄回去。
+
 ## 构建 / 装机
 
 ```bash
