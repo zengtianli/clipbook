@@ -14,7 +14,7 @@ sop:
     model_key:
       not_applicable: 没有模型或助手功能，不用密钥
     updates: GitHub Releases zengtianli/clipbook（核过：v1.2.1 本地版，2026-10-03，ZIP 与 release.json）；公开本地版（CLIP_LOCAL_DISTRIBUTION）App 里检查更新读它，本人的 CloudKit 版读 iCloud 私有源
-    clean_env: Chapter 验收记录 perf/acceptance/functionality.json（2026-10-19 通过：生产 --selftest 233 项与 clip 命令行，隔离 CLIPBOOK_HOME 与偏好域）；测的是本人的 CloudKit 候选包，公开本地版没在空家目录从装到用走过
+    clean_env: python3 tests/clean_env.py（共享 clean_env.py 原生模式，记录 build/clean-env/report.json：测公开本地版 build/local-candidate/Clip.app，与当前源码不一致就先 CLIP_LOCAL_RELEASE_DIR=build/local-candidate bash release-local.sh 重出，版本与源码提交记进 notes.candidate；拷进临时目录只跑拷贝，空家目录、系统 PATH、不带本人环境变量，沙箱拦本人家目录、偏好、钥匙串、剪贴板、登录项、窗口服务器；第一次打开（edition local、数据目录在她的 Application Support/Clipbook 且读命令不建库、偏好默认、快捷键不绑、本地版无 iCloud、没 Deck 给原因）→ 写入读出（中文、链接、多行、图片入库与去重，列表、搜索、详情、改正文与标题、置顶、转换、合并、收藏夹、导出原图、删除、清空预演）→ 设置与配置导出导入（一次性偏好域，每域只写一次）→ update check 读 GitHub zengtianli/clipbook 正式发行，断网一步给“检查未完成：原因”）；窗口不在这里，归 native_ui 验收（离屏自检要隔离剪贴板，沙箱挡剪贴板服务）
     guide:
       not_applicable: 打开即用的小工具：后台记下复制过的内容，点菜单栏图标打开列表搜索取用，README 有图文说明；本人 2026-11-18 选小工具不加首次引导
   local_install: direct  # 本人 2026-10-19 补充：本机直接装本地构建；brew/TF 归 appship，本人开口才走
