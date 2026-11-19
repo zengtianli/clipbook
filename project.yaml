@@ -8,6 +8,15 @@ lifecycle: active
 bundle_id: cyou.tianli.clipbook
 origin: own
 sop:
+  shareable:
+    data: 剪贴板库存本机 ~/Library/Application Support/Clipbook/，别人从空库开始（装过 Deck 会自动导入它的历史）；设置能导出导入；本人这台另有 iCloud 历史归档，只在 CloudKit 版
+    runtime: 原生 Swift，包里就是全部，不装别的
+    model_key:
+      not_applicable: 没有模型或助手功能，不用密钥
+    updates: GitHub Releases zengtianli/clipbook（核过：v1.2.1 本地版，2026-10-03，ZIP 与 release.json）；公开本地版（CLIP_LOCAL_DISTRIBUTION）App 里检查更新读它，本人的 CloudKit 版读 iCloud 私有源
+    clean_env: Chapter 验收记录 perf/acceptance/functionality.json（2026-10-19 通过：生产 --selftest 233 项与 clip 命令行，隔离 CLIPBOOK_HOME 与偏好域）；测的是本人的 CloudKit 候选包，公开本地版没在空家目录从装到用走过
+    guide:
+      not_applicable: 打开即用的小工具：后台记下复制过的内容，点菜单栏图标打开列表搜索取用，README 有图文说明；本人 2026-11-18 选小工具不加首次引导
   local_install: direct  # 本人 2026-10-19 补充：本机直接装本地构建；brew/TF 归 appship，本人开口才走
   # 本机迭代：原 CloudKit/Developer ID 构建 + 来源回执 + --install-local；不公证或发布。
   install: ~/Dev/.venv/bin/python scripts/install-local.py
