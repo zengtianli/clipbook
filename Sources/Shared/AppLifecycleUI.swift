@@ -1428,13 +1428,14 @@ enum LifecycleLanguage: String, CaseIterable {
         guard domain.hasPrefix("/") else { return true }
         return NSDictionary(contentsOfFile: domain + ".plist")?[key] as? [String] == (choice == .system ? nil : [choice.rawValue])
     }
-    /// The interface language the saved choice resolves to at the next launch.
+    /// The interface language the saved choice resolves to at the next launch: by the app's own localizations when it
+    /// declares any, as `LifecycleText.language` does in the running app (an app with Chinese only opens in Chinese).
     static var resolved: LifecycleText.Language {
-        switch current {
-        case .system: return LifecycleText.resolve(UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?[key] as? [String] ?? Locale.preferredLanguages)
-        case .chinese: return .chinese
-        case .english: return .english
-        }
+        let wanted = current == .system
+            ? UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)?[key] as? [String] ?? Locale.preferredLanguages
+            : [current.rawValue]
+        let declared = bundle.localizations.filter { $0 != "Base" }
+        return LifecycleText.resolve(declared.isEmpty ? wanted : Bundle.preferredLocalizations(from: declared, forPreferences: wanted))
     }
     static var needsRelaunch: Bool { resolved != LifecycleText.language }
 
