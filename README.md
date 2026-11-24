@@ -86,6 +86,7 @@ clip shortcut set search opt+cmd+f · clip shortcut set pause ⌃⌥P --scope gl
 clip start · clip quit                     # 后台启动 Clip（不出主窗口、不抢焦点）· 退出 Clip
 clip config status --json · clip config export -o clip-config.json · clip config import clip-config.json --yes   # 「配置与更新」的导出与导入
 clip config sync on --yes                  # 请运行中的 Clip 打开「使用 iCloud 记住配置」
+clip config language --json · clip config language set en --yes   # 「界面语言」：读当前选择与可选值（只读）；改成 system | zh-Hans | en，Clip 重新打开后生效（命令不重开它），没存上退出 1
 clip update check --json                   # 「检查更新」：当前版本、此渠道最新版本、有没有新版、怎么升级（只读，不下载不安装）
 clip update install --dry-run --json · clip update install --yes   # 「升级到新版…」：验证发行包与签名、替换当前 App，运行中的先退出、换好再重开
 clip copy 1234                             # 改写系统剪贴板：只在用户明确要求时使用

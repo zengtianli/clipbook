@@ -1406,15 +1406,27 @@ enum LifecycleLanguage: String, CaseIterable {
     }
     /// The one way the choice is saved: the settings rows and `config language set` both come here. Only this key is
     /// written, so a command never puts an older copy of a running app's other preferences back.
-    static func set(_ choice: LifecycleLanguage) {
-        guard !domain.isEmpty else { return }
+    /// False when the choice did not reach the disk; nobody is told of a change then. `current` and `stored` cannot answer
+    /// that: after a refused write this process goes on reading the value it could not save.
+    @discardableResult
+    static func set(_ choice: LifecycleLanguage) -> Bool {
+        guard !domain.isEmpty else { return false }
         CFPreferencesSetValue(key as CFString, choice == .system ? nil : [choice.rawValue] as CFArray, domain as CFString,
                               kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-        synchronize()
+        guard synchronize(), onDisk(choice) else { return false }
         NotificationCenter.default.post(name: changed, object: nil)
+        return true
     }
-    private static func synchronize() {
+    /// False when the preferences system could not write the domain (a directory it cannot write to, a plain file in its place).
+    @discardableResult
+    private static func synchronize() -> Bool {
         CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+    }
+    /// An isolated run's file, read back from the disk: the preferences system also accepts a write it then cannot put there
+    /// (a locked file). An app's own domain has no path to read (its container or not): there `synchronize` is the answer.
+    private static func onDisk(_ choice: LifecycleLanguage) -> Bool {
+        guard domain.hasPrefix("/") else { return true }
+        return NSDictionary(contentsOfFile: domain + ".plist")?[key] as? [String] == (choice == .system ? nil : [choice.rawValue])
     }
     /// The interface language the saved choice resolves to at the next launch.
     static var resolved: LifecycleText.Language {

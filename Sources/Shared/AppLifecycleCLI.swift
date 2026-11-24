@@ -363,8 +363,10 @@ enum AppLifecycleCLI {
         defer { LifecycleLanguage.bundle = own }
         guard !LifecycleLanguage.domain.isEmpty else { throw Failure(exit: 1, code: "failed", message: "\(product.name) 没有包标识，读不到它的界面语言") }
         let pids = running(product), before = LifecycleLanguage.current
+        // A save that did not reach the disk still reads back as the new choice in this process: what `set` answered decides.
+        var refused = false
         // A saved override the row cannot show (another language) reads as 跟随系统; choosing 跟随系统 still removes it.
-        func saved(_ choice: LifecycleLanguage) -> Bool { LifecycleLanguage.current == choice && (choice != .system || LifecycleLanguage.stored == nil) }
+        func saved(_ choice: LifecycleLanguage) -> Bool { !refused && LifecycleLanguage.current == choice && (choice != .system || LifecycleLanguage.stored == nil) }
         guard setting else {
             let state = languageState(product, pids)
             return Output(body: state.body, text: "界面语言：\(named(before)) · 可选：" + LifecycleLanguage.allCases.map(named).joined(separator: "、") + "\n" + state.sentence)
@@ -383,9 +385,9 @@ enum AppLifecycleCLI {
                           message: "会把 \(product.name) 的界面语言从 \(named(before)) 改为 \(named(target))，重新打开后生效：确认请加 --yes（或先 --dry-run）")
         }
         if changes {
-            LifecycleLanguage.set(target)
+            refused = !LifecycleLanguage.set(target)
             guard saved(target) else {
-                throw Failure(exit: 1, code: "language_not_saved", message: "界面语言没有存上，仍是 \(named(LifecycleLanguage.current))")
+                throw Failure(exit: 1, code: "language_not_saved", message: "界面语言没有存上，仍是 \(named(before))")
             }
             LifecycleLanguage.announce(target)
         }
