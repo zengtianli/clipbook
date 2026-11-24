@@ -58,7 +58,8 @@ code, bad, _ = run("version", "--definitely-not-a-flag", "--json")
 check(code == 2 and bad["ok"] is False and bad["error"] == "usage" and bad["command"] == "version", "version 多余的参数退出 2")
 help_lines = [l.strip() for l in run("--help")[2].stdout.splitlines()]
 unlisted = [c for c in ["unpin", "pause", "resume", "ignore add", "ignore remove", "shortcut set", "shortcut scope", "shortcut clear", "cloud show", "cloud list",
-                        "cloud favorite", "cloud unfavorite", "cloud delete", "config import", "config language", "config language set", "update check", "update install", "start", "quit"]
+                        "cloud favorite", "cloud unfavorite", "cloud delete", "config import", "config language", "config language set", "update check", "update install", "update options",
+                        "shortcut set menuBarPanel", "shortcut clear menuBarPanel", "start", "quit"]
             if not any(l == c or l.startswith(c + " ") for l in help_lines)]
 check(not unlisted, f"顶层帮助在行首列出每个子命令{'（缺 ' + '、'.join(unlisted) + '）' if unlisted else ''}")
 for cmd in ["status", "stats", "list", "search", "show", "copy", "export", "add", "edit", "transform", "pin", "unpin", "delete",
@@ -108,6 +109,49 @@ check(code == 2 and cf["error"] == "conflict" and cf["conflict"]["action"] == "s
       "shortcut set：被占用退出 2 并写明是谁（conflict），⌘⇧V 被拒，--dry-run 不写")
 check(run("shortcut", "clear", "--all", "--json")[1]["changed"] is True and run("settings", "--json")[1]["settings"]["shortcuts"] == [],
       "shortcut clear --all 清掉 set 存下的绑定")
+# 配置与更新 → 菜单栏 →「弹出菜单栏面板」：同一条 shortcut 命令（隔离偏好域，什么也不注册）。
+panel = lambda: run("shortcut", "list", "--json")[1]["menu_bar_panel"]
+first = panel()
+code, ps, _ = run("shortcut", "set", "menuBarPanel", "ctrl+opt+shift+k", "--json")
+second = panel()
+check(first["keys"] == "⌃⌥V" and first["is_default"] is True and code == 0 and ps["set"]["previous"] == {"keys": "⌃⌥V", "scope": "global"}
+      and second["keys"] == "⌃⌥⇧K" and second["is_default"] is False and second["registration"] == ("unknown" if running_now() else "app_not_running"),
+      "shortcut set menuBarPanel 存下弹出菜单栏面板的组合，shortcut list 读回")
+code, bad, _ = run("shortcut", "set", "menuBarPanel", "cmd+shift+v", "--json")
+check(code == 2 and bad["error"] == "invalid" and run("shortcut", "scope", "menuBarPanel", "global")[0] == 2 and run("shortcut", "clear", "menuBarPanel")[0] == 0
+      and panel()["keys"] is None and panel()["status"] == "未设置", "menuBarPanel：⌘⇧V 被拒、没有范围可改；clear 后是未设置")
+# 更新选项：每一项单独存上并读回。隔离运行存在自己数据目录推出来的测试域，用完删掉。
+def options(): return run("update", "options", "--json")[1]["options"]
+code, op, _ = run("update", "options", "--json"); text = run("update", "options")[2].stdout
+code2, e, _ = run("update", "options", "--interval", "6", "--json")
+check(code == 0 and op["options"]["automaticCheck"] is False and op["options"]["intervalHours"] == 24 and op["source"] and op["history"] == {}
+      and "自动检查更新：关 · 检查间隔：24 小时" in text and "发行来源：" in text and code2 == 2 and e["error"] == "confirmation_required" and options() == op["options"],
+      "update options 只读报告选项、发行来源与检查记录（文字也写得出来）；没有 --yes 不写")
+def sets(args, reads): return run("update", "options", *args, "--yes", "--json")[0] == 0 and reads(options())
+saved = {"自动检查更新": sets(["--auto-check", "on"], lambda o: o["automaticCheck"] is True),
+         "检查间隔": sets(["--interval", "168"], lambda o: o["intervalHours"] == 168),
+         "自动下载新版": sets(["--auto-download", "on"], lambda o: o["automaticDownload"] is True and o["automaticInstall"] is False),
+         "空闲时自动安装": sets(["--auto-install", "on"], lambda o: o["automaticInstall"] is True),
+         "跳过此版": sets(["--skip", "9.9/1"], lambda o: o["skippedBuild"] == "9.9/1"),
+         "不再跳过": sets(["--skip", "clear"], lambda o: "skippedBuild" not in o),
+         "明天提醒": sets(["--remind", "24"], lambda o: o["remindAfter"] > time.time() + 23 * 3600),
+         "取消延后": sets(["--remind", "0"], lambda o: "remindAfter" not in o)}
+if v["edition"] == "icloud": saved["发行渠道"] = sets(["--channel", "beta"], lambda o: o["channel"] == "beta")
+else: saved["发行渠道（本地版由发行源决定）"] = run("update", "options", "--channel", "beta", "--yes")[0] == 2
+check(all(saved.values()), "update options --yes 逐项存上并读回：" + "、".join(k for k, ok in saved.items() if ok) + ("" if all(saved.values()) else "；没做到：" + "、".join(k for k, ok in saved.items() if not ok)))
+# The domain's name is a hash of the directory as Foundation spells it, which drops /private once the directory exists.
+place, removed = os.path.realpath(os.path.join(os.environ["HOME_DIR"], "Configuration")), False
+for spelling in {place, place.removeprefix("/private")}:
+    digest = 0xcbf29ce484222325
+    for byte in spelling.encode(): digest = ((digest ^ byte) * 0x100000001b3) & 0xffffffffffffffff
+    domain = "test.tianli.shared-update." + format(digest, "x")
+    plist = os.path.expanduser(f"~/Library/Preferences/{domain}.plist")
+    if subprocess.run(["/usr/bin/defaults", "delete", domain], capture_output=True, timeout=20).returncode == 0: removed = True
+    for _ in range(30):   # the preferences daemon writes the emptied file back a moment later, more than once
+        if os.path.exists(plist): os.remove(plist)
+        if not removed: break
+        time.sleep(0.2)
+check(removed and options()["automaticCheck"] is False, "update options 的测试域已删（不留在本人的偏好目录里）")
 cfg = os.path.join(work, "config.json")
 code, ex, _ = run("config", "export", "-o", cfg, "--json")
 check(code == 0 and ex["bytes"] == os.path.getsize(cfg) > 0 and run("config", "export", "-o", cfg)[0] == 2, "config export 写出文件；已存在要 --force")

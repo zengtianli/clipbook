@@ -271,6 +271,46 @@ final class ClipShortcuts: ObservableObject {
     }
 }
 
+#if !APP_STORE
+/// 「配置与更新…」→ 菜单栏 →「弹出菜单栏面板」: the one global key that comes with a default (⌃⌥V). The key itself is the
+/// shared `MenuBarHotKey`; this is what Clip adds: which defaults it lives in, the name `clip shortcut` uses for it,
+/// following a change another process stored, and what the running app reports about it.
+@MainActor
+enum ClipPanelKey {
+    /// Beside the ClipAction names in `clip shortcut set|clear`.
+    nonisolated static let name = "menuBarPanel"
+    nonisolated static let title = "弹出菜单栏面板"
+    nonisolated static let defaultLabel = "⌃⌥V"
+    /// The binding the running app last handed to the system.
+    private static var applied: MenuBarHotKey.Chord?
+
+    /// The chord as `MenuBarHotKey.chord` reads it: nothing stored means the default, "" means it was cleared.
+    static func chord(_ defaults: UserDefaults) -> MenuBarHotKey.Chord? {
+        guard let text = defaults.string(forKey: MenuBarHotKey.bindingKey) else { return MenuBarHotKey.Chord(defaultLabel) }
+        return text.isEmpty ? nil : MenuBarHotKey.Chord(text)
+    }
+    /// The running app only: registers the key and gives the shared window its row.
+    static func install() {
+        applied = MenuBarHotKey.install(default: defaultLabel, defaults: AppPreferences.defaults).chord
+    }
+    /// `clip shortcut set|clear menuBarPanel` stored another binding: register it (the shared window's row follows).
+    /// An unchanged binding is left alone, so other preference changes never drop and retake the key.
+    static func follow() {
+        guard let hotKey = MenuBarHotKey.shared, hotKey.chord != applied else { return }
+        applied = hotKey.chord
+        hotKey.register()
+    }
+    /// What only this process knows, for `clip shortcut list`. nil when this process installed no key.
+    static func report() -> ClipRuntimeState.Shortcut? {
+        guard let hotKey = MenuBarHotKey.shared else { return nil }
+        guard let chord = hotKey.chord else { return .init(keys: "", registered: false, status: "未设置") }
+        // The row's reason follows the interface language; what `clip` prints does not, so it is the row's Chinese sentence.
+        let refused = chord.isUsable ? "\(chord.label) 已被别的 App 或系统占用，请换一个组合。" : "请用 ⌘、⌃ 或 ⌥ 加字母、数字或 F 键。"
+        return .init(keys: chord.label, registered: hotKey.error == nil, status: hotKey.error == nil ? "已启用 · 全局" : refused)
+    }
+}
+#endif
+
 private struct KeyCapture: NSViewRepresentable {
     let active: Bool
     let captured: (ClipKey?) -> Void

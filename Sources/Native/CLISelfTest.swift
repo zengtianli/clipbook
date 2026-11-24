@@ -201,10 +201,15 @@ enum CLISelfTest {
                                       "pin", "unpin", "merge", "delete", "clear", "collection", "settings set", "pause", "resume", "ignore add",
                                       "ignore remove", "shortcut set", "shortcut scope", "shortcut clear", "config import", "import-deck", "copy", "cloud push",
                                       "cloud favorite", "cloud unfavorite", "cloud delete", "config sync", "update install", "start", "quit"]
+        #if !APP_STORE
+        let sharedCommands: [String] = ["config language", "config language set", "update options", "shortcut set menuBarPanel", "shortcut clear menuBarPanel"]
+        #else
+        let sharedCommands: [String] = []
+        #endif
         func helpLists(_ name: String) -> Bool {
             helpLines.contains { (line: String) -> Bool in line == name || line.hasPrefix(name + " ") || line.hasPrefix(name + "|") }
         }
-        let unlisted: [String] = helpCommands.filter { !helpLists($0) }
+        let unlisted: [String] = (helpCommands + sharedCommands).filter { !helpLists($0) }
         let afterWindow: String = helpText.components(separatedBy: "仅在窗口中").last ?? ""
         let windowOnly: String = afterWindow.components(separatedBy: "仅在 iPhone").first ?? ""
         // Every item of the window has a command now: no 暂无命令 section, and nothing with a command is left under 仅在窗口中.
@@ -285,6 +290,60 @@ enum CLISelfTest {
         check(misread.isEmpty && roundTrip && ClipKey(parsing: "cmd++") == nil && ClipKey(parsing: "+") == nil && ClipKey(parsing: "  ") == nil,
               "组合键写法解析：标签与名字两种写法得到同一个键" + (misread.isEmpty ? "" : "（错：" + misread.joined(separator: " ") + "）") + "，list 打印的标签能原样写回")
         check(clip("shortcut", "clear", "--all", "--json").json["changed"] as? Bool == true && storedBindings().isEmpty, "shortcut clear --all 清掉 set 存下的全部绑定")
+
+        #if !APP_STORE
+        // 「弹出菜单栏面板」: the same stored binding as the shared window's row (MenuBarHotKey.bindingKey). Nothing is registered
+        // in this process; the registration is what a running app reported, here a report written by hand.
+        func panelRow() -> [String: Any]? { clip("shortcut", "list", "--json").json["menu_bar_panel"] as? [String: Any] }
+        func storedPanel() -> String? { defaults.string(forKey: MenuBarHotKey.bindingKey) }
+        let panelDefault = panelRow()
+        check(panelDefault?["action"] as? String == "menuBarPanel" && panelDefault?["keys"] as? String == "⌃⌥V" && panelDefault?["is_default"] as? Bool == true
+              && panelDefault?["registration"] as? String == "app_not_running" && storedPanel() == nil
+              && clip("shortcut", "list").out.contains("menuBarPanel\t⌃⌥V\tglobal\t已保存"), "shortcut list 读弹出菜单栏面板的全局键：没改过是默认 ⌃⌥V，只读不写")
+        let panelSet = clip("shortcut", "set", "menuBarPanel", "ctrl+opt+shift+k", "--json")
+        let panelPlan = panelSet.json["set"] as? [String: Any]
+        check(panelSet.code == 0 && panelSet.json["changed"] as? Bool == true && panelSet.json["command"] as? String == "shortcut set" && storedPanel() == "⌃⌥⇧K"
+              && panelPlan?["keys"] as? String == "⌃⌥⇧K" && panelPlan?["scope"] as? String == "global" && (panelPlan?["previous"] as? [String: Any])?["keys"] as? String == "⌃⌥V"
+              && panelRow()?["keys"] as? String == "⌃⌥⇧K" && panelRow()?["is_default"] as? Bool == false && storedBindings().isEmpty
+              && clip("shortcut", "set", "menubarpanel", "⌃⌥⇧K", "--json").json["changed"] as? Bool == false,
+              "shortcut set menuBarPanel 存进窗口那一行的同一份偏好，list 读回；同一个组合不再写")
+        _ = clip("shortcut", "set", "search", "⌃⌥S")
+        let panelTaken = clip("shortcut", "set", "menuBarPanel", "ctrl+opt+s", "--json")
+        let panelRefused: [[String]] = [["cmd+shift+v"], ["k"], ["shift+k"], ["cmd+c"], ["ctrl+opt+tab"], ["ctrl+opt+f13"], ["hyper+k"], [""]]
+        let panelCodes = panelRefused.map { clipArgs(["shortcut", "set", "menuBarPanel"] + $0 + ["--json"]) }
+        check(panelTaken.code == 2 && panelTaken.json["error"] as? String == "conflict" && (panelTaken.json["conflict"] as? [String: Any])?["action"] as? String == "search"
+              && panelCodes.allSatisfy { $0.code == 2 && $0.json["error"] as? String == "invalid" } && storedPanel() == "⌃⌥⇧K",
+              "shortcut set menuBarPanel：被 Clip 的动作占用退出 2 conflict；⌘⇧V、没有修饰键、系统编辑组合、不支持的键、认不出的写法退出 2，都不写")
+        check(clip("shortcut", "set", "menuBarPanel", "⌃⌥J", "--scope", "global").code == 2 && clip("shortcut", "scope", "menuBarPanel", "application").code == 2
+              && clip("shortcut", "set", "menuBarPanel").code == 2 && clip("shortcut", "clear", "menuBarPanel", "--all").code == 2 && clip("shortcut", "clear", "menuBarPanel", "extra").code == 2
+              && clip("shortcut", "set", "nope", "⌃⌥J").err.contains("menuBarPanel") && storedPanel() == "⌃⌥⇧K", "menuBarPanel 始终是全局键：给范围、缺组合键、多余参数都是用法错误（退出 2）")
+        let panelDry = clip("shortcut", "set", "menuBarPanel", "⌃⌥J", "--dry-run", "--json")
+        check(panelDry.code == 0 && panelDry.json["would_change"] as? Bool == true && panelDry.json["changed"] as? Bool == false && storedPanel() == "⌃⌥⇧K",
+              "shortcut set menuBarPanel --dry-run 只报告")
+        appPIDs = [4343]
+        func panelReport(_ keys: String, _ registered: Bool, _ status: String) {
+            ClipRuntimeState(pid: 4343, updatedAt: Date(), accessibilityTrusted: false, shortcuts: [:], cloud: nil,
+                             menuBarPanel: .init(keys: keys, registered: registered, status: status)).write(home: home)
+        }
+        panelReport("⌃⌥⇧K", true, "已启用 · 全局")
+        let panelLive = panelRow()
+        panelReport("⌃⌥⇧K", false, "⌃⌥⇧K 已被别的 App 或系统占用，请换一个组合。")
+        let panelOccupied = panelRow()
+        panelReport("⌃⌥V", true, "已启用 · 全局")   // the app has not followed yet: its answer is about another chord
+        let panelBehind = panelRow()
+        check(panelLive?["registration"] as? String == "registered" && panelLive?["status"] as? String == "已启用 · 全局"
+              && panelOccupied?["registration"] as? String == "failed" && (panelOccupied?["status"] as? String)?.contains("占用") == true
+              && panelBehind?["registration"] as? String == "unknown" && (panelBehind?["status"] as? String)?.hasPrefix("已保存") == true,
+              "shortcut list 的 menu_bar_panel 读到运行中的 App 报告的 registered / failed（占用提示）；报告的不是这个组合时是 unknown")
+        appPIDs = []
+        try? FileManager.default.removeItem(at: ClipRuntimeState.url(home: home))
+        check(clip("shortcut", "clear", "--all", "--json").json["changed"] as? Bool == true && storedPanel() == "⌃⌥⇧K"
+              && clip("shortcut", "clear", "menuBarPanel", "--json").json["changed"] as? Bool == true && storedPanel() == "" && panelRow()?["keys"] is NSNull
+              && panelRow()?["status"] as? String == "未设置" && panelRow()?["registration"] is NSNull
+              && clip("shortcut", "clear", "menuBarPanel", "--json").json["changed"] as? Bool == false,
+              "shortcut clear menuBarPanel 清除它（存成空，不回到默认）；clear --all 只清 Clip 的动作")
+        defaults.removeObject(forKey: MenuBarHotKey.bindingKey)
+        #endif
 
         // What only the running app knows reaches the command line through ClipRuntimeState: the app-side publisher runs
         // here over a shortcut centre whose key backend refuses ⌥⌘G, with an injected Accessibility answer.
@@ -386,9 +445,10 @@ enum CLISelfTest {
         let feedRoot = tmp.appendingPathComponent("cli-update-feed", isDirectory: true)
         let feed = feedRoot.appendingPathComponent("TianliApps/Updates/\(ClipCLI.appBundleID)/cloud", isDirectory: true)
         try? FileManager.default.createDirectory(at: feed, withIntermediateDirectories: true)
-        func publish(_ version: String, _ build: String, _ command: [String] = ["update", "check", "--json"]) -> Result {
-            let release: [String: Any] = ["version": version, "build": build, "bundle_id": ClipCLI.appBundleID, "channel": "cloud",
+        func publish(_ version: String, _ build: String, _ command: [String] = ["update", "check", "--json"], notes: (text: String, at: String)? = nil) -> Result {
+            var release: [String: Any] = ["version": version, "build": build, "bundle_id": ClipCLI.appBundleID, "channel": "cloud",
                                           "filename": "Clip-\(version).zip", "sha256": String(repeating: "a", count: 64), "size_bytes": 10]
+            if let notes { release["notes"] = notes.text; release["published_at"] = notes.at }
             try? JSONSerialization.data(withJSONObject: release).write(to: feed.appendingPathComponent("release.json"))
             setenv("APP_LIFECYCLE_CLOUD_DIR", feedRoot.path, 1)
             defer { unsetenv("APP_LIFECYCLE_CLOUD_DIR") }
@@ -405,6 +465,14 @@ enum CLISelfTest {
         check(current.code == 0 && current.json["state"] as? String == "up_to_date" && current.json["update_available"] as? Bool == false
               && (current.json["upgrade"] as? [String: Any])?["button"] is NSNull, "update check 已是最新时如实报告")
         check(((try? FileManager.default.contentsOfDirectory(atPath: feed.path)) ?? []) == ["release.json"], "update check 不下载、不安装")
+        // 更新内容…: the notes and the date the channel published, with --json and in the text; absent is said, never invented.
+        let notes = (text: "修了复制提示音", at: "2026-11-24T00:00:00Z")
+        let noted = publish("99.0", "1", notes: notes).json["latest"] as? [String: Any]
+        let notedText = publish("99.0", "1", ["update", "check"], notes: notes).out
+        check(noted?["notes"] as? String == notes.text && noted?["published_at"] as? String == notes.at
+              && notedText.contains("发布：" + notes.at) && notedText.contains("更新内容：" + notes.text)
+              && (newer.json["latest"] as? [String: Any])?["notes"] is NSNull && publish("99.0", "1", ["update", "check"]).out.contains("此渠道没有提供更新内容"),
+              "update check 给出更新内容与发布日期（--json 与文字都有），渠道没提供时如实说")
         // 升级到新版: the shared layer's install, as far as an isolated run may go. Nothing here replaces a bundle.
         let installDry = publish("99.0", "1", ["update", "install", "--dry-run", "--json"])
         let installPlan = installDry.json["would_install"] as? [String: Any]
@@ -429,6 +497,22 @@ enum CLISelfTest {
         let installNoFeed = publish("0", "0", ["update", "install", "--definitely-not-a-flag", "--json"])
         check(installNoFeed.code == 2 && installNoFeed.json["error"] as? String == "usage" && installNoFeed.json["command"] as? String == "update install",
               "update install 参数错误退出 2、usage")
+        #endif
+        #if !APP_STORE
+        // 更新选项: reading, the dry run and the refusals, which write nothing. Saving each option and reading it back is in
+        // tests/test-cli.sh: that writes a preferences domain, which only a process outside can remove for good.
+        func options(_ args: String...) -> Result { clipArgs(["update", "options"] + args + ["--json"]) }
+        func stored() -> [String: Any] { options().json["options"] as? [String: Any] ?? [:] }
+        let optionsRead = options()
+        check(optionsRead.code == 0 && stored()["automaticCheck"] as? Bool == false && stored()["intervalHours"] as? Int == 24
+              && optionsRead.json["source"] is String && (optionsRead.json["history"] as? [String: Any])?.isEmpty == true
+              && clip("update", "options").out.contains("自动检查更新：关 · 检查间隔：24 小时") && clip("update", "options").out.contains("发行来源："),
+              "update options 只读报告每个更新选项、发行来源与检查记录；不带 --json 也写得出来")
+        let optionsUnconfirmed = options("--auto-check", "on"), optionsDry = options("--auto-check", "on", "--interval", "6", "--dry-run")
+        check(optionsUnconfirmed.code == 2 && optionsUnconfirmed.json["error"] as? String == "confirmation_required" && optionsDry.code == 0
+              && (optionsDry.json["would_set"] as? [String: Any])?["intervalHours"] as? Int == 6 && stored()["automaticCheck"] as? Bool == false
+              && clip("update", "options", "--interval", "6", "--dry-run").out.contains("将保存（未执行）") && options("--interval", "0", "--yes").code == 2
+              && options("--skip", "next week", "--yes").code == 2 && options("extra").code == 2, "update options 没有 --yes、--dry-run、值不对都不写")
         #endif
         let badUpdate = clip("update", "--json"), badUpdateFlag = clip("update", "check", "--definitely-not-a-flag", "--json")
         check(badUpdate.code == 2 && badUpdate.json["error"] as? String == "usage" && badUpdateFlag.code == 2

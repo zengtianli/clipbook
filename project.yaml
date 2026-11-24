@@ -138,6 +138,11 @@ sop:
       command: clip quit
     - name: 启动 Clip（后台启动，不出主窗口、不抢焦点）
       command: clip start
+    # 设置 · 语言（设置窗口第一节与「配置与更新…」第一行是同一个控件；商店版是 StoreLanguage，没有这条命令）
+    - name: 界面语言（跟随系统 / 简体中文 / English，当前选择与要不要重开）
+      command: clip config language
+    - name: 界面语言 · 选择
+      command: clip config language set
     # 设置 · 通用
     - name: 记录偏好与全部设置（读）
       command: clip settings
@@ -204,6 +209,15 @@ sop:
       command: clip shortcut scope
     - name: 清除绑定、清除所有快捷键
       command: clip shortcut clear
+    # 配置与更新 · 菜单栏（共享 MenuBarHotKey，默认 ⌃⌥V；动作名 menuBarPanel，JSON 在 shortcut list 的 menu_bar_panel）
+    - name: 弹出菜单栏面板 · 当前组合与状态（含被占用的提示）
+      command: clip shortcut list
+    - name: 弹出菜单栏面板 · 换成写出的组合
+      command: clip shortcut set
+    - name: 弹出菜单栏面板 · 清除
+      command: clip shortcut clear
+    - name: 弹出菜单栏面板 · 录制（点按钮后按下组合键，Esc 取消、Delete 清除）
+      human: 按键捕获要真人按；把写出来的组合键存下用 clip shortcut set menuBarPanel，清除用 clip shortcut clear menuBarPanel
     # 配置与更新
     - name: 当前版本
       command: clip version
@@ -222,6 +236,25 @@ sop:
       command: clip update check
     - name: 升级到新版… / 下载新版…
       command: clip update install
+    - name: 更新内容…（发行说明与发布日期）
+      command: clip update check
+    # 更新选项：clip update options 不带选项读现状，带选项加 --yes 保存（--auto-check / --interval / …），窗口随即跟着变。
+    - name: 发行来源与检查记录
+      command: clip update options
+    - name: 发行渠道（选择）
+      command: clip update options
+    - name: 自动检查更新
+      command: clip update options
+    - name: 检查间隔
+      command: clip update options
+    - name: 自动下载新版
+      command: clip update options
+    - name: 空闲时自动安装
+      command: clip update options
+    - name: 跳过此版 / 不再跳过
+      command: clip update options
+    - name: 明天提醒
+      command: clip update options
   account:
     mode: none
     rationale: 本地剪贴板工具，没有产品账号、注册或登录；可选的 iCloud 历史归档与配置同步使用本机已登录的 Apple 账户（系统管理的 CloudKit 私有库与 iCloud Drive），不由本产品创建或管理账号。

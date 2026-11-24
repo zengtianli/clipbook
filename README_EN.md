@@ -69,11 +69,14 @@ clip cloud on --yes · clip cloud off --yes # ask the running Clip to flip the "
 clip cloud favorite <key> · clip cloud unfavorite <key> · clip cloud delete <key> --yes   # favorite, unfavorite, delete as on iPhone / iPad (the same synced history, written by the running Clip)
 clip shortcut list --json · clip shortcut scope search global · clip shortcut clear search   # view, re-scope or clear shortcuts
 clip shortcut set search opt+cmd+f · clip shortcut set pause ⌃⌥P --scope global   # give an action a chord written out (the same save as recording it in the window; exit 2 naming the holder when it is taken)
+clip shortcut set menuBarPanel ctrl+opt+v · clip shortcut clear menuBarPanel   # the global key of "Open the menu bar panel" (default ⌃⌥V; read back as menu_bar_panel in shortcut list --json, including a refusal)
 clip start · clip quit                     # start Clip in the background (no main window, no focus change) · quit Clip
 clip config status --json · clip config export -o clip-config.json · clip config import clip-config.json --yes   # export / import of the "配置与更新" window
 clip config sync on --yes                  # ask the running Clip to turn on "使用 iCloud 记住配置"
+clip config language --json · clip config language set en --yes   # the interface language: read it and its choices (read-only); change it to system | zh-Hans | en, shown after Clip reopens (the command does not reopen it)
 clip update check --json                   # "Check for updates": current version, latest on this channel, whether a newer one exists and how to upgrade (read-only; downloads and installs nothing)
 clip update install --dry-run --json · clip update install --yes   # "升级到新版…": verify the release and its signature, replace this app; a running Clip quits first and is reopened afterwards
+clip update options --json · clip update options --auto-check on --interval 24 --yes   # update options and check history: read-only without options; automatic checks, interval, automatic download, install when idle, channel, skip and remind are each settable
 clip copy 1234                             # replaces the system clipboard: use only when the user asks for it
 ```
 

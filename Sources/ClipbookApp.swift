@@ -220,7 +220,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 #if !APP_STORE
                 // 菜单栏下拉快捷键 = 左键点图标（Clip 左键开主窗口，本人 2026-10-20 认可）；常驻菜单栏，关窗只隐藏、真退出在菜单里。
                 // 只在用户的 Clip 里装：隔离预览、自测和 `clip` 命令行都不经过这里。
-                MenuBarHotKey.install(default: "⌃⌥V")
+                ClipPanelKey.install()
                 MenuBarResident.install()
                 #endif
             }
@@ -292,7 +292,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         ClipSignal.observe(ClipSignal.preferencesChanged, scope: AppPreferences.domain) {
             AppSettings.shared.reload(); AppModel.shared.applySettings()
-            AppDelegate.shared.shortcuts.reload()   // `clip shortcut scope|clear`, `clip config import`
+            AppDelegate.shared.shortcuts.reload()   // `clip shortcut set|scope|clear`, `clip config import`
+            #if !APP_STORE
+            ClipPanelKey.follow()                   // `clip shortcut set|clear menuBarPanel`
+            AppDelegate.shared.runtimeState?.publish()
+            #endif
         }
         // `clip config sync on|off`: the 配置与更新 window's 「使用 iCloud 记住配置」 checkbox, run by this app.
         ClipSignal.observe(ClipSignal.configSyncEnableRequested, scope: AppPreferences.domain) { AppDelegate.shared.configuration?.setEnabled(true) }

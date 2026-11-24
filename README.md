@@ -83,12 +83,14 @@ clip cloud on --yes · clip cloud off --yes # 请运行中的 Clip 拨「iCloud 
 clip cloud favorite <key> · clip cloud unfavorite <key> · clip cloud delete <key> --yes   # iPhone / iPad 上的收藏、取消收藏、删除（同一份同步历史，由运行中的 Clip 改写）
 clip shortcut list --json · clip shortcut scope search global · clip shortcut clear search   # 快捷键的查看、作用范围、清除
 clip shortcut set search opt+cmd+f · clip shortcut set pause ⌃⌥P --scope global   # 给动作设组合键（写出来的组合键，等同在窗口里录制并保存；被占用时退出 2 并写明是谁）
+clip shortcut set menuBarPanel ctrl+opt+v · clip shortcut clear menuBarPanel   # 「配置与更新…」里「弹出菜单栏面板」的全局键（默认 ⌃⌥V；shortcut list --json 的 menu_bar_panel 读回，含被占用的提示）
 clip start · clip quit                     # 后台启动 Clip（不出主窗口、不抢焦点）· 退出 Clip
 clip config status --json · clip config export -o clip-config.json · clip config import clip-config.json --yes   # 「配置与更新」的导出与导入
 clip config sync on --yes                  # 请运行中的 Clip 打开「使用 iCloud 记住配置」
 clip config language --json · clip config language set en --yes   # 「界面语言」：读当前选择与可选值（只读）；改成 system | zh-Hans | en，Clip 重新打开后生效（命令不重开它），没存上退出 1
 clip update check --json                   # 「检查更新」：当前版本、此渠道最新版本、有没有新版、怎么升级（只读，不下载不安装）
 clip update install --dry-run --json · clip update install --yes   # 「升级到新版…」：验证发行包与签名、替换当前 App，运行中的先退出、换好再重开
+clip update options --json · clip update options --auto-check on --interval 24 --yes   # 更新选项与检查记录：不带选项只读；自动检查、间隔、自动下载、空闲时安装、渠道、跳过此版、延后提醒逐项可设
 clip copy 1234                             # 改写系统剪贴板：只在用户明确要求时使用
 ```
 

@@ -12,8 +12,8 @@ import Foundation
 /// It covers what only a running app can answer (Accessibility grant, global-key registration, the iCloud status
 /// line) and two commands sent back to back, where a running app that stored its own stale reading would undo the
 /// second one. Isolated data dir, preferences suite and 配置与更新 directories; the pasteboard watcher is never
-/// started and iCloud is never switched on. It registers test hot keys (⌃⌥⇧⌘F20 / F19 / F18) for a few seconds,
-/// which is why it is not part of `--selftest`.
+/// started and iCloud is never switched on. It registers test hot keys (⌃⌥⇧⌘F20 / F19 / F18, and F3–F6 for the menu bar
+/// panel's key) for a few seconds, which is why it is not part of `--selftest`.
 @MainActor
 enum RuntimeSelfTest {
     struct Answer {
@@ -158,6 +158,10 @@ enum RuntimeSelfTest {
         let defaults = AppPreferences.defaults
         let seeded = ["toggleWindow": ClipBinding(chord: freeKey, scope: .application), "pause": ClipBinding(chord: takenKey, scope: .application)]
         defaults.set(try? JSONEncoder().encode(seeded), forKey: ClipShortcuts.storageKey)
+        #if !APP_STORE
+        // The menu bar panel's key: a chord of the test's own, so the default ⌃⌥V of the user's running Clip is never asked for.
+        defaults.set("⌃⌥⇧⌘F3", forKey: MenuBarHotKey.bindingKey)
+        #endif
         _ = defaults.synchronize()
         let holder = CarbonClipKeys()
         let held = holder.register(takenKey, id: 9001)
@@ -166,6 +170,9 @@ enum RuntimeSelfTest {
         // The running app: production delegate, production wiring. No watcher, no status item, no window, no iCloud start.
         let delegate = AppDelegate()
         delegate.installLifecycle()
+        #if !APP_STORE
+        ClipPanelKey.install()
+        #endif
         delegate.connectCommandLine()
         defer { delegate.shortcuts.suspend() }
         settle(0.3)
@@ -238,6 +245,54 @@ enum RuntimeSelfTest {
         let unsetLive = until { !delegate.shortcuts.isRegistered(.pin) && row("pin")?["keys"] is NSNull }
         report.check(unset.code == 0 && unsetLive && delegate.shortcuts.binding(.pin) == nil, "shortcut clear：运行中的 App 注销 set 设的全局键")
         evidence["shortcut_set"] = ["keys": setKey.label, "status": setRow?["status"] as? String ?? "", "conflict": clash.json["message"] as? String ?? ""]
+
+        #if !APP_STORE
+        // 2c. 「弹出菜单栏面板」 in the shared 配置与更新 window: the row's button and sentence are the controls below. Another
+        // process stores a chord, this running app registers it and the row shows it; what the window records reads back.
+        func panelRow() -> [String: Any]? { clip("shortcut", "list", "--json").json["menu_bar_panel"] as? [String: Any] }
+        func panelIs(_ keys: String, _ registration: String) -> Bool {
+            let row = panelRow()
+            return row?["keys"] as? String == keys && row?["registration"] as? String == registration
+        }
+        func free(_ code: Int) -> Bool {   // nobody, this app included, holds ⌃⌥⇧⌘ + this key
+            let probe = CarbonClipKeys()
+            defer { probe.unregister(9100) }
+            return probe.register(ClipKey(code: UInt32(code), modifiers: all, key: "probe"), id: 9100) == noErr
+        }
+        if let hotKey = MenuBarHotKey.shared {
+            let atLaunch = until { panelIs("⌃⌥⇧⌘F3", "registered") }
+            report.check(atLaunch && hotKey.error == nil && hotKey.recorder.title == "⌃⌥⇧⌘F3" && !free(kVK_F3),
+                         "弹出菜单栏面板：shortcut list 读到运行中的 App 注册的组合", "\(String(describing: panelRow()))")
+            let panelSet = clip("shortcut", "set", "menuBarPanel", "ctrl+opt+shift+cmd+f4", "--json")
+            let panelLive = until { panelIs("⌃⌥⇧⌘F4", "registered") }
+            report.check(panelSet.code == 0 && panelSet.json["changed"] as? Bool == true && panelLive && hotKey.chord?.label == "⌃⌥⇧⌘F4" && hotKey.recorder.title == "⌃⌥⇧⌘F4"
+                         && !free(kVK_F4) && free(kVK_F3),
+                         "shortcut set menuBarPanel：运行中的 App 改注册、窗口那一行跟着变，原来的组合放开", "\(String(describing: panelRow()))")
+            // Refused: ⌃⌥⇧⌘F5 is already held. Saved all the same, as the window does, and the row's sentence is what is read.
+            let occupier = CarbonClipKeys()
+            let occupied = occupier.register(ClipKey(code: UInt32(kVK_F5), modifiers: all, key: "F5"), id: 9101)
+            let panelBusy = clip("shortcut", "set", "menuBarPanel", "⌃⌥⇧⌘F5", "--json")
+            let panelFailed = until { panelIs("⌃⌥⇧⌘F5", "failed") }
+            let busyStatus = panelRow()?["status"] as? String
+            report.check(occupied == noErr && panelBusy.code == 0 && panelFailed && hotKey.error != nil && hotKey.statusLabel.stringValue == hotKey.error
+                         && (LifecycleText.language == .chinese ? busyStatus == hotKey.error : busyStatus?.contains("⌃⌥⇧⌘F5 已被别的 App 或系统占用") == true),
+                         "弹出菜单栏面板的组合被占用：shortcut list 读到 failed 与占用提示，窗口那一行同时是占用的那句", "\(busyStatus ?? "nil")（窗口：\(hotKey.statusLabel.stringValue)）")
+            occupier.unregister(9101)
+            report.check(until(12) { panelIs("⌃⌥⇧⌘F5", "registered") } && hotKey.error == nil, "占用的一方放开后 App 自己重试成功，shortcut list 随后读到 registered")
+            // What the window's recorder saves.
+            hotKey.set(MenuBarHotKey.Chord("⌃⌥⇧⌘F6"))
+            report.check(until { panelIs("⌃⌥⇧⌘F6", "registered") }, "窗口里录制保存的组合，shortcut list 读到", "\(String(describing: panelRow()))")
+            let p1 = clip("shortcut", "set", "menuBarPanel", "⌃⌥⇧⌘F3", "--json"), p2 = clip("shortcut", "set", "menuBarPanel", "⌃⌥⇧⌘F4", "--json")
+            let panelHeld = holds { panelRow()?["keys"] as? String == "⌃⌥⇧⌘F4" }
+            samples["menuBarPanel"] = panelHeld.samples
+            report.check(p1.code == 0 && p2.code == 0 && panelHeld.ok && until { panelIs("⌃⌥⇧⌘F4", "registered") } && hotKey.chord?.label == "⌃⌥⇧⌘F4" && free(kVK_F3),
+                         "背靠背 set menuBarPanel：最后一条生效并保持，App 没有把它写回去", "读回 \(panelHeld.samples) 次")
+            let panelClear = clip("shortcut", "clear", "menuBarPanel", "--json")
+            let panelGone = until { panelRow()?["keys"] is NSNull && hotKey.chord == nil && free(kVK_F4) }
+            report.check(panelClear.code == 0 && panelClear.json["changed"] as? Bool == true && panelGone && panelRow()?["status"] as? String == "未设置"
+                         && !hotKey.recorder.title.hasPrefix("⌃"), "shortcut clear menuBarPanel：运行中的 App 注销它，窗口那一行回到未设置")
+        } else { report.check(false, "弹出菜单栏面板：运行中的 App 装了这个全局键") }
+        #endif
 
         // 3. Two commands back to back. The second one's value must be what other processes read from the moment it
         // returns, and must stay; the app must end up on it too. Run with 配置同步 off, then again with it on.

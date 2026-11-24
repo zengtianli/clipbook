@@ -245,6 +245,42 @@ enum ClipCLI {
         """
         #endif
     }
+    /// The menu bar panel's key belongs to the shared settings layer, which the Store build does not have.
+    private static var panelSetHelp: String {
+        #if APP_STORE
+        ""
+        #else
+        "  shortcut set \(ClipPanelKey.name) <组合键> [--dry-run]   「\(ClipPanelKey.title)」的全局键（配置与更新 → 菜单栏；默认 \(ClipPanelKey.defaultLabel)）"
+        #endif
+    }
+    private static var panelClearHelp: String {
+        #if APP_STORE
+        ""
+        #else
+        "  shortcut clear \(ClipPanelKey.name)                清除「\(ClipPanelKey.title)」的全局键（--all 不含它）"
+        #endif
+    }
+    private static var panelUsage: String {
+        #if APP_STORE
+        ""
+        #else
+        "       clip shortcut set \(ClipPanelKey.name) <组合键> [--dry-run] [--json]\n       clip shortcut clear \(ClipPanelKey.name) [--json]"
+        #endif
+    }
+    private static var panelTopic: String {
+        #if APP_STORE
+        ""
+        #else
+        """
+        \(ClipPanelKey.name)：「配置与更新…」→ 菜单栏 →「\(ClipPanelKey.title)」（在任何 App 里按一下弹出、再按收起），始终是全局键，没有作用范围可改；
+              默认 \(ClipPanelKey.defaultLabel)，清除后一直是未设置。list 的 menu_bar_panel{action, title, keys, default, is_default, registration, status}
+              读它的现状：registration 与上面同义（Clip 没在运行为 app_not_running），status 是占用等提示。
+              set / clear 写进同一份偏好，运行中的 Clip 随即改注册、窗口那一行跟着变；被拒绝时退出码 2，什么都不写：invalid（认不出的写法、
+              没有 ⌘/⌃/⌥、这个键不支持（可用字母、数字、标点、space return left right up down f1–f12）、保留给系统编辑的组合、⌘⇧V）·
+              conflict（已被 Clip 的一个动作占用）。被别的 App 或系统占用时照窗口的做法先存下，list 读到 failed。
+        """
+        #endif
+    }
     private static var deckHelp: String {
         #if APP_STORE
         ""
@@ -274,7 +310,7 @@ enum ClipCLI {
           collections                收藏夹及条数
           settings                   记录偏好、复制声音、忽略的 app、已录制的快捷键
           ignore list                忽略名单
-          shortcut list              每个动作的快捷键、作用范围与状态（全局键是否注册成功由运行中的 Clip 报告）
+          shortcut list              每个动作的快捷键、作用范围与状态（全局键是否注册成功由运行中的 Clip 报告），以及弹出菜单栏面板的全局键
           config status              「使用 iCloud 记住配置」开关、开关下面那句同步状态、可迁移的偏好键
           config export -o <file>    导出配置（--force 覆盖；只写你指定的文件）
         \(languageHelp)
@@ -301,8 +337,10 @@ enum ClipCLI {
           ignore add <bundle-id>                     加入忽略名单
           ignore remove <bundle-id>                  移出忽略名单
           shortcut set <动作> <组合键> [--scope application|global] [--dry-run]   给动作设组合键（写出来的组合键，等同在窗口里录制并保存）
+        \(panelSetHelp)
           shortcut scope <动作> application|global    改已有组合键的作用范围
           shortcut clear <动作>|--all                 清除绑定
+        \(panelClearHelp)
           config import <file> --yes                 导入配置（原配置自动备份）
         \(languageSetHelp)
         \(deckHelp)
@@ -408,6 +446,7 @@ enum ClipCLI {
                    clip shortcut scope <动作> application|global [--json]
                    clip shortcut clear <动作> [--json]
                    clip shortcut clear --all [--json]
+            \(panelUsage)
             设置 → 快捷键。动作：\(ClipAction.allCases.map(\.rawValue).joined(separator: " "))
             list：每个动作已保存的组合键与作用范围（application = 仅 Clip 内，global = 全局）。只读。
                   全局键由运行中的 Clip 注册并报告结果：registration 为 registered | failed（status 是窗口里那句话）；
@@ -422,6 +461,7 @@ enum ClipCLI {
             scope：改已有组合键的作用范围，沿用窗口里的校验（保留组合、重复绑定会被拒绝，退出码 2）；还没有组合键的动作先 set。
             clear：清除一个动作的绑定；--all =「清除所有快捷键」。
             默认不绑定任何键：只有 set 明确给出动作和组合键时才写入，没有任何命令会替你挑一个键。窗口里的按键捕获（「点击录制」）仍要真人按。
+            \(panelTopic)
             """,
         "config": """
             usage: clip config [status] [--json]
@@ -443,12 +483,15 @@ enum ClipCLI {
         "update": """
             usage: clip update check [--json]
                    clip update install --yes [--dry-run] [--json]
-                   clip update options [--auto-check on|off] [--interval 1..720] --yes [--json]
-            「配置与更新」窗口的「检查更新」与「升级到新版…」，走共享的命令层（与窗口同一个发行渠道、同一套版本比较、同一个安装器）。
-            check：只读，不下载、不安装。
-              --json：current{version, build}、source{kind, …}、latest{version, build, channel, download_url, release_url, sha256, size_bytes}、
-                      update_available、state（update_available | up_to_date | ahead_of_channel）、message（窗口里那句话）、
-                      upgrade{in_app, button, how, download_url, command}。
+                   clip update options [--json]
+                   clip update options [--auto-check on|off] [--interval 1..720] [--auto-download on|off] [--auto-install on|off]
+                                       [--channel <渠道>] [--skip <版本/构建号>|clear] [--remind 0..720] --yes|--dry-run [--json]
+            「配置与更新」窗口的「检查更新」「升级到新版…」「更新内容…」与更新选项，走共享的命令层（与窗口同一个发行渠道、同一套版本比较、同一个安装器）。
+            check：只读，不下载、不安装，不记录检查时间（窗口里的检查才记）。
+              --json：current{version, build}、source{kind, …}、latest{version, build, channel, download_url, release_url, sha256, size_bytes,
+                      notes, published_at}、update_available、state（update_available | up_to_date | ahead_of_channel）、message（窗口里那句话）、
+                      upgrade{in_app, button, how, download_url, command}。latest 的 notes 与 published_at 是「更新内容…」里的发行说明与发布日期，
+                      渠道没有提供时为 null；不带 --json 时也写出来。
               读不到发行记录时退出码 1、短码 check_incomplete（JSON 仍带 current 与 source）。
             install：验证发行包与签名、替换当前的 Clip.app；运行中的 Clip 先退出、换好再重开，配置保留，替换失败回滚，旧 App 移到废纸篓。必须 --yes。
               结果都带 current、latest、source、app_running。没有新版：退出 0，installed 为 false、state（up_to_date | ahead_of_channel）。
@@ -458,6 +501,13 @@ enum ClipCLI {
                 窗口里是「下载新版…」，给出 download_url）· needs_product_installer · upgrade_failed（下载或验证未通过，当前 App 未动）·
                 app_busy（运行中的 Clip 没有退出，未替换）· replace_failed（替换未完成，旧版已保留或已回滚）· cleanup_failed（新版已验证，旧包清理失败并保留）。
               隔离运行（CLIPBOOK_HOME / CLIPBOOK_PREFERENCES_SUITE）只到 --dry-run：真替换退出码 4（system_setting），不会换掉 clip 所在的 App。
+            options：不带选项时只读：options{automaticCheck, intervalHours, automaticDownload, automaticInstall, channel, skippedBuild, remindAfter}
+              （没设过的 channel / skippedBuild / remindAfter 不出现）、source（发行来源）、history{last_attempt_at, last_success_at, last_error,
+              latest_version, latest_build}（窗口里的检查记录，没检查过为空）。
+              带选项时保存，必须 --yes（或 --dry-run 看 would_set），答复是保存后的现状；运行中的 Clip 的「配置与更新」窗口随即跟着变：
+              --auto-check 自动检查更新 · --interval 检查间隔（小时）· --auto-download 自动下载新版 · --auto-install 空闲时自动安装（打开时也会打开自动下载）·
+              --channel 发行渠道（只有 iCloud 版能选）· --skip 跳过此版（值是 latest 的 version/build；clear 为不再跳过）·
+              --remind 延后提醒的小时数（「明天提醒」是 24；0 为取消延后）。
             iCloud 版读本人 iCloud Drive 里的发行记录：启动它的终端没有 iCloud Drive 访问权限时，系统可能向那个终端询问一次；
             公开本地版联网读 GitHub 发行记录。隔离运行不读本人的 iCloud Drive。
             """,
@@ -1257,9 +1307,16 @@ enum ClipCLI {
         let syntax = "用法：clip shortcut list | set <动作> <组合键> [--scope application|global] [--dry-run] | scope <动作> application|global | clear <动作> | clear --all"
         guard p.positionals.first == "set" || (!p.has("dry-run") && p.options["scope"] == nil) else { throw Failure.usage(syntax) }
         let center = ClipShortcuts(defaults: c.defaults, backend: StoredOnlyKeys(), monitorsEnabled: false) { _ in }
+        #if APP_STORE
+        let names = ClipAction.allCases.map(\.rawValue)
+        let panel = false
+        #else
+        let names = ClipAction.allCases.map(\.rawValue) + [ClipPanelKey.name]
+        let panel = p.positionals.count > 1 && p.positionals[1].lowercased() == ClipPanelKey.name.lowercased()
+        #endif
         func action(_ raw: String) throws -> ClipAction {
             guard let a = ClipAction.allCases.first(where: { $0.rawValue.lowercased() == raw.lowercased() }) else {
-                throw Failure.usage("动作应为 \(ClipAction.allCases.map(\.rawValue).joined(separator: " | "))，收到 \(raw)")
+                throw Failure.usage("动作应为 \(names.joined(separator: " | "))，收到 \(raw)")
             }
             return a
         }
@@ -1272,6 +1329,13 @@ enum ClipCLI {
         switch p.positionals.first ?? "list" {
         case "list":
             guard p.positionals.count <= 1, !p.has("all") else { throw Failure.usage(syntax) }
+        case "set" where panel, "scope" where panel, "clear" where panel:
+            #if APP_STORE
+            break
+            #else
+            guard !p.has("all") else { throw Failure.usage(syntax) }
+            changed = try panelKey(p, center, c, &extra, syntax)
+            #endif
         case "set":
             // The window's save: 「点击录制」 hands the pressed chord and the row's scope to ClipShortcuts.set. Here the
             // chord is written out and the action named, so nothing is bound that the caller did not spell.
@@ -1349,13 +1413,80 @@ enum ClipCLI {
             return ["action": a.rawValue, "title": a.title, "keys": b.map { $0.chord.label as Any } ?? NSNull(),
                     "scope": b.map { $0.scope.rawValue as Any } ?? NSNull(), "status": status, "registration": registration]
         }
-        if p.json { emitJSON(c, extra.merging(["shortcuts": rows, "changed": changed, "app_running": !pids.isEmpty]) { _, own in own }); return }
+        var answer: [String: Any] = ["shortcuts": rows, "changed": changed, "app_running": !pids.isEmpty]
+        var lines = rows
+        #if !APP_STORE
+        let panelRow = panelKeyRow(c, runtime, running: !pids.isEmpty)
+        answer["menu_bar_panel"] = panelRow
+        lines.append(panelRow.merging(["scope": "global"]) { own, _ in own })
+        #endif
+        if p.json { emitJSON(c, extra.merging(answer) { _, own in own }); return }
         if p.has("dry-run"), let plan = extra["set"] as? [String: Any] {
             c.out("\(plan["action"] ?? "")\t\(plan["keys"] ?? "")\t\(plan["scope"] ?? "")\t\(extra["would_change"] as? Bool == true ? "将保存（未执行）" : "已是这个组合键，不会写入")")
             return
         }
-        c.out(rows.map { "\($0["action"] ?? "")\t\(($0["keys"] as? String) ?? "-")\t\(($0["scope"] as? String) ?? "-")\t\($0["status"] ?? "")" }.joined(separator: "\n"))
+        c.out(lines.map { "\($0["action"] ?? "")\t\(($0["keys"] as? String) ?? "-")\t\(($0["scope"] as? String) ?? "-")\t\($0["status"] ?? "")" }.joined(separator: "\n"))
     }
+
+    #if !APP_STORE
+    /// 「配置与更新…」→ 菜单栏 →「弹出菜单栏面板」: what the window's record button saves (`MenuBarHotKey.set`), stored by this
+    /// process and registered by the running app (`ClipPanelKey.follow`). Returns whether the stored binding changed.
+    @MainActor private static func panelKey(_ p: Parsed, _ center: ClipShortcuts, _ c: Context, _ extra: inout [String: Any], _ syntax: String) throws -> Bool {
+        let before = ClipPanelKey.chord(c.defaults)
+        guard p.positionals[0] != "scope", p.options["scope"] == nil else {
+            throw Failure.usage("「\(ClipPanelKey.title)」始终是全局键，没有作用范围可改")
+        }
+        if p.positionals[0] == "clear" {
+            guard p.positionals.count == 2 else { throw Failure.usage(syntax) }
+            guard before != nil else { return false }
+            c.defaults.set("", forKey: MenuBarHotKey.bindingKey)
+            return true
+        }
+        guard p.positionals.count == 3 else { throw Failure.usage(syntax) }
+        guard let key = ClipKey(parsing: p.positionals[2]) else {
+            throw Failure.invalid("认不出组合键 \(p.positionals[2])：写成 ⌃⌥V 或 ctrl+opt+v 这样（键名见 clip shortcut --help）")
+        }
+        // Clip's own refusals first (no modifier, ⌘⇧V, the system's editing keys): a global key on those would take them
+        // from every app. Then what the shared key itself can hold.
+        if let reason = key.validationError { throw Failure.invalid(reason) }
+        guard let chord = MenuBarHotKey.Chord(key.label), chord.isUsable else {
+            throw Failure.invalid("「\(ClipPanelKey.title)」不支持 \(key.label)：请用 ⌘、⌃ 或 ⌥ 加字母、数字、标点、space、return、方向键或 F1–F12")
+        }
+        if let (holder, held) = center.bindings.first(where: { $0.value.chord.matches(key) }) {
+            let title = ClipAction(rawValue: holder)?.title ?? holder
+            throw Failure(exit: .usage, code: "conflict", message: "\(chord.label) 已用于「\(title)」（\(holder)）：先 clip shortcut clear \(holder)，或换一个组合键",
+                          extra: ["conflict": ["action": holder, "title": title, "keys": held.chord.label, "scope": held.scope.rawValue]])
+        }
+        extra["set"] = ["action": ClipPanelKey.name, "keys": chord.label, "scope": "global",
+                        "previous": before.map { ["keys": $0.label, "scope": "global"] as Any } ?? NSNull()] as [String: Any]
+        if p.has("dry-run") {
+            extra["dry_run"] = true; extra["would_change"] = before != chord
+            return false
+        }
+        guard before != chord else { return false }
+        c.defaults.set(chord.label, forKey: MenuBarHotKey.bindingKey)
+        return true
+    }
+
+    /// The row of `shortcut list`: this process registers nothing, so whether the key is live comes from the running app.
+    @MainActor private static func panelKeyRow(_ c: Context, _ runtime: ClipRuntimeState?, running: Bool) -> [String: Any] {
+        let chord = ClipPanelKey.chord(c.defaults)
+        var registration: Any = NSNull()
+        var status = "未设置"
+        if let chord {
+            if let known = runtime?.menuBarPanel, known.keys == chord.label {
+                registration = known.registered ? "registered" : "failed"; status = known.status
+            } else if !running {
+                registration = "app_not_running"; status = "已保存 · 全局（Clip 未运行，全局键未注册）"
+            } else {
+                registration = "unknown"; status = "已保存 · 全局（运行中的 Clip 还没报告注册结果）"
+            }
+        }
+        return ["action": ClipPanelKey.name, "title": ClipPanelKey.title, "keys": chord.map { $0.label as Any } ?? NSNull(),
+                "default": ClipPanelKey.defaultLabel, "is_default": chord?.label == ClipPanelKey.defaultLabel,
+                "registration": registration, "status": status]
+    }
+    #endif
 
     // MARK: - 配置与更新 (the shared AppConfiguration behind the window's export / import / iCloud checkbox)
 
@@ -1467,7 +1598,24 @@ enum ClipCLI {
         #endif
     }
 
-    // MARK: - 检查更新 / 升级到新版 (the shared command layer behind the window's two buttons)
+    // MARK: - 检查更新 / 升级到新版 / 更新选项 (the shared command layer behind the window's buttons)
+
+    /// `clip update options` without --json: the rows of the window's 软件更新 group.
+    private static func updateOptionsText(_ body: [String: Any]) -> String {
+        func time(_ value: Any?) -> String? { (value as? Double).map { ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: $0)) } }
+        let planned = body["would_set"] as? [String: Any]
+        let o = planned ?? body["options"] as? [String: Any] ?? [:]
+        func on(_ key: String) -> String { o[key] as? Bool == true ? "开" : "关" }
+        var lines = planned == nil ? [] : ["将保存（未执行）："]
+        lines += ["自动检查更新：\(on("automaticCheck")) · 检查间隔：\(o["intervalHours"] ?? 24) 小时 · 自动下载新版：\(on("automaticDownload")) · 空闲时自动安装：\(on("automaticInstall"))",
+                  "发行渠道：\(o["channel"] as? String ?? "由发行源决定") · 跳过的版本：\(o["skippedBuild"] as? String ?? "无") · 提醒延后到：\(time(o["remindAfter"]) ?? "未延后")"]
+        if planned == nil {
+            let history = body["history"] as? [String: Any] ?? [:]
+            let problem = (history["last_error"] as? String).flatMap { $0.isEmpty ? nil : " · 上次检查的错误：" + $0 } ?? ""
+            lines.append("发行来源：\(body["source"] as? String ?? "未知") · 上次成功检查：\(time(history["last_success_at"]) ?? "尚未成功检查")" + problem)
+        }
+        return lines.joined(separator: "\n")
+    }
 
     /// `clip update check|install` runs AppLifecycleCLI with the window's own update source and re-wraps its answer in
     /// clip's envelope (flat "error" code plus "exit_code"), so every clip command answers in one shape.
@@ -1503,6 +1651,7 @@ enum ClipCLI {
             }
             if json { emitJSON(c, body); return }
             let installing = passed.first == "install"
+            if passed.first == "options" { c.out(updateOptionsText(body)); return }
             var lines = [body["message"] as? String]
             if body["dry_run"] as? Bool == true, let plan = body["would_install"] as? [String: Any],
                let from = plan["from"] as? [String: Any], let to = plan["to"] as? [String: Any] {
@@ -1511,7 +1660,13 @@ enum ClipCLI {
             } else if installing, body["installed"] as? Bool == true {
                 lines.append("配置保留，旧 App 已移到废纸篓" + (body["relaunched"] as? Bool == true ? "；Clip 已重新打开。" : "。"))
             } else if installing { lines.append("不需要升级。") }
-            else if body["update_available"] as? Bool == true { lines.append((body["upgrade"] as? [String: Any])?["how"] as? String) }
+            else {
+                if body["update_available"] as? Bool == true { lines.append((body["upgrade"] as? [String: Any])?["how"] as? String) }
+                // 「更新内容…」: the notes and the date this channel published, in the window's words.
+                let latest = body["latest"] as? [String: Any]
+                lines.append("发布：" + (latest?["published_at"] as? String ?? "此渠道未提供日期"))
+                lines.append("更新内容：" + (latest?["notes"] as? String ?? "此渠道没有提供更新内容。"))
+            }
             c.out(lines.compactMap { $0 }.joined(separator: "\n"))
             return
         }

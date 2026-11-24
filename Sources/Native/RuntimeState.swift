@@ -17,6 +17,8 @@ struct ClipRuntimeState: Codable, Equatable {
     var shortcuts: [String: Shortcut]
     /// nil until the app has opened its iCloud archive (设置 → iCloud, or the archive switched on).
     var cloud: Cloud?
+    /// 「弹出菜单栏面板」 (`ClipPanelKey`); nil when that process installed no such key. `keys` is "" when it was cleared.
+    var menuBarPanel: Shortcut?
 
     static func url(home: URL) -> URL { home.appendingPathComponent("runtime-state.json") }
 
@@ -38,8 +40,9 @@ struct ClipRuntimeState: Codable, Equatable {
     }
 }
 
-/// Owned by the running app. Re-reads the three facts when the shortcut centre or the iCloud archive changes and
-/// when the app becomes active (the Accessibility grant is changed in System Settings), and writes on a difference.
+/// Owned by the running app. Re-reads the facts when the shortcut centre, the preferences (the menu bar panel's key) or
+/// the iCloud archive changes and when the app becomes active (the Accessibility grant is changed in System Settings),
+/// and writes on a difference.
 @MainActor
 final class ClipRuntimePublisher {
     private let home: URL
@@ -50,6 +53,7 @@ final class ClipRuntimePublisher {
     private var cloudSubscriptions: Set<AnyCancellable> = []
     private weak var observedCloud: MacClipSync?
     private var last: ClipRuntimeState?
+    private var panelRefused = (keys: "", rechecks: 0, pending: false)
 
     init(home: URL, shortcuts: ClipShortcuts, trusted: @escaping () -> Bool = { Paster.accessibilityTrusted },
          cloud: @escaping () -> MacClipSync? = { nil }) {
@@ -58,6 +62,11 @@ final class ClipRuntimePublisher {
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.publish() } }.store(in: &subscriptions)
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification).receive(on: RunLoop.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.publish() } }.store(in: &subscriptions)
+        #if !APP_STORE
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification, object: AppPreferences.defaults)
+            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.publish() } }.store(in: &subscriptions)
+        #endif
         publish()
     }
 
@@ -69,8 +78,12 @@ final class ClipRuntimePublisher {
         }
         let sync = cloud()
         let archive = sync.map { ClipRuntimeState.Cloud(syncStatus: $0.library.syncStatus, archiveStatus: $0.status, error: $0.library.error, busy: $0.busy) }
-        return ClipRuntimeState(pid: ProcessInfo.processInfo.processIdentifier, updatedAt: Date(), accessibilityTrusted: trusted(),
-                                shortcuts: keys, cloud: archive)
+        var state = ClipRuntimeState(pid: ProcessInfo.processInfo.processIdentifier, updatedAt: Date(), accessibilityTrusted: trusted(),
+                                     shortcuts: keys, cloud: archive)
+        #if !APP_STORE
+        state.menuBarPanel = ClipPanelKey.report()
+        #endif
+        return state
     }
 
     func publish() {
@@ -82,10 +95,23 @@ final class ClipRuntimePublisher {
             }
         }
         let state = snapshot()
+        recheckPanel(state)
         if let last, last.sameFacts(as: state) { return }
         // Never create the data dir: the store already did when the app opened its library.
         guard FileManager.default.fileExists(atPath: home.path) else { return }
         state.write(home: home)
         last = state
+    }
+
+    /// A refused menu bar key is retried by the shared layer every 2 s for half a minute (usually the previous instance is
+    /// still quitting), without a notification: look again while that can still change the answer.
+    private func recheckPanel(_ state: ClipRuntimeState) {
+        guard let panel = state.menuBarPanel, !panel.keys.isEmpty, !panel.registered else { panelRefused.keys = ""; return }
+        if panelRefused.keys != panel.keys { panelRefused.keys = panel.keys; panelRefused.rechecks = 0 }
+        guard !panelRefused.pending, panelRefused.rechecks < 16 else { return }
+        panelRefused.rechecks += 1; panelRefused.pending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
+            MainActor.assumeIsolated { self?.panelRefused.pending = false; self?.publish() }
+        }
     }
 }
