@@ -359,6 +359,24 @@ enum CLISelfTest {
               && configSyncStopped.code == 4 && configSyncStopped.json["error"] as? String == "app_not_running"
               && !defaults.bool(forKey: "appLifecycle.configuration.enabled"), "config sync 要 --yes 与运行中的 Clip；命令行自己不拨开关")
 
+        // 界面语言: the shared layer's row. An isolated run keeps the choice in its own data dir, never in the user's preferences.
+        let languageFile = home.appendingPathComponent("Configuration/language.plist")
+        let languageRead = clip("config", "language", "--json")
+        check(languageRead.code == 0 && languageRead.json["command"] as? String == "config language" && languageRead.json["language"] as? String == "system"
+              && (languageRead.json["choices"] as? [[String: Any]])?.compactMap { $0["id"] as? String } == ["system", "zh-Hans", "en"]
+              && languageRead.json["needs_reopen"] as? Bool == false && languageRead.json["app_shows"] is NSNull
+              && clip("config", "language").out.contains("界面语言：跟随系统（system）") && !FileManager.default.fileExists(atPath: languageFile.path), "config language 只读报告当前选择、可选值、要不要重开")
+        let languageUnconfirmed = clip("config", "language", "set", "en", "--json"), languageWrong = clip("config", "language", "set", "fr", "--yes", "--json")
+        let languageDry = clip("config", "language", "set", "en", "--dry-run", "--json")
+        check(languageUnconfirmed.code == 2 && languageUnconfirmed.json["error"] as? String == "confirmation_required" && languageUnconfirmed.json["exit_code"] as? Int == 2
+              && languageWrong.code == 2 && languageWrong.json["error"] as? String == "usage" && languageDry.code == 0 && languageDry.json["would_change"] as? Bool == true
+              && !FileManager.default.fileExists(atPath: languageFile.path), "config language set 没有 --yes、值不对、--dry-run 都不写")
+        let languageSet = clip("config", "language", "set", "en", "--yes", "--json")
+        check(languageSet.code == 0 && languageSet.json["changed"] as? Bool == true && languageSet.json["previous"] as? String == "system"
+              && languageSet.json["opens_in"] as? String == "en" && clip("config", "language", "--json").json["language"] as? String == "en"
+              && clip("config", "language", "set", "en", "--json").json["changed"] as? Bool == false
+              && clip("config", "language", "set", "system", "--yes", "--json").json["language"] as? String == "system", "config language set 存上并读回；同一选择不再写；跟随系统去掉这个选择")
+
         // 检查更新: the shared command layer on an isolated release feed; never the user's iCloud Drive, never the network.
         #if !CLIP_LOCAL_DISTRIBUTION
         let noFeed = clip("update", "check", "--json")

@@ -58,7 +58,7 @@ code, bad, _ = run("version", "--definitely-not-a-flag", "--json")
 check(code == 2 and bad["ok"] is False and bad["error"] == "usage" and bad["command"] == "version", "version 多余的参数退出 2")
 help_lines = [l.strip() for l in run("--help")[2].stdout.splitlines()]
 unlisted = [c for c in ["unpin", "pause", "resume", "ignore add", "ignore remove", "shortcut set", "shortcut scope", "shortcut clear", "cloud show", "cloud list",
-                        "cloud favorite", "cloud unfavorite", "cloud delete", "config import", "update check", "update install", "start", "quit"]
+                        "cloud favorite", "cloud unfavorite", "cloud delete", "config import", "config language", "config language set", "update check", "update install", "start", "quit"]
             if not any(l == c or l.startswith(c + " ") for l in help_lines)]
 check(not unlisted, f"顶层帮助在行首列出每个子命令{'（缺 ' + '、'.join(unlisted) + '）' if unlisted else ''}")
 for cmd in ["status", "stats", "list", "search", "show", "copy", "export", "add", "edit", "transform", "pin", "unpin", "delete",

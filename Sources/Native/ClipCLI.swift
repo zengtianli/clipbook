@@ -212,6 +212,39 @@ enum ClipCLI {
         AppLifecycleCLI.helpInstall("clip") + "\n" + AppLifecycleCLI.helpOptions
         #endif
     }
+    private static var languageHelp: String {
+        #if APP_STORE
+        ""
+        #else
+        AppLifecycleCLI.helpLanguage
+        #endif
+    }
+    private static var languageSetHelp: String {
+        #if APP_STORE
+        ""
+        #else
+        AppLifecycleCLI.helpLanguageSet("clip")
+        #endif
+    }
+    private static var languageUsage: String {
+        #if APP_STORE
+        ""
+        #else
+        "       clip config language [--json]\n       clip config language set system|zh-Hans|en --yes [--dry-run] [--json]"
+        #endif
+    }
+    private static var languageTopic: String {
+        #if APP_STORE
+        ""
+        #else
+        """
+        language：设置窗口第一栏「界面语言」（跟随系统/简体中文/English），走共享的命令层。只读时给 language（当前选择）、choices[{id, title}]、
+                  opens_in（按此选择打开时显示的语言）、app_running、app_shows（运行中的 Clip 此刻显示的语言，没在运行或没有回答为 null）、
+                  needs_reopen（true | false；Clip 在运行但没有回答为 null）。set 必须 --yes（另给 action、changed、previous、check_with；
+                  --dry-run 另给 to、would_change），Clip 重新打开后生效，命令不重开它；没有存上退出 1、language_not_saved。
+        """
+        #endif
+    }
     private static var deckHelp: String {
         #if APP_STORE
         ""
@@ -223,7 +256,7 @@ enum ClipCLI {
         #if APP_STORE
         ""
         #else
-        "        update install 另有 manual_install · needs_product_installer · upgrade_failed · replace_failed · cleanup_failed"
+        "        update install 另有 manual_install · needs_product_installer · upgrade_failed · replace_failed · cleanup_failed；config language set 另有 language_not_saved"
         #endif
     }
 
@@ -244,6 +277,7 @@ enum ClipCLI {
           shortcut list              每个动作的快捷键、作用范围与状态（全局键是否注册成功由运行中的 Clip 报告）
           config status              「使用 iCloud 记住配置」开关、开关下面那句同步状态、可迁移的偏好键
           config export -o <file>    导出配置（--force 覆盖；只写你指定的文件）
+        \(languageHelp)
         \(updateHelp)
           cloud status               iCloud 归档开关、账户是否绑定、同步状态与错误（Clip 运行时）、归档计数与本机缓存统计
           cloud list [筛选]           本机归档缓存里 iPhone / iPad 可见的历史（与手机列表同一规则；local_id = Mac 库里的同一条）
@@ -270,6 +304,7 @@ enum ClipCLI {
           shortcut scope <动作> application|global    改已有组合键的作用范围
           shortcut clear <动作>|--all                 清除绑定
           config import <file> --yes                 导入配置（原配置自动备份）
+        \(languageSetHelp)
         \(deckHelp)
 
         外部动作（只在用户明确要求时用）:
@@ -393,6 +428,7 @@ enum ClipCLI {
                    clip config export -o <file.json> [--force] [--json]
                    clip config import <file.json> --yes [--json]
                    clip config sync on|off --yes [--dry-run] [--json]
+            \(languageUsage)
             「配置与更新」窗口。可迁移的偏好：\(ClipPortableConfiguration.keys.joined(separator: " "))
             status：「使用 iCloud 记住配置」是否开启、可迁移的偏好键，以及窗口开关下面那句同步状态 sync_status{text, at, from, live}：
                     from 为 app（运行中的 Clip 此刻显示的，live 为 true）· record（Clip 没在运行，上一次同步留下的那句，at 是当时）·
@@ -401,6 +437,7 @@ enum ClipCLI {
             import：与「导入配置…」相同：先备份原配置再覆盖，必须 --yes；运行中的 Clip 随后重新读取。
                     「使用 iCloud 记住配置」开着时退出码 4（同步由运行中的 App 负责：在窗口里导入，或先 sync off）。
             sync：请运行中的 Clip 拨动「使用 iCloud 记住配置」；必须 --yes，Clip 未运行时退出码 4，结果用 config status 回读。
+            \(languageTopic)
             检查更新见 clip update check，升级到新版见 clip update install。
             """,
         "update": """
@@ -1332,8 +1369,9 @@ enum ClipCLI {
     }
 
     @MainActor static func config(_ args: [String], _ c: Context) throws {
+        if args.first == "language" { try language(args, c); return }
         let p = try parse(args, flags: ["yes", "dry-run", "force"], options: ["output"], positionals: 0...2)
-        let syntax = "用法：clip config status | export -o <file> [--force] | import <file> --yes | sync on|off --yes [--dry-run]"
+        let syntax = "用法：clip config status | export -o <file> [--force] | import <file> --yes | sync on|off --yes [--dry-run] | language [set system|zh-Hans|en --yes [--dry-run]]"
         let configuration = portableConfiguration(c)
         let running = !c.runningApp().isEmpty
         func path(_ raw: String) -> URL { URL(fileURLWithPath: (raw as NSString).expandingTildeInPath) }
@@ -1394,6 +1432,39 @@ enum ClipCLI {
             if p.json { emitJSON(c, body) } else { c.out("已请 Clip \(target ? "打开" : "关闭")「使用 iCloud 记住配置」；用 clip config status 查看结果") }
         default: throw Failure.usage(syntax)
         }
+    }
+
+    /// `clip config language` runs AppLifecycleCLI: the settings window's 界面语言 row, its own choice and its own way of
+    /// saving it. The JSON answer is re-wrapped in clip's envelope, as `update` does. An isolated run keeps the choice in
+    /// its own data dir, and neither asks nor tells the user's Clip.
+    @MainActor static func language(_ args: [String], _ c: Context) throws {
+        #if APP_STORE
+        throw Failure(exit: .needsApp, code: "unsupported_edition", message: "商店版的界面语言请在设置窗口里选。")
+        #else
+        let key = "APP_LIFECYCLE_SUPPORT_DIR"
+        let redirect = c.isolated && (ProcessInfo.processInfo.environment[key] ?? "").isEmpty
+        if redirect { setenv(key, c.home.appendingPathComponent("Configuration", isDirectory: true).path, 1) }
+        defer { if redirect { unsetenv(key) } }
+        let json = args.contains("--json")
+        var printed: [String] = [], complaints: [String] = []
+        var product = AppLifecycleCLI.Product(command: "clip", name: hostInfo().name, configuration: nil, updateSource: ClipUpdates.source,
+                                              windowEntry: AppLifecycleCLI.updatesWindowEntry)
+        product.out = { printed.append($0) }
+        product.err = { complaints.append($0) }
+        product.runningApp = c.runningApp
+        let code = AppLifecycleCLI.run(["config"] + args, product: product)
+        guard json else {
+            guard code == 0 else { throw Failure(exit: code == 2 ? .usage : .failure, code: "error", message: complaints.joined(separator: " ")) }
+            c.out(printed.joined(separator: "\n"))
+            return
+        }
+        var body = (try? JSONSerialization.jsonObject(with: Data(printed.joined(separator: "\n").utf8))) as? [String: Any] ?? [:]
+        body.removeValue(forKey: "ok"); body.removeValue(forKey: "command")
+        if code == 0 { emitJSON(c, body); return }
+        let error = body.removeValue(forKey: "error") as? [String: Any]
+        throw Failure(exit: code == 2 ? .usage : .failure, code: error?["code"] as? String ?? "error",
+                      message: error?["message"] as? String ?? complaints.joined(separator: " "), extra: body)
+        #endif
     }
 
     // MARK: - 检查更新 / 升级到新版 (the shared command layer behind the window's two buttons)
