@@ -1,8 +1,8 @@
 {
-  "summary": "界面功能对照 77 项：命令 64 项，只能真人或只在窗口 13 项，暂缺 0 项；读回 clip status",
+  "summary": "界面功能对照 92 项：命令 78 项，只能真人或只在窗口 14 项，暂缺 0 项；读回 clip status",
   "passed": true,
   "registered": true,
-  "digest": "36e32714b9251c332f26c37739d8f4fa9eb4cb868b6b9c49a67262fad875dfb2",
+  "digest": "3b74df4ea24a51cf77958484d2d10de2756300db4701793b3f0b349baa4552ad",
   "form": "mac",
   "readback": "clip status",
   "readback_found": true,
@@ -10,9 +10,9 @@
     "exit_code": 0
   },
   "counts": {
-    "total": 77,
-    "command": 64,
-    "human": 13,
+    "total": 92,
+    "command": 78,
+    "human": 14,
     "device": 0,
     "missing": 0
   },
@@ -69,6 +69,10 @@
     {
       "name": "录制快捷键（点「点击录制」后按下组合键）",
       "reason": "按键捕获要真人按；把写出来的组合键存给动作用 clip shortcut set"
+    },
+    {
+      "name": "弹出菜单栏面板 · 录制（点按钮后按下组合键，Esc 取消、Delete 清除）",
+      "reason": "按键捕获要真人按；把写出来的组合键存下用 clip shortcut set menuBarPanel，清除用 clip shortcut clear menuBarPanel"
     }
   ],
   "device": [],
@@ -316,6 +320,18 @@
       "found": true
     },
     {
+      "name": "界面语言（跟随系统 / 简体中文 / English，当前选择与要不要重开）",
+      "kind": "command",
+      "value": "clip config language",
+      "found": true
+    },
+    {
+      "name": "界面语言 · 选择",
+      "kind": "command",
+      "value": "clip config language set",
+      "found": true
+    },
+    {
       "name": "记录偏好与全部设置（读）",
       "kind": "command",
       "value": "clip settings",
@@ -486,6 +502,29 @@
       "found": true
     },
     {
+      "name": "弹出菜单栏面板 · 当前组合与状态（含被占用的提示）",
+      "kind": "command",
+      "value": "clip shortcut list",
+      "found": true
+    },
+    {
+      "name": "弹出菜单栏面板 · 换成写出的组合",
+      "kind": "command",
+      "value": "clip shortcut set",
+      "found": true
+    },
+    {
+      "name": "弹出菜单栏面板 · 清除",
+      "kind": "command",
+      "value": "clip shortcut clear",
+      "found": true
+    },
+    {
+      "name": "弹出菜单栏面板 · 录制（点按钮后按下组合键，Esc 取消、Delete 清除）",
+      "kind": "human",
+      "value": "按键捕获要真人按；把写出来的组合键存下用 clip shortcut set menuBarPanel，清除用 clip shortcut clear menuBarPanel"
+    },
+    {
       "name": "当前版本",
       "kind": "command",
       "value": "clip version",
@@ -531,6 +570,60 @@
       "name": "升级到新版… / 下载新版…",
       "kind": "command",
       "value": "clip update install",
+      "found": true
+    },
+    {
+      "name": "更新内容…（发行说明与发布日期）",
+      "kind": "command",
+      "value": "clip update check",
+      "found": true
+    },
+    {
+      "name": "发行来源与检查记录",
+      "kind": "command",
+      "value": "clip update options",
+      "found": true
+    },
+    {
+      "name": "发行渠道（选择）",
+      "kind": "command",
+      "value": "clip update options",
+      "found": true
+    },
+    {
+      "name": "自动检查更新",
+      "kind": "command",
+      "value": "clip update options",
+      "found": true
+    },
+    {
+      "name": "检查间隔",
+      "kind": "command",
+      "value": "clip update options",
+      "found": true
+    },
+    {
+      "name": "自动下载新版",
+      "kind": "command",
+      "value": "clip update options",
+      "found": true
+    },
+    {
+      "name": "空闲时自动安装",
+      "kind": "command",
+      "value": "clip update options",
+      "found": true
+    },
+    {
+      "name": "跳过此版 / 不再跳过",
+      "kind": "command",
+      "value": "clip update options",
+      "found": true
+    },
+    {
+      "name": "明天提醒",
+      "kind": "command",
+      "value": "clip update options",
       "found": true
     }
   ]
