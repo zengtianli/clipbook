@@ -1,0 +1,33 @@
+== 打开在「通用」：窗口 visible=false key=false，App active=false
+  无障碍页签：通用（选中） | iCloud | 快捷键
+  页签图层：
+    NSViewBackingLayer frame=(0.0, 0.0, 186.0, 36.0)
+      NSViewBackingLayer frame=(0.0, 0.0, 186.0, 36.0)
+        CALayer frame=(4.0, 4.0, 56.0, 28.0)
+        CGDrawingLayer frame=(19.0, 10.0, 26.0, 16.0) 有内容
+        CALayer frame=(0.0, 0.0, 186.0, 36.0)
+          CGDrawingLayer frame=(19.0, 10.0, 26.0, 16.0) 有内容
+          CGDrawingLayer frame=(74.0, 10.0, 39.0, 16.0) 有内容
+          CGDrawingLayer frame=(135.0, 10.0, 39.0, 16.0) 有内容
+          CALayer frame=(0.0, 0.0, 186.0, 36.0) compositingFilter=destOut
+            CALayer frame=(4.0, 4.0, 56.0, 28.0)
+  第 0 格「通用」（选中）：字的像素 离屏原样 0 → 藏起 destOut 层 189
+  第 1 格「iCloud」：字的像素 离屏原样 107 → 藏起 destOut 层 107
+  第 2 格「快捷键」：字的像素 离屏原样 165 → 藏起 destOut 层 165
+== 打开在「快捷键」：窗口 visible=false key=false，App active=false
+  无障碍页签：通用 | iCloud | 快捷键（选中）
+  页签图层：
+    NSViewBackingLayer frame=(0.0, 0.0, 186.0, 36.0)
+      NSViewBackingLayer frame=(0.0, 0.0, 186.0, 36.0)
+        CALayer frame=(127.0, 4.0, 55.0, 28.0)
+        CGDrawingLayer frame=(135.0, 10.0, 39.0, 16.0) 有内容
+        CALayer frame=(0.0, 0.0, 186.0, 36.0)
+          CGDrawingLayer frame=(19.0, 10.0, 26.0, 16.0) 有内容
+          CGDrawingLayer frame=(74.0, 10.0, 39.0, 16.0) 有内容
+          CGDrawingLayer frame=(135.0, 10.0, 39.0, 16.0) 有内容
+          CALayer frame=(0.0, 0.0, 186.0, 36.0) compositingFilter=destOut
+            CALayer frame=(127.0, 4.0, 55.0, 28.0)
+  第 0 格「通用」：字的像素 离屏原样 106 → 藏起 destOut 层 106
+  第 1 格「iCloud」：字的像素 离屏原样 107 → 藏起 destOut 层 107
+  第 2 格「快捷键」（选中）：字的像素 离屏原样 0 → 藏起 destOut 层 320
+结论：被选中的页签有标题（无障碍、控件、图层都有）；离屏截图里的空白是 destOut 没按组合成造成的假象。
