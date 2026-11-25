@@ -139,19 +139,25 @@ saved = {"自动检查更新": sets(["--auto-check", "on"], lambda o: o["automat
 if v["edition"] == "icloud": saved["发行渠道"] = sets(["--channel", "beta"], lambda o: o["channel"] == "beta")
 else: saved["发行渠道（本地版由发行源决定）"] = run("update", "options", "--channel", "beta", "--yes")[0] == 2
 check(all(saved.values()), "update options --yes 逐项存上并读回：" + "、".join(k for k, ok in saved.items() if ok) + ("" if all(saved.values()) else "；没做到：" + "、".join(k for k, ok in saved.items() if not ok)))
-# The domain's name is a hash of the directory as Foundation spells it, which drops /private once the directory exists.
-place, removed = os.path.realpath(os.path.join(os.environ["HOME_DIR"], "Configuration")), False
+# 隔离运行的更新选项存在自己数据目录的 Configuration/shared-update.plist 里（共享层 2026-11-24 起：域名就是这个文件的
+# 绝对路径，随测试目录一起删）。此前是 ~/Library/Preferences 里的 test.tianli.shared-update.<目录路径的哈希>，那里不能再出现。
+import plistlib
+place = os.path.realpath(os.path.join(os.environ["HOME_DIR"], "Configuration"))
+kept, former = os.path.join(place, "shared-update.plist"), []
 for spelling in {place, place.removeprefix("/private")}:
     digest = 0xcbf29ce484222325
     for byte in spelling.encode(): digest = ((digest ^ byte) * 0x100000001b3) & 0xffffffffffffffff
-    domain = "test.tianli.shared-update." + format(digest, "x")
-    plist = os.path.expanduser(f"~/Library/Preferences/{domain}.plist")
-    if subprocess.run(["/usr/bin/defaults", "delete", domain], capture_output=True, timeout=20).returncode == 0: removed = True
-    for _ in range(30):   # the preferences daemon writes the emptied file back a moment later, more than once
-        if os.path.exists(plist): os.remove(plist)
-        if not removed: break
-        time.sleep(0.2)
-check(removed and options()["automaticCheck"] is False, "update options 的测试域已删（不留在本人的偏好目录里）")
+    former += [os.path.expanduser(f"~/Library/Preferences/test.tianli.shared-update.{digest:x}{tail}.plist") for tail in ("", ".guide")]
+for _ in range(25):   # the preferences daemon writes the file a moment after the command returns
+    if os.path.isfile(kept): break
+    time.sleep(0.2)
+stored = (plistlib.loads(open(kept, "rb").read()).get("appUpdateOptions") or {}) if os.path.isfile(kept) else {}
+check(stored.get("automaticCheck") is True and stored.get("intervalHours") == 168 and not any(os.path.exists(f) for f in former),
+      "update options 存在隔离数据目录的 Configuration/shared-update.plist 里，本人的偏好目录里没有留下测试域")
+# Back to the defaults for what follows, the way a caller can now do it: the domain is a path it knows.
+reset = any(subprocess.run(["/usr/bin/defaults", "delete", os.path.join(spelling, "shared-update")], capture_output=True, timeout=20).returncode == 0
+            for spelling in (place.removeprefix("/private"), place))
+check(reset and options() == op["options"] and not any(os.path.exists(f) for f in former), "update options 的测试域可按路径删掉，选项回到默认")
 cfg = os.path.join(work, "config.json")
 code, ex, _ = run("config", "export", "-o", cfg, "--json")
 check(code == 0 and ex["bytes"] == os.path.getsize(cfg) > 0 and run("config", "export", "-o", cfg)[0] == 2, "config export 写出文件；已存在要 --force")
