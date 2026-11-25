@@ -14,6 +14,10 @@ import Foundation
 /// second one. Isolated data dir, preferences suite and 配置与更新 directories; the pasteboard watcher is never
 /// started and iCloud is never switched on. It registers test hot keys (⌃⌥⇧⌘F20 / F19 / F18, and F3–F6 for the menu bar
 /// panel's key) for a few seconds, which is why it is not part of `--selftest`.
+///
+/// Its last part has the main window and the settings window open (built by the delegate as `showWindow` /
+/// `showSettings` build them, never ordered) while `clip` changes settings beside them, and compares what each open
+/// window draws with a window opened after the command. `CLIP_RUNTIME_SHOTS=<dir>` keeps those drawings as PNG files.
 @MainActor
 enum RuntimeSelfTest {
     struct Answer {
@@ -70,6 +74,50 @@ enum RuntimeSelfTest {
             print("CLI returned no JSON (\(args.prefix(2).joined(separator: " "))): exit \(process.terminationStatus), \(data.count) bytes; \(diagnostic.suffix(1000))")
         }
         return Answer(code: process.terminationStatus, json: json)
+    }
+
+    // MARK: Open windows, drawn into memory
+
+    private static var shots: URL? {
+        guard let path = ProcessInfo.processInfo.environment["CLIP_RUNTIME_SHOTS"], !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /// What the window would put on screen, title bar and toolbar included. The window is never ordered: this asks
+    /// its views for the layout and drawing the display cycle would ask of a window on screen.
+    static func drawn(_ window: NSWindow, _ name: String? = nil) -> NSBitmapImageRep? {
+        guard let content = window.contentView else { return nil }
+        let view = content.superview ?? content
+        view.layoutSubtreeIfNeeded()
+        view.displayIfNeeded()
+        guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: image)
+        if let name, let shots, let png = image.representation(using: .png, properties: [:]) {
+            try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+            try? png.write(to: shots.appendingPathComponent(name + ".png"))
+        }
+        return image
+    }
+
+    /// How many pixels differ between two drawings; -1 when they cannot be compared.
+    static func differing(_ a: NSBitmapImageRep?, _ b: NSBitmapImageRep?) -> Int {
+        guard let a, let b, a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh, a.bytesPerRow == b.bytesPerRow,
+              a.bitsPerPixel == b.bitsPerPixel, a.bitsPerPixel >= 8, let pa = a.bitmapData, let pb = b.bitmapData else { return -1 }
+        let bytes = a.bitsPerPixel / 8, used = a.pixelsWide * bytes
+        var count = 0
+        for y in 0..<a.pixelsHigh {
+            let row = y * a.bytesPerRow
+            if memcmp(pa + row, pb + row, used) == 0 { continue }
+            for x in 0..<a.pixelsWide where memcmp(pa + row + x * bytes, pb + row + x * bytes, bytes) != 0 { count += 1 }
+        }
+        return count
+    }
+
+    /// The on/off switches in a window, in view order.
+    static func switches(_ window: NSWindow) -> [Bool] {
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        return (window.contentView.map(all) ?? []).compactMap { $0 as? NSControl }
+            .filter { $0 is NSSwitch || String(describing: type(of: $0)).contains("Switch") }.map { $0.integerValue != 0 }
     }
 
     /// Fresh-process reads until one satisfies `condition`, or the deadline.
@@ -131,7 +179,8 @@ enum RuntimeSelfTest {
             "iCloud 历史归档开着时由真实同步产生的状态文字（正在同步…、最近同步、同步错误）：要真实 iCloud 账户；这里验的是关闭状态那一句，以及归档对象上的状态变了之后命令读到新值（变化是自检直接改的）",
             "「使用 iCloud 记住配置」写真实 iCloud Drive：这里的云端副本是隔离目录里的文件；另一台设备同时改了云端配置时的合并没有验",
             "配置同步开着时 App 改设置后的再同步：隔离偏好域下各处拿到的不是同一个 UserDefaults 对象，这个触发不会发生（结果里的 cloud_copy_followed_last_value 记下本次有没有发生），所以再同步与命令写入的交错没有覆盖",
-            "设置窗口与「配置与更新…」窗口里控件的显示：没有构造窗口，核对的是窗口读的同一个对象上的状态文字",
+            "窗口真的显示在屏幕上、由系统的显示周期重画：主窗口与设置窗口是 AppDelegate 按 showWindow / showSettings 的做法造出来的同一种窗口、接在 App 自己的对象上，但从不上屏，画面是自检要求画进内存再比对的",
+            "设置窗口的 iCloud 页签与「配置与更新…」窗口没有画：前者核对的是页签读的那个归档对象上的状态文字，后者核对的是「弹出菜单栏面板」那一行的按钮标题与状态文字",
             "App 被激活时重读授权（.prohibited 的进程不会被激活）",
             "同步历史的收藏 / 取消收藏 / 删除经 iCloud 到达 iPhone / iPad：要真实 iCloud 账户；这里验的是这台 Mac 上那份归档被运行中的 App 改写、另起进程读回",
             "clip start 真的启动、clip quit 真的退出：这个进程已经是运行中的 Clip，只验「已在运行不再启动」与 quit --dry-run；真实的启动与退出在 tests/test-start.sh",
@@ -479,6 +528,101 @@ enum RuntimeSelfTest {
         } else {
             report.check(false, "归档打开之后状态再变（整理状态、错误提示出现与消失）：运行中的 App 跟着重写，cloud status 的 live 读到新值", "归档没有打开")
         }
+
+        // 6. Windows open while commands change settings. The main window and the settings window (通用, and a second one
+        // on 快捷键) are the production windows on this app's own objects, open at the same time and never ordered;
+        // what they would put on screen is drawn into memory. A window that follows draws exactly what a window opened
+        // after the command draws; one that kept something of its own draws something else.
+        func full(_ window: NSWindow) -> NSWindow { window.setContentSize(NSSize(width: 620, height: 1500)); return window }   // the whole form, nothing below the fold
+        func shut(_ window: NSWindow) { window.contentView = nil; window.close() }
+        /// The open window against one opened now. `changed` is against what the open window drew before the command.
+        /// The window to compare with is opened only once the app's own objects hold what the command stored
+        /// (`followed`): one opened before that is an open window as well, and would be stale in the same way.
+        func follows(_ open: NSWindow, since before: NSBitmapImageRep?, once followed: () -> Bool, _ opened: () -> NSWindow) -> (ok: Bool, apart: Int, changed: Int) {
+            var apart = -1, changed = -1
+            guard until(8, followed) else { return (false, apart, changed) }
+            let ok = until(8) {
+                let fresh = full(opened())
+                defer { shut(fresh) }
+                settle(0.4)
+                let now = drawn(open)
+                apart = differing(now, drawn(fresh)); changed = differing(before, now)
+                return apart == 0 && changed > 0
+            }
+            return (ok, apart, changed)
+        }
+        let mainWindow = delegate.prepareOpenWindow()
+        let general = full(delegate.prepareSettingsWindow())
+        let keysPane = full(delegate.prepareSettingsWindow(opening: .shortcuts))
+        settle(1.0)
+        let m0 = drawn(mainWindow, "main-before"), g0 = drawn(general, "settings-general-before"), k0 = drawn(keysPane, "settings-shortcuts-before")
+        let switches0 = switches(general)
+        settle(0.5)
+        let still = [differing(m0, drawn(mainWindow)), differing(g0, drawn(general)), differing(k0, drawn(keysPane))]
+        report.check(still == [0, 0, 0] && !switches0.isEmpty && !mainWindow.isVisible && !general.isVisible && !keysPane.isVisible,
+                     "测试前提：主窗口与两个设置窗口开着但不上屏，没有命令时前后两次画面逐像素相同", "不同的像素 \(still)，开关 \(switches0.count) 个")
+
+        // 通用: every stored setting the page shows, changed by other processes.
+        _ = defaults.synchronize()
+        let was = AppSettings.Stored(defaults)
+        let changes = [clip("pause", "--json"), clip("settings", "set", "maxItems", "3300", "--json"), clip("settings", "set", "retentionDays", "30", "--json"),
+                       clip("settings", "set", "plainTextOnly", "true", "--json"), clip("settings", "set", "copySound", "false", "--json"),
+                       clip("settings", "set", "copySoundVolume", "0.8", "--json"), clip("ignore", "add", "com.example.runtime-window", "--json")]
+        // The window opened after the commands reads the preferences domain itself, through a settings object of its own.
+        let generalNow = follows(general, since: g0, once: {
+            let s = AppSettings.shared
+            return s.paused && s.maxItems == 3300 && s.retentionDays == 30 && s.plainTextOnly && !s.copySound && s.copySoundVolume == 0.8
+                && s.ignoredBundles.contains("com.example.runtime-window")
+        }) {
+            let stored = UserDefaults(suiteName: AppPreferences.domain) ?? defaults
+            _ = stored.synchronize()
+            return delegate.prepareSettingsWindow(settings: AppSettings(defaults: stored))
+        }
+        _ = drawn(general, "settings-general-after")
+        let flipped = zip(switches0, switches(general)).filter { $0 != $1 }.count
+        report.check(changes.allSatisfy { $0.code == 0 } && generalNow.ok && flipped == 3,
+                     "设置窗口开着（通用）：命令改了暂停、条数、保留时长、纯文本、声音、音量与忽略名单，窗口画面与命令之后新开的窗口逐像素相同",
+                     "与新开窗口不同的像素 \(generalNow.apart)，比命令之前变了 \(generalNow.changed) 个像素，开关翻了 \(flipped) 个")
+        let mainPaused = until { differing(m0, drawn(mainWindow)) > 0 }
+        _ = drawn(mainWindow, "main-paused")
+        report.check(mainPaused && AppSettings.shared.paused, "主窗口开着：命令暂停记录后，工具栏出现「已暂停记录」（画面变了）",
+                     "比暂停之前变了 \(differing(m0, drawn(mainWindow))) 个像素")
+        let restores = [clip("resume", "--json"), clip("settings", "set", "maxItems", "\(was.maxItems)", "--json"),
+                        clip("settings", "set", "retentionDays", "\(was.retentionDays)", "--json"),
+                        clip("settings", "set", "plainTextOnly", was.plainTextOnly ? "true" : "false", "--json"),
+                        clip("settings", "set", "copySound", was.copySound ? "true" : "false", "--json"),
+                        clip("settings", "set", "copySoundVolume", "\(was.copySoundVolume)", "--json"), clip("ignore", "remove", "com.example.runtime-window", "--json")]
+        var back = [-1, -1]
+        let restored6 = until(8) { back = [differing(g0, drawn(general)), differing(m0, drawn(mainWindow))]; return back == [0, 0] }
+        _ = defaults.synchronize()
+        report.check(restores.allSatisfy { $0.code == 0 } && restored6 && switches(general) == switches0 && AppSettings.Stored(defaults) == was,
+                     "命令把这些设置改回去：设置窗口与主窗口的画面回到命令之前，逐像素相同", "不同的像素 \(back)")
+
+        // 快捷键: a combination written out, its scope widened, then cleared. Each step against a window opened after it.
+        let keySet = clip("shortcut", "set", "pin", "ctrl+opt+shift+cmd+f18", "--json")
+        let keyShown = follows(keysPane, since: k0, once: { delegate.shortcuts.binding(.pin) != nil }) { delegate.prepareSettingsWindow(opening: .shortcuts) }
+        let k1 = drawn(keysPane, "settings-shortcuts-set")
+        report.check(keySet.code == 0 && keyShown.ok && delegate.shortcuts.binding(.pin)?.scope == .application,
+                     "设置窗口开着（快捷键）：shortcut set 之后，那一行的按钮与状态和新开的窗口逐像素相同",
+                     "与新开窗口不同的像素 \(keyShown.apart)，比命令之前变了 \(keyShown.changed) 个像素")
+        let keyWiden = clip("shortcut", "scope", "pin", "global", "--json")
+        let keyWidened = follows(keysPane, since: k1, once: { delegate.shortcuts.binding(.pin)?.scope == .global }) { delegate.prepareSettingsWindow(opening: .shortcuts) }
+        _ = drawn(keysPane, "settings-shortcuts-global")
+        report.check(keyWiden.code == 0 && keyWidened.ok && delegate.shortcuts.binding(.pin)?.scope == .global,
+                     "设置窗口开着（快捷键）：shortcut scope … global 之后，那一行的「作用范围」和新开的窗口一样变成全局",
+                     "与新开窗口不同的像素 \(keyWidened.apart)，比命令之前变了 \(keyWidened.changed) 个像素")
+        let keyClear = clip("shortcut", "clear", "pin", "--json")
+        var keyBack = -1
+        let keyCleared = until(8) { keyBack = differing(k0, drawn(keysPane)); return keyBack == 0 }
+        report.check(keyClear.code == 0 && keyCleared && delegate.shortcuts.binding(.pin) == nil,
+                     "shortcut clear 之后：快捷键页签的画面回到命令之前，逐像素相同", "不同的像素 \(keyBack)")
+        evidence["open_windows"] = ["general": ["apart": generalNow.apart, "changed": generalNow.changed, "switches_flipped": flipped],
+                                    "shortcut_set": ["apart": keyShown.apart, "changed": keyShown.changed],
+                                    "shortcut_scope": ["apart": keyWidened.apart, "changed": keyWidened.changed],
+                                    "restored": back + [keyBack], "shots": shots?.path ?? ""]
+        [general, keysPane].forEach(shut)
+        mainWindow.contentView = nil
+        AppModel.shared.suspendInterface()
 
         // Left for the wrapper to read after this process has exited: toggleWindow global, pause global (refused).
         report.check(registration("toggleWindow") == "registered" && registration("pause") == "failed" && paused() == false && syncEnabled() == false,

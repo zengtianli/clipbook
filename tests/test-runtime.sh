@@ -6,6 +6,9 @@
 # processes; then, once that process has exited, `clip` is read again for the "Clip is not running" answers.
 # Isolated data dir, preferences suite and 配置与更新 directories; the pasteboard watcher is not started and iCloud is
 # never switched on. Opt-in: it registers ⌃⌥⇧⌘F20 / F19 / F18 as global hot keys for a few seconds.
+# Its last in-app part keeps the main window and the settings window open (never on screen, drawn into memory) while
+# `clip` changes settings beside them; CLIP_RUNTIME_SHOTS=<dir> keeps those drawings as PNG files.
+# The user's own Clip may stay running: the reads after exit then expect "a Clip is running but has not reported".
 set -euo pipefail
 APP="${1:?usage: bash tests/test-runtime.sh <path/to/Clip.app>}"
 APP="$(cd "$APP" && pwd)"
@@ -46,18 +49,29 @@ def check(ok, what):
     after.append((what, bool(ok))); print(("PASS " if ok else "FAIL ") + what)
 _, status = read("status")
 grant = ((status.get("permissions") or {}).get("accessibility") or {})
-check(status.get("gui", {}).get("running") is False and isinstance(grant.get("trusted"), bool) and grant.get("live") is False
+# Another Clip may be running on this Mac (the user's own, on its own data dir). It never reported into this data dir,
+# so nothing of it may be shown as this one's state: the answers are then "a Clip is running but has not reported"
+# instead of "Clip is not running" -- still never "live", "registered" or "已启用".
+others = (status.get("gui") or {}).get("pids") or []
+alone = not others
+if others:
+    print(f"（这台 Mac 上另有 Clip 在运行，pid {others}，用的不是这个数据目录：以下四项按「另一个 Clip 在运行、没有向这个数据目录报告」核对）")
+check((status.get("gui", {}).get("running") is False) == alone and isinstance(grant.get("trusted"), bool) and grant.get("live") is False
       and isinstance(grant.get("as_of"), str), "App 退出后：status 给出它上次报告的授权结果，并标明不是实时")
 _, keys = read("shortcut", "list")
 rows = {r["action"]: r for r in keys.get("shortcuts", [])}
-check(rows.get("toggleWindow", {}).get("registration") == "app_not_running" and rows.get("pause", {}).get("registration") == "app_not_running"
-      and rows.get("toggleWindow", {}).get("status", "").startswith("已保存"), "App 退出后：全局键 registration 为 app_not_running，不再声称已启用")
+expected = "app_not_running" if alone else "unknown"
+check(rows.get("toggleWindow", {}).get("registration") == expected and rows.get("pause", {}).get("registration") == expected
+      and rows.get("toggleWindow", {}).get("status", "").startswith("已保存") and rows.get("pause", {}).get("status", "").startswith("已保存"),
+      f"App 退出后：全局键 registration 为 {expected}，不再声称已启用")
 _, cloud = read("cloud", "status")
-check(cloud.get("live") is None and "未运行" in (cloud.get("live_status") or ""), "App 退出后：cloud status 的 live 为 null，写明 Clip 未运行")
+check(cloud.get("live") is None and ("未运行" if alone else "还没") in (cloud.get("live_status") or ""),
+      "App 退出后：cloud status 的 live 为 null，" + ("写明 Clip 未运行" if alone else "写明运行中的 Clip 没有报告"))
 _, config = read("config", "status")
 sentence = config.get("sync_status") or {}
-check(config.get("sync_enabled") is False and sentence.get("live") is False and sentence.get("from") in ("record", "derived")
-      and sentence.get("text") == "iCloud 配置同步已关闭", "App 退出后：config status 的 sync_status 不再是实时的，开关为关时是「已关闭」那句")
+check(config.get("sync_enabled") is False and (sentence.get("live") is False or not alone) and sentence.get("from") in ("record", "derived")
+      and sentence.get("text") == "iCloud 配置同步已关闭",
+      "App 退出后：config status 的 sync_status " + ("不再是实时的，" if alone else "") + "开关为关时是「已关闭」那句")
 code, start = read("start", "--dry-run")
 # (Another Clip may be running on this Mac, e.g. the user's own: then start has nothing to do.)
 check(code == 0 and ((start.get("would_start") is True and start.get("arguments") == ["--background"])

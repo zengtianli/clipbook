@@ -265,6 +265,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Builds the production window without showing it, only for isolated process-internal acceptance.
     func prepareBasicsWindow() -> NSWindow { buildWindow(); return window }
 
+    /// The main window with the interface `showWindow()` puts in it, and a settings window as `showSettings()` builds
+    /// it: open, never ordered (`--runtime-self-test` draws them into memory while `clip` changes settings beside them).
+    func prepareOpenWindow() -> NSWindow {
+        if window == nil { buildWindow() }
+        installInterface()
+        return window
+    }
+    func prepareSettingsWindow(opening: SettingsView.Pane = .general, settings: AppSettings = .shared) -> NSWindow {
+        makeSettingsWindow(opening: opening, settings: settings)
+    }
+
     /// The main menu and the menu bar menu as the user gets them, written out as titles (`--l10n-self-test`).
     func menuTitlesForCapture() -> [String] {
         installMainMenu()
@@ -433,11 +444,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.center()
     }
 
+    private func installInterface() {
+        guard window.contentView == nil else { return }
+        AppModel.shared.resumeInterface()
+        window.contentView = NSHostingView(rootView: MainView(model: AppModel.shared, hideWindow: { [weak self] in self?.hideWindow() }))
+    }
+
     func showWindow() {
-        if window.contentView == nil {
-            AppModel.shared.resumeInterface()
-            window.contentView = NSHostingView(rootView: MainView(model: AppModel.shared, hideWindow: { [weak self] in self?.hideWindow() }))
-        }
+        installInterface()
         if ProductIdentity.backgroundPreview {
             window.orderBack(nil)
         } else {
@@ -463,18 +477,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if window.isVisible && window.isKeyWindow { hideWindow() } else { showWindow() }
     }
 
+    private func makeSettingsWindow(opening: SettingsView.Pane = .general, settings: AppSettings = .shared) -> NSWindow {
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 650),
+                         styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        w.title = String(localized: "\(ProductIdentity.name) 设置")
+        w.isReleasedWhenClosed = false
+        w.delegate = self
+        w.minSize = NSSize(width: 580, height: 450)
+        w.contentView = NSHostingView(rootView: SettingsView(model: AppModel.shared, settings: settings, shortcuts: shortcuts, opening: opening))
+        w.center()
+        return w
+    }
+
     func showSettings() {
-        if settingsWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 650),
-                             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-            w.title = String(localized: "\(ProductIdentity.name) 设置")
-            w.isReleasedWhenClosed = false
-            w.delegate = self
-            w.minSize = NSSize(width: 580, height: 450)
-            w.contentView = NSHostingView(rootView: SettingsView(model: AppModel.shared, settings: AppSettings.shared, shortcuts: shortcuts))
-            w.center()
-            settingsWindow = w
-        }
+        if settingsWindow == nil { settingsWindow = makeSettingsWindow() }
         if ProductIdentity.backgroundPreview {
             settingsWindow?.orderBack(nil)
         } else {

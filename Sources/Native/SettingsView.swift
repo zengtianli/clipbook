@@ -5,15 +5,20 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var settings: AppSettings
     @ObservedObject var shortcuts: ClipShortcuts
+    /// The tab a new window opens on. The user's window opens on 通用; `--runtime-self-test` opens one on 快捷键,
+    /// where no click can reach it.
+    enum Pane: Hashable { case general, cloud, shortcuts }
+    var opening: Pane = .general
+    @State private var chosen: Pane?
     @State private var accessibilityTrusted = Paster.accessibilityTrusted
 
     var body: some View {
-        TabView {
-            general.tabItem { Label("通用", systemImage: "gearshape") }
+        TabView(selection: Binding(get: { chosen ?? opening }, set: { chosen = $0 })) {
+            general.tabItem { Label("通用", systemImage: "gearshape") }.tag(Pane.general)
             if ProductIdentity.cloudSupported {
-                ClipCloudSettings(sync: model.cloud).tabItem { Label("iCloud", systemImage: "icloud") }
+                ClipCloudSettings(sync: model.cloud).tabItem { Label("iCloud", systemImage: "icloud") }.tag(Pane.cloud)
             }
-            ShortcutSettingsPane(center: shortcuts).tabItem { Label("快捷键", systemImage: "keyboard") }
+            ShortcutSettingsPane(center: shortcuts).tabItem { Label("快捷键", systemImage: "keyboard") }.tag(Pane.shortcuts)
         }
         .padding(10)
         .frame(minWidth: 560, minHeight: 420)

@@ -411,6 +411,9 @@ private struct ShortcutRow: View {
                 .foregroundStyle(center.errors[action.rawValue] == nil ? Color.secondary : .red)
         }
         .onAppear { scope = center.binding(action)?.scope ?? .application }
+        // The stored binding changed while this row is on screen (`clip shortcut scope|set|clear`, a configuration
+        // import, another window): the picker shows what is stored, as a window opened now would.
+        .onChange(of: center.binding(action)?.scope) { _, stored in scope = stored ?? .application }
         .onDisappear { if capturing { stop(nil) } }
     }
     private func stop(_ chord: ClipKey?) {
