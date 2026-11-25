@@ -1,0 +1,14 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "显示名中英都带，Spotlight 搜中文、英文都出来；Info.plist 里那项保持等于文件名 Clip（规则见 ~/Dev/tools/dev/lib/tools/macapp/display_name.py）",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Clip · 剪贴板" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "Clip · 剪贴板" } }
+      }
+    }
+  },
+  "version": "1.0"
+}

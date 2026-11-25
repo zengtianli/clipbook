@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-25T10:37:26+08:00",
+  "built_at": "2026-11-25T12:22:25+08:00",
   "artifact": {
     "bundle_id": "cyou.tianli.clipbook",
     "version": "1.2.1",
-    "build": "178",
+    "build": "183",
     "executable": "Contents/MacOS/Clipbook",
-    "sha256": "f31e822523105164971dfc2015d9d9798baabfa3165c5212f6a9c3137e0670c9",
+    "sha256": "6090453594e58935f422bb47bc7d24efdf37d950ee9f4a0b9bf8093416b20089",
     "icon": {
       "path": "Contents/Resources/AppIcon.icns",
       "sha256": "90150b14dcaec06e1ce1a22823525ec6686d3bf33011a6331c7d3b28607a54b6"
@@ -29,8 +29,8 @@
       "scripts/install-local.py",
       "project.yaml"
     ],
-    "sha256": "596c762fd1f57a104aa6f15ab6b1bbcaad0637d39b3177fd1d3d8a77061adc8a",
-    "file_count": 55,
+    "sha256": "a543365adb54fb4bf1eb7f52eadb3f8e76aefddc0b0babdd5debfbd79335b8cd",
+    "file_count": 56,
     "files": {
       "Sources/StoreLanguage.swift": "539241c097dda6268b824d511b0ec379ac6bf9fdad1728aab9cebf29a87e4c81",
       "Sources/ClipbookApp.swift": "248cfaf5bbb81ad0d7c1e5bcb02464e31edb8b4a68cc2f26b4e3a92e118de8f7",
@@ -72,9 +72,10 @@
       "Sources/Native/KeyboardMemorySelfTest.swift": "ce9c3909cb0aa200805ec3e1d4bd312196bbdf44aeae139a1387c0220f6c7061",
       "Sources/Shared/AppConfiguration.swift": "1f9c895d4edce78c9c46b0e43d5aede16bcdf1fa22b3a4e9bf00717c8e4ddf52",
       "Sources/Shared/AppLifecycleUI.swift": "4fc21cba353ac78e37a618047bbe4cc32aabfccc17f126f1b4dded54bee3887b",
-      "Sources/Shared/AppLifecycleCLI.swift": "adf596f81bd1b7255c077259673d39d4268efd532ee75da8c1d72610ab4c8326",
+      "Sources/Shared/AppLifecycleCLI.swift": "adc3dd39dc8bbb1ac243ca15a5ad99e5c980ae4ad6a6d44ba580a9b307772db5",
       "Sources/Shared/AppLifecycle.swift": "59d128d27c08b14440b3c32d7f44324f297065530e42c94b4c4c1d4d9a290a06",
       "Sources/Localizable.xcstrings": "0d14c6be6e431ca9152ca9ea04afae3e6ebe7581101fb52a1c97518002980750",
+      "Sources/InfoPlist.xcstrings": "69d466ec55e9028b540b37f6ae167654f2ddd3fb0460d6c6da890d602fa4cb0c",
       "cloud-project.yml": "009e59af3ffafbf80f847a74db0b609ee7a24be147deac44ef3b477414a57a2e",
       "store/project.yml": "4423bf6e641276bb7cff391787d3a7fed0041f3cb091912b15636c8e8f9ce925",
       "Cloud.entitlements": "9bda3ada59a20dedbfad7657c098bfb1d35173a55796134b3870d6d7b6044b08",
@@ -88,9 +89,9 @@
       "scripts/install-local.py": "9be6e9e8ba7936c272236ce77cf6cc2412a0a5fa00a5a889c31e3cefcf85f1d1",
       "project.yaml": "083b0e105d7e9069d661b234e5f34c07ba7c43aeb437a15676d3b6914f59429c"
     },
-    "commit": "d70baa2843a4a75a70990580580f5cc6a0675b74",
+    "commit": "5f2cd780cb98e1661e807624a393365cf68d7433",
     "dirty_scope": "组件当前 Git 工作树；跨仓/软链输入的实际内容由 sha256 核验",
-    "dirty": false
+    "dirty": true
   },
   "build_command_sha256": "ce0d95bbe43237ab1fd97dbbe2a164c802902ae7ad4919a057c7dfa79b7c7552"
 }
