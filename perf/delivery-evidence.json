@@ -129,10 +129,10 @@
       "result": "passed",
       "scope": "agent_cli",
       "method": "real_product",
-      "checked_at": "2026-11-25T00:13:18.787362+08:00",
-      "input_sha256": "2ac369e5b03f28678ebee19ec785b4303cea666e2aa434b3d4c6d1daaa1e74ad",
-      "evidence": "perf/acceptance/run-xj0ef6wv/agent_cli.json",
-      "evidence_sha256": "57e904c12d44e062544a64f92224cdb77f05aca1c474ae2682c181668f2b2225",
+      "checked_at": "2026-11-25T10:39:31.943471+08:00",
+      "input_sha256": "a1844ec5bc0ecace4da1cb1913fb9188d0bf130beb5bb4f7d698cf09e32afbc4",
+      "evidence": "perf/acceptance/run-u2kx9pzc/agent_cli.json",
+      "evidence_sha256": "131b7e033369f1b6370c0b5e20467b4467cb3946eb0be17ca2f8daea89c989a4",
       "detail": "builtin:agent_cli：~/Dev/.venv/bin/python ~/Apps/chapter/engine/acceptors/agent_cli.py → 界面功能对照 92 项：命令 78 项，只能真人或只在窗口 14 项，暂缺 0 项；读回 clip status"
     },
     "product_basics": {
@@ -206,5 +206,5 @@
       }
     }
   },
-  "updated_at": "2026-11-25T00:13:18.811472+08:00"
+  "updated_at": "2026-11-25T10:39:31.996487+08:00"
 }
