@@ -20,7 +20,7 @@
    屏幕上由合成器按组处理：destOut 只在这一组里挖洞，挖掉的是组里重复的那份标题，底下单独那层标题从洞里露出来。离屏的 CPU 绘制不分组，destOut 直接作用在整张画上，把已经画好的选中底块和它上面的标题一起擦掉，所以那一格是空的。
 4. **只把 destOut 那一层藏起来，同样的 `cacheDisplay` 再画一次，标题就出来了。** 选中格字的像素 0 → 320（快捷键）、0 → 189（通用），另外两格不变。
 
-图和原始输出在 [offscreen-selected-tab-20261124/](offscreen-selected-tab-20261124/)：`*-1-cacheDisplay.png` 是离屏原样（选中格空白），`*-2-cacheDisplay-destOut-hidden.png` 是藏起 destOut 层之后（选中格有字），`report.txt` 是探针的输出（含图层树）。
+图和原始输出在 [offscreen-selected-tab-20261124/](offscreen-selected-tab-20261124/)：`*-1-cacheDisplay.png` 是离屏原样（选中格空白），`*-2-cacheDisplay-destOut-hidden.png` 是藏起 destOut 层之后（选中格有字），`report.txt` 是探针的输出（含图层树）。这个仓不收 `*.png`（`.git/info/exclude`），四张图只在本机这个目录里，入库的是 `report.txt`；重跑 `tests/test-offscreen-tab-title.sh` 会在 `build/offscreen-tab-title/` 再生成一套。
 
 ## 没做到的
 
