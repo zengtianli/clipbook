@@ -112,7 +112,10 @@ final class AppModel: ObservableObject {
         store.retentionDays = settings.retentionDays
     }
 
-    func startWatching() { watcher.start() }
+    func startWatching() {
+        if ((try? store.adoptStandInImages()) ?? 0) > 0 { reload() }
+        watcher.start()
+    }
 
     var filter: ClipStore.Filter {
         var f = ClipStore.Filter(text: search)

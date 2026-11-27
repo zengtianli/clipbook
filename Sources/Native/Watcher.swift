@@ -86,7 +86,7 @@ final class PasteboardWatcher {
 
     // MARK: - 「复制图片」却只给了一个文件地址
 
-    /// 微信、钉钉、照片这类 app 复制图片时，剪贴板里只有一个指向它自己临时目录的图片文件。
+    /// 微信、钉钉、截图工具这类 app 复制图片时，剪贴板里只有一个指向它自己临时目录的图片文件。
     /// 用户复制的是图片不是文件：按图片入库（那个路径过后就失效，文件路径也不进 iCloud 归档）。
     /// 在访达里复制的、放在用户自己目录里的、多个文件、动图、超过 50 MB 的，仍按文件记。
     static func standInImage(_ urls: [URL], appName: String, appBundle: String) -> Capture? {
@@ -102,19 +102,14 @@ final class PasteboardWatcher {
         return ClipRules.imageCapture(data, appName: appName, appBundle: appBundle)
     }
 
-    /// 路径是不是落在 app 自己的地盘里（用户不会在文件管理器里去选它）：
-    /// ~/Library（iCloud 云盘与第三方网盘除外）、临时目录、任何文件包内部（如照片图库）。
-    static func isAppPrivate(path: String, isPackage: (String) -> Bool = { NSWorkspace.shared.isFilePackage(atPath: $0) }) -> Bool {
+    /// 路径是不是落在 app 自己的临时地盘里（用户不会在文件管理器里去选它，过后多半会被清掉）：
+    /// ~/Library（iCloud 云盘与第三方网盘除外）和临时目录。
+    /// 照片图库不算：原片一直在，转存成 PNG 一张要几十 MB，仍按文件记。
+    static func isAppPrivate(path: String) -> Bool {
         let parts = (path as NSString).pathComponents
         if parts.count > 4, parts[1] == "Users", parts[3] == "Library" {
             return !["Mobile Documents", "CloudStorage"].contains(parts[4])
         }
-        for root in ["/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/"] where path.hasPrefix(root) { return true }
-        var dir = (path as NSString).deletingLastPathComponent
-        while dir.count > 1 {
-            if !(dir as NSString).pathExtension.isEmpty, isPackage(dir) { return true }
-            dir = (dir as NSString).deletingLastPathComponent
-        }
-        return false
+        return ["/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/"].contains { path.hasPrefix($0) }
     }
 }

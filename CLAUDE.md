@@ -41,6 +41,7 @@ iOS 客户端在 `/Users/tianli/Apps/clip/ios`。容器 `iCloud.cyou.tianli.clip
 ## 一条数据的路
 
 `PasteboardWatcher`（0.25s 轮询）→ `extract()` 纯函数（**文件 > 文本(带 RTF) > 图片**，跳过 Concealed/Transient 与忽略名单）
+   例外（2026-11-27，本人：“微信里复制的是一个路径，不是图片”）：剪贴板里只有一个图片文件、且落在 app 自己的临时地盘（~/Library 除云盘、临时目录），那是 app 拿文件当图片递过来（微信、钉钉、CleanShot），按图片入库——`PasteboardWatcher.standInImage` / `isAppPrivate`。访达复制的、用户目录里的、多个文件、动图、超过 50 MB 的仍是文件；照片图库不算（原片一直在，转 PNG 一张 40 多 MB）。存量由 `ClipStore.adoptStandInImages()` 在启动时迁一次（文件还在的原地改成图片）。
 → `Classifier.kind(of:)`（link / color / code / text，**三处共用的唯一判据**：抓取、编辑保存、Deck 导入）
 → `ClipStore.ingest`（SHA256 去重：命中 = 顶上不新增；PNG/RTF 落 blobs/）→ `AppModel.reload` → 三栏。
 编辑保存 `updateText`：覆盖原条目、按新内容重识别类型、富文本降纯文本、撞重删另一条。

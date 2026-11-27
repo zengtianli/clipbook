@@ -209,6 +209,29 @@ final class ClipStore {
         return try item(id: id)!
     }
 
+    /// 存量迁移：规则改之前被记成路径的「图片替身」（`PasteboardWatcher.standInImage`，如微信复制的图片），
+    /// 文件还在的原地改成图片；id、时间、来源、置顶、标题、收藏夹不变。文件已不在的救不回来，原样留着。只跑一次。
+    @discardableResult
+    func adoptStandInImages() throws -> Int {
+        guard try meta("standin_images_adopted") == nil else { return 0 }
+        var adopted = 0
+        for it in try query("SELECT \(Self.columns) FROM items WHERE kind = 'file'", []) {
+            let paths = it.filePaths
+            guard paths.count == 1,
+                  let c = PasteboardWatcher.standInImage([URL(fileURLWithPath: paths[0])], appName: it.appName, appBundle: it.appBundle),
+                  let png = c.imagePNG else { continue }
+            let hash = Self.hash(of: c)
+            guard try first("SELECT \(Self.columns) FROM items WHERE hash = ? AND id != ?", [hash, it.id]) == nil else { continue }
+            let blob = "\(hash.prefix(24)).png"
+            try png.write(to: blobDir.appendingPathComponent(blob), options: .atomic)
+            try run("UPDATE items SET kind = 'image', text = ?, blob = ?, hash = ?, bytes = ?, width = ?, height = ? WHERE id = ?",
+                    [c.text, blob, hash, png.count, c.width, c.height, it.id])
+            adopted += 1
+        }
+        try setMeta("standin_images_adopted", String(adopted))
+        return adopted
+    }
+
     func setTitle(_ id: Int64, _ title: String) throws {
         try run("UPDATE items SET title = ? WHERE id = ?", [title.trimmingCharacters(in: .whitespacesAndNewlines), id])
     }
