@@ -41,4 +41,4 @@
 - CaseSift：时间线视图没接选择变化回调（`TimelineView` 缺 `tableViewSelectionDidChange`，挂在上面的状态栏刷新原来也没跑过），面板开着时 ↑↓ 列表动了面板不跟 → 补上，自检加 `timeline_selection_reaches_quick_look`；`hide()` 先关面板。
 - Sift：右键没选中的行点“快速查看”，原来看的是选中的行 → 改成点的那行（和打开、拷贝一样走 `actionRows()`，照访达）。
 - 验到哪：Sift 离屏界面自检 64/64、隐私验收全过，装机 0.2.5 (28) 与构建逐字节相同、在跑；CaseSift 离屏界面自检 72 项只挂原来就红的 `settings_groups_and_controls`（上一版构建同样挂），隐私 23/23（功能验收 54/54 是迁移那轮跑的，修完没重跑），装机逐字节相同（它原来就没在跑，没去开）。两款都没上屏真按空格。
-- 原来就红、本轮没碰：Sift `lifecycle.sh` 的 `status_writes_nothing`；CaseSift `settings_groups_and_controls`（自检还按设置窗口只有 1 个开关算，共享设置窗口现在多了语言组）、`lifecycle.sh` 的 `help_lines_are_the_shared_layers_own`。CaseSift 的 `project.yaml` 写着 `lifecycle: frozen`（本人让它停维护）；这次按方案里本人点过头的“CaseSift 换过来”改了，只动了快速查看这一处。
+- 原来就红、本轮没碰：Sift `lifecycle.sh` 的 `status_writes_nothing`；CaseSift `settings_groups_and_controls`（自检还按设置窗口只有 1 个开关算，共享设置窗口现在多了语言组）、`lifecycle.sh` 的 `help_lines_are_the_shared_layers_own`。CaseSift 10-08 就已归档（`chapter archived`），按规矩本人点名才动；是写方案时没查归档名单就把它列了进去，本人看了说先不用。这两个提交只在本地、装机那份能用，留着不回退，以后不再给它同步共享件。

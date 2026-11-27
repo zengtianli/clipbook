@@ -203,7 +203,7 @@ table.h td:last-child{font:11.5px/1.5 ui-monospace,Menlo,monospace;color:#57534e
     <h2>怎么做的（build 190 起）</h2>
     <table class="h">
       <tr><th>环节</th><th>做法</th><th>代码</th></tr>
-      <tr><td>空格快速查看</td><td>用系统自己的快速查看面板（和访达同一个）。从 Sift 现成那段抽成共享模块：空格开关、开着时方向键换下一条、Esc 关；Clip 第一个用，Sift、CaseSift 换过来，以后有图片和文件列表的款直接接。</td><td>swift-shared/QuickPreview.swift（新）← sift/Sources/SearchWindowController.swift 1218–1260</td></tr>
+      <tr><td>空格快速查看</td><td>用系统自己的快速查看面板（和访达同一个）。从 Sift 现成那段抽成共享模块：空格开关、开着时方向键换下一条、Esc 关；Clip 第一个用，Sift 换过来，以后有图片和文件列表的款直接接（CaseSift 10-08 已归档，这次误改了，不算在内）。</td><td>swift-shared/QuickPreview.swift（新）← sift/Sources/SearchWindowController.swift 1218–1260</td></tr>
       <tr><td>预览什么</td><td>图片：库里的原图。文件：文件本身（不在了就说“已经不在了”）。文字、代码、富文本：写一个临时文件给面板，大字全文。链接：看 ③。颜色：一块色。</td><td>AppModel.previewItems；QuickPreview.textPage / cardPage / scratchFile</td></tr>
       <tr><td>系统标配的键</td><td>空格、⌫、回车在网格有焦点时生效；主菜单「编辑」里加了「快速查看 ⌘Y」「查找… ⌘F」，全选 ⌘A、撤销 ⌘Z 走系统的全选、撤销菜单项；在文本框里照旧是打字、编辑。不进“自定义快捷键”，不注册全局键（⑤）。</td><td>ClipbookApp 编辑菜单；GridKeyboard.Responder（selectAll: / undo: / toggleQuickLook:）；AppModel.gridKey</td></tr>
       <tr><td>回车、双击</td><td>①：贴进开 Clip 之前那个 App，用右键里“粘贴到 X”同一段；⌘C 只复制。</td><td>AppModel.pasteSelection / switchBackAndPaste；GridView 双击</td></tr>
