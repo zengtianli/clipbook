@@ -273,8 +273,9 @@ enum SelfTest {
             try merged.setPinned(path.id, true)
             let folder = try merged.createCollection(name: "c"); try merged.add([path.id], to: folder.id)
             let m = try merged.adoptStandInImages(), survivor = try merged.item(id: image.id)
-            check(m == 1 && (try merged.count()) == 1 && survivor?.kind == .image && survivor?.pinned == true
-                  && survivor?.createdAt == Date(timeIntervalSince1970: 1_700_000_100) && (try merged.collectionIDs(of: image.id)) == [folder.id]
+            let left = try merged.count(), folders = try merged.collectionIDs(of: image.id)
+            check(m == 1 && left == 1 && survivor?.kind == .image && survivor?.pinned == true
+                  && survivor?.createdAt == Date(timeIntervalSince1970: 1_700_000_100) && folders == [folder.id]
                   && (survivor.flatMap { merged.blobURL($0) }.map { FileManager.default.fileExists(atPath: $0.path) }) == true,
                   "存量迁移：同一张图已在库里 → 并进那一条（顶上、置顶和收藏夹跟过去、原图还在），不留两份")
         } catch { check(false, "存量迁移：\(error)") }
