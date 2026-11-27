@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="lumen:date" content="2026-11-27">
+<meta name="lumen:note" content="空格快速查看、⌫ 删了能撤、⌘A/⌘F/⌘Z、拖进拖出：和访达逐个对照，用真实剪贴板记录搭的能按的样板，五件要本人定">
+<meta name="lumen:title" content="Clip · 照苹果的直觉来（方案样板）">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clip · 照苹果的直觉来（方案样板）</title>
+<style>
+:root{
+  --page:#FAF8F4; --ink:#1c1b19; --mute:#6b6760; --line:rgba(0,0,0,.07);
+  --have-f:#E8F8F0; --have-t:#0E7F57; --add-f:#FFF1E8; --add-t:#B8532F; --dec-f:#ECEEFF; --dec-t:#3F4BC0;
+  --k-text-f:#EAF3FF; --k-text-t:#1F5FCC; --k-richText-f:#ECEEFF; --k-richText-t:#3F4BC0; --k-link-f:#E0F5F1; --k-link-t:#0F766E;
+  --k-image-f:#FDEEF6; --k-image-t:#B03A7A; --k-file-f:#FFF8DC; --k-file-t:#8F6A00; --k-code-f:#F2EEFF; --k-code-t:#6246D9;
+  --k-color-f:#F1F8DF; --k-color-t:#55731A; --sel:#2563eb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif}
+main{padding:22px 28px 60px;max-width:none}
+h1{font-size:22px;margin:0 0 4px;font-weight:700}
+h2{font-size:16px;margin:0 0 10px;font-weight:700}
+.lead{font-size:15px;margin:0 0 6px;max-width:1200px}
+.stamp{color:var(--mute);font-size:12px}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(0,0,0,.05);padding:1px 4px;border-radius:4px}
+.block{border-radius:14px;padding:14px 16px}
+.row{display:flex;gap:18px;align-items:flex-start}
+.top3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}
+.top3 .block b{display:block;font-size:13px;margin-bottom:2px}
+.b-blue{background:#EAF3FF}.b-blue b{color:#1F5FCC}
+.b-teal{background:#E0F5F1}.b-teal b{color:#0F766E}
+.b-sand{background:#FFF8DC}.b-sand b{color:#8F6A00}
+.pill{display:inline-block;border-radius:999px;padding:0 8px;font-size:12px;font-weight:600;line-height:20px;white-space:nowrap}
+.st-have{background:var(--have-f);color:var(--have-t)}.st-add{background:var(--add-f);color:var(--add-t)}.st-decide{background:var(--dec-f);color:var(--dec-t)}
+
+/* ---------- 样板窗口 ---------- */
+#try{display:grid;grid-template-columns:minmax(760px,1.55fr) minmax(420px,1fr);gap:18px;align-items:start}
+.win{background:#fff;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.10);overflow:hidden;position:relative;outline:none}
+.win.focus{box-shadow:0 0 0 2px rgba(37,99,235,.55),0 12px 32px rgba(0,0,0,.10)}
+.titlebar{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#f6f5f3;border-bottom:1px solid var(--line);font-size:13px;color:#3d3a35}
+.dots i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.titlebar .hint{margin-left:auto;color:var(--mute);font-size:12px}
+.panes{display:grid;grid-template-columns:190px 1fr 300px;height:640px}
+.side{background:#f7f6f4;border-right:1px solid var(--line);overflow:auto;padding:8px 6px;font-size:13px}
+.side h4{margin:10px 8px 2px;font-size:11px;color:var(--mute);font-weight:600}
+.side .it{display:flex;justify-content:space-between;align-items:center;padding:3px 8px;border-radius:6px;cursor:default;gap:6px}
+.side .it:hover{background:rgba(0,0,0,.04)}.side .it.on{background:rgba(37,99,235,.12);color:#1d4ed8}
+.side .it span:last-child{color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+.side .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0}
+.panes>*{min-height:0}
+.mid{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.batch{display:none;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);background:#fbfbfa;font-size:12.5px}
+.batch.show{display:flex}.batch b{margin-right:4px}
+.btn{border:0;background:rgba(0,0,0,.06);border-radius:6px;padding:3px 9px;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}
+.btn:hover{background:rgba(0,0,0,.1)}.btn.red{color:#c0392f}
+.grid{flex:1;min-height:0;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;align-content:start}
+.card{background:#fff;border-radius:10px;box-shadow:0 0 0 .5px rgba(0,0,0,.14);padding:8px 9px;height:150px;display:flex;flex-direction:column;gap:5px;overflow:hidden;cursor:default;user-select:none;position:relative}
+.card.sel{box-shadow:0 0 0 2.5px var(--sel)}
+.card.new{animation:pop .5s}
+@keyframes pop{from{transform:scale(.9);opacity:.2}}
+.card .meta{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden}
+.card .meta .app{overflow:hidden;text-overflow:ellipsis}
+.card .meta .t{margin-left:auto;font-variant-numeric:tabular-nums}
+.kind{border-radius:5px;padding:0 5px;font-size:10.5px;font-weight:600;line-height:17px;flex:none}
+.card .body{flex:1;min-height:0;font-size:12.5px;line-height:1.45;overflow:hidden;word-break:break-all}
+.card .body .ttl{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .body .sub{color:var(--mute);font-size:11.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .body .txt{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.card .body .mono{font:11px/1.4 ui-monospace,Menlo,monospace;white-space:pre;overflow:hidden}
+.card .body img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;background:#f2f1ef}
+.card .body .file{display:flex;gap:6px;align-items:flex-start}
+.card .body .file .ic{flex:none;width:26px;height:32px;border-radius:4px;background:#e9e6df;position:relative}
+.card .body .file .ic:after{content:"";position:absolute;right:0;top:0;border:6px solid;border-color:#fff #fff #cfcac0 #cfcac0}
+.card .gone{color:#c0392f;font-size:11px}
+.card .pin{position:absolute;right:6px;bottom:5px;font-size:10px;color:#a8a29e}
+.bottom{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:7px 12px;font-size:12px;color:var(--mute)}
+.bottom input{flex:1;max-width:280px;border:0;background:rgba(0,0,0,.05);border-radius:7px;padding:5px 9px;font:inherit;font-size:12.5px;color:var(--ink);outline:none}
+.bottom input:focus{box-shadow:0 0 0 2px rgba(37,99,235,.5)}
+.detail{border-left:1px solid var(--line);overflow:auto;padding:12px 14px;font-size:13px}
+.detail h3{font-size:14px;margin:0 0 4px;word-break:break-all}
+.detail .m{color:var(--mute);font-size:12px;margin-bottom:10px}
+.detail pre{white-space:pre-wrap;word-break:break-all;font:12.5px/1.5 -apple-system,"PingFang SC",sans-serif;background:#fafaf9;border-radius:8px;padding:9px;margin:0;max-height:360px;overflow:auto}
+.detail img{max-width:100%;border-radius:8px;display:block}
+.detail .path{font:11.5px ui-monospace,Menlo,monospace;word-break:break-all;background:#fafaf9;border-radius:6px;padding:6px;margin:4px 0}
+.toast{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);background:rgba(30,30,30,.92);color:#fff;border-radius:9px;padding:7px 12px;font-size:12.5px;display:none;align-items:center;gap:10px;z-index:30;white-space:nowrap}
+.toast.show{display:flex}.toast button{background:none;border:0;color:#8cb9ff;font:inherit;font-weight:600;cursor:pointer;padding:0}
+
+/* 快速查看 */
+.ql{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:40;background:rgba(0,0,0,.08)}
+.ql.show{display:flex}
+.ql .panel{width:74%;height:82%;background:rgba(250,250,250,.97);border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 24px 60px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}
+.ql .bar{height:36px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--line);font-size:12.5px}
+.ql .bar .x{width:12px;height:12px;border-radius:50%;background:#ff5f57;border:0;cursor:pointer}
+.ql .bar .name{flex:1;text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ql .bar .n{color:var(--mute);font-size:11.5px}
+.ql .content{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:14px;background:#fff}
+.ql .content img{max-width:100%;max-height:100%;object-fit:contain}
+.ql .content .big{align-self:stretch;width:100%;white-space:pre-wrap;word-break:break-all;font-size:17px;line-height:1.6;overflow:auto}
+.ql .content .big.mono{font:14px/1.5 ui-monospace,Menlo,monospace}
+.ql .content .linkcard{max-width:520px;text-align:center}
+.ql .content .linkcard .lt{font-size:20px;font-weight:700;margin-bottom:8px}
+.ql .content .linkcard .lu{font:13px ui-monospace,Menlo,monospace;color:#0F766E;word-break:break-all}
+.ql .content .web{align-self:stretch;width:100%;border-radius:8px;background:repeating-linear-gradient(45deg,#f6f6f5,#f6f6f5 12px,#efeeec 12px,#efeeec 24px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:#57534e}
+.ql .foot{font-size:11.5px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line);background:rgba(250,250,250,.97)}
+
+.sheet{position:absolute;left:50%;top:40px;transform:translateX(-50%);width:330px;background:#fff;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 18px 40px rgba(0,0,0,.25);padding:16px;z-index:50;display:none;font-size:13px}
+.sheet.show{display:block}.sheet .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.sheet .acts .go{background:#d93025;color:#fff}
+.menu{position:fixed;z-index:60;background:rgba(246,246,246,.98);border-radius:8px;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 10px 26px rgba(0,0,0,.22);padding:4px;min-width:210px;display:none;font-size:13px}
+.menu.show{display:block}.menu div{padding:3px 10px;border-radius:5px;cursor:default;display:flex;justify-content:space-between;gap:16px}
+.menu div:hover{background:#2563eb;color:#fff}.menu div.dis{color:#aaa}.menu div.dis:hover{background:none;color:#aaa}
+.menu div .k{opacity:.55}.menu hr{border:0;border-top:1px solid rgba(0,0,0,.1);margin:4px 6px}
+.menu div.newitem{font-weight:600}
+.dropzone{position:absolute;inset:38px 0 0 0;border:3px dashed #2563eb;background:rgba(37,99,235,.06);display:none;align-items:center;justify-content:center;font-size:16px;color:#1d4ed8;z-index:35;pointer-events:none}
+.dropzone.show{display:flex}
+
+/* 手势对照 */
+.side-col{display:flex;flex-direction:column;gap:12px}
+.log{background:#fff;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.1);padding:10px 12px;font-size:12.5px;min-height:92px}
+.log .l{display:flex;gap:8px;padding:2px 0;border-bottom:1px dashed rgba(0,0,0,.06)}
+.log .l:last-child{border:0}.log .l kbd{flex:none;font:600 11px ui-monospace,Menlo,monospace;background:#f1f0ee;border-radius:4px;padding:1px 5px;min-width:44px;text-align:center}
+.log .l.off kbd{background:#f3f1ee;color:#a8a29e}.log .l.off{color:var(--mute)}
+table.g{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.1)}
+table.g th{font-size:11.5px;color:var(--mute);font-weight:600;text-align:left;padding:7px 8px;background:#f7f6f4}
+table.g td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+table.g td.key{font-weight:700;white-space:nowrap}
+table.g td.ok{width:26px;text-align:center;color:#0E7F57;font-weight:700}
+table.g tr.tried td{background:#f6fbf8}
+table.g td .now{color:var(--mute)}
+
+/* 要你定 */
+#decide{margin-top:26px}
+.decs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.dec{background:var(--dec-f);border-radius:14px;padding:14px 16px}
+.dec h3{margin:0 0 4px;font-size:14.5px;color:var(--dec-t)}
+.dec p{margin:4px 0;font-size:13px}
+.dec .opts{display:flex;flex-direction:column;gap:6px;margin:8px 0 6px}
+.dec label{display:flex;gap:8px;align-items:flex-start;background:rgba(255,255,255,.6);border-radius:9px;padding:7px 9px;cursor:pointer;font-size:13px}
+.dec label:hover{background:rgba(255,255,255,.9)}
+.dec label.on{background:#fff;box-shadow:0 0 0 1.5px var(--dec-t)}
+.dec label input{margin-top:3px}
+.dec .rec{font-size:11px;font-weight:700;color:#0E7F57;background:var(--have-f);border-radius:999px;padding:0 6px;margin-left:4px}
+.dec .why{font-size:12.5px;color:#3d3a35}
+.dec .try{font-size:12px;color:var(--dec-t);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+/* 怎么做 */
+#how{margin-top:26px;display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+table.h{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.1)}
+table.h th{text-align:left;font-size:12px;color:var(--mute);padding:8px 10px;background:#f7f6f4;font-weight:600}
+table.h td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+table.h td:first-child{font-weight:700;white-space:nowrap}
+table.h td:last-child{font:11.5px/1.5 ui-monospace,Menlo,monospace;color:#57534e;word-break:break-all}
+.notes .block{margin-bottom:12px;font-size:13px}
+.notes .block b{display:block;margin-bottom:4px}
+.notes ul{margin:4px 0 0;padding-left:18px}.notes li{margin:2px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Clip · 照苹果的直觉来（方案样板，能直接按）</h1>
+<p class="lead">Clip 里空格、⌫、⌘A、⌘F、⌘Z 现在要么没反应、要么不做访达里那件事，卡片也拖不出去、东西拖不进来。方案是把这些都做成和访达一样：<b>选中一条按空格就是快速查看</b>，删了能撤，拖进拖出就是原样的图片、文件、文字。下面的窗口是用你剪贴板里最近的真实记录搭的，键盘和鼠标都能直接试；最下面 5 件要你定，点哪个选项，窗口马上按它来。</p>
+<div class="stamp" id="stamp"></div>
+
+<div class="top3">
+  <div class="block b-blue"><b>这页要你定什么</b>下面 ①–⑤ 五件（右边表里紫色那几行）。别的“要加”的照访达做，不另问。</div>
+  <div class="block b-teal"><b>一次多少条</b><span id="q2"></span></div>
+  <div class="block b-sand"><b>一眼分清什么</b>右表：<span class="pill st-have">已有</span> <span class="pill st-add">要加</span> <span class="pill st-decide">要你定</span>；按过的行会打勾。卡片左上角的色块是类型（和左栏一致）。</div>
+</div>
+
+<section id="try">
+  <div>
+    <div class="win" id="win" tabindex="0">
+      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><b>Clip · 剪贴板</b><span class="hint" id="hint">点一张卡片，再按空格</span></div>
+      <div class="panes">
+        <div class="side" id="side"></div>
+        <div class="mid">
+          <div class="batch" id="batch"><b id="bcount"></b><button class="btn" data-act="copy">复制</button><button class="btn" data-act="all">全选本页</button><button class="btn" data-act="ql">快速查看</button><button class="btn red" data-act="del">删除</button><button class="btn" data-act="none" style="margin-left:auto">取消选择</button></div>
+          <div class="grid" id="grid"></div>
+          <div class="bottom"><input id="search" placeholder="搜索正文、标题、来源（⌘F）"><span id="count"></span></div>
+        </div>
+        <div class="detail" id="detail"></div>
+      </div>
+      <div class="toast" id="toast"><span id="toastmsg"></span><button id="toastundo">撤销</button></div>
+      <div class="ql" id="ql"><div class="panel"><div class="bar"><button class="x" id="qlx" title="关闭"></button><span class="name" id="qlname"></span><span class="n" id="qln"></span><button class="btn" id="qlopen">打开</button></div><div class="content" id="qlbody"></div><div class="foot" id="qlfoot"></div></div></div>
+      <div class="sheet" id="sheet"><b id="sheetmsg"></b><div style="color:var(--mute);margin-top:4px">删除后不能撤销。</div><div class="acts"><button class="btn" id="sheetno">取消</button><button class="btn go" id="sheetyes">删除</button></div></div>
+      <div class="dropzone" id="dropzone">松手：记一条（只在样板里）</div>
+    </div>
+  </div>
+  <div class="side-col">
+    <div><h2>刚才按了什么</h2><div class="log" id="log"></div></div>
+    <div><h2>和访达逐个对照</h2><table class="g" id="gtable"></table><div class="stamp" style="margin-top:6px">“Clip 现在”一列是照源码查的（键盘分派、主菜单、右键菜单、有没有拖放），没在你开着的 Clip 里去按，免得抢你的键盘。</div></div>
+  </div>
+</section>
+
+<section id="decide">
+  <h2>要你定的五件（点选项，上面的窗口马上照它来）</h2>
+  <div class="decs" id="decs"></div>
+</section>
+
+<section id="how">
+  <div>
+    <h2>定了以后怎么做</h2>
+    <table class="h">
+      <tr><th>环节</th><th>做法</th><th>代码</th></tr>
+      <tr><td>空格快速查看</td><td>用系统自己的快速查看面板（和访达同一个）。从 Sift 现成那段抽成共享模块：空格开关、开着时方向键换下一条、Esc 关；Clip 第一个用，Sift、CaseSift 换过来，以后有图片和文件列表的款直接接。</td><td>swift-shared/QuickPreview.swift（新）← sift/Sources/SearchWindowController.swift 1218–1260</td></tr>
+      <tr><td>预览什么</td><td>图片：库里的原图。文件：文件本身（不在了就说“已经不在了”）。文字、代码、富文本：写一个临时文件给面板，大字全文。链接：看 ③。颜色：一块色。</td><td>AppModel.previewItems；Store.blobURL / rtfURL</td></tr>
+      <tr><td>系统标配的键</td><td>主菜单加「快速查看 空格」「删除 ⌫」「全选 ⌘A」「查找 ⌘F」「撤销 ⌘Z」，网格有焦点时生效；在文本框里照旧是打字、编辑。不进“自定义快捷键”，不注册全局键（看 ⑤）。</td><td>ClipbookApp.installMainMenu；GridKeyboard.Responder；AppModel.navigate</td></tr>
+      <tr><td>回车、双击</td><td>看 ①。贴到前一个 App 用现在右键里“粘贴到 X”那一段，不另写。</td><td>AppModel.paste；ClickCatcher（count == 2）</td></tr>
+      <tr><td>删了能撤</td><td>引擎先行：库里先标记删除，图片文件晚点再清；撤销就是去掉标记。命令先有：<code>clip delete</code> 的结果带上能撤回的编号，加 <code>clip undelete &lt;id&gt;…</code>；界面的撤销调同一段。置顶、加入收藏夹也进撤销。</td><td>Store.delete → 标记删除；ClipCLI undelete；NSUndoManager</td></tr>
+      <tr><td>拖出去</td><td>卡片拖到微信、访达、备忘录，给的东西和复制同一份：图片是原图，文件是文件本身，文字是文字；多选一起拖。</td><td>Paster 的写法改成 NSItemProvider；CardView .onDrag</td></tr>
+      <tr><td>拖进来</td><td>文件、图片、文字拖进窗口记一条，和 <code>clip add</code> 同一条路；命令加 <code>clip add --file</code>。</td><td>ClipRules.imageCapture / Classifier；.onDrop</td></tr>
+      <tr><td>照片里的图</td><td>看 ④。</td><td>CardView 文件卡；DetailView</td></tr>
+      <tr><td>命令对照</td><td>快速查看、拖进拖出登记为“只在窗口里”；撤回删除、拖进来那件事都有命令。</td><td>project.yaml sop.agent_cli</td></tr>
+      <tr><td>验收</td><td>自检里把每个键喂给同一个分派函数逐个断言（空格开预览、⌫ 删且能撤、⌘A 全选……）；快速查看在隔离实例里核对面板拿到的是哪几个文件；装到本机后你在自己的 Clip 里按一遍这张表。</td><td>SelfTest / UISelfTest；tests/test-runtime.sh</td></tr>
+    </table>
+  </div>
+  <div class="notes">
+    <div class="block b-blue"><b>不动的</b><ul>
+      <li>自定义快捷键照旧默认不绑定（你 9 月定的）；⑤ 只管上表那几个系统标配。</li>
+      <li>⌘⇧V 是你 Keyboard Maestro 的宏，不碰。</li>
+      <li>方向键、⇧扩选、Home/End、⌘C 多条复制、右键菜单都已经有，不改。</li>
+    </ul></div>
+    <div class="block b-teal"><b>顺序</b><ul>
+      <li>你在这页定了 ①–⑤ → 先做共享的快速查看模块 → 删除撤回的引擎和命令 → 接到窗口 → 自检 → 装到本机。</li>
+      <li>做完对着右上那张表在真 Clip 里每行按一遍，全绿才算完。</li>
+    </ul></div>
+    <div class="block b-sand"><b>这份页面怎么更新</b>内容是脚本从你的 Clip 现取的（只读，不动库和剪贴板），写在仓库外：<br><code>python3 ~/Apps/clip/mac/scripts/gesture-sample-data.py</code> 跑完刷新这页。像密钥、口令的条目没带进来。</div>
+  </div>
+</section>
+</main>
+
+<div class="menu" id="menu"></div>
+
+<!-- 内容：scripts/gesture-sample-data.py 现取现写，放在仓库外（剪贴板历史里有聊天和个人材料）。 -->
+<script src="file:///Users/tianli/Library/Application%20Support/Clipbook-sample/data.js"></script>
+<script>
+const D = window.CLIP_SAMPLE;
+if(!D){document.querySelector('main').innerHTML='<p style="padding:40px;font-size:14px">内容还没取。在终端跑一次：<br><code>python3 ~/Apps/clip/mac/scripts/gesture-sample-data.py</code><br>再刷新这页。</p>'; throw new Error('no data')}
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KIND = {text:'文字', richText:'富文本', link:'链接', image:'图片', file:'文件', code:'代码', color:'颜色'};
+const kindChip = k => `<span class="kind" style="background:var(--k-${k}-f);color:var(--k-${k}-t)">${KIND[k]||k}</span>`;
+const fmt = iso => { if(!iso) return ''; const d = new Date(iso); const p = n => String(n).padStart(2,'0'); return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const src = rel => rel ? D.base + rel.split('/').map(encodeURIComponent).join('/') : '';
+const fileName = p => (p||'').split('/').pop();
+const img = x => x._blob || src(x.thumb);
+
+/* ---------- 选项（要你定的五件） ---------- */
+const OPT = {ret:'paste', del:'undo', link:'card', photo:'thumb', keys:'std'};
+const DECS = [
+  {id:'ret', title:'① 回车和双击做什么', ask:'你开 Clip 多半是为了把一条贴进别的 App。',
+   opts:[['copy','复制（现在这样）','回车或双击只放进剪贴板，再自己切回去按 ⌘V。'],
+         ['paste','贴到前一个 App','回车或双击直接贴进你开 Clip 之前那个 App（就是右键里“粘贴到 X”，辅助功能你已经授权过）；⌘C 仍只复制。',true]],
+   why:'现在要“回车 → 切回去 → ⌘V”三步，选“贴”是一步。Paste、Raycast 的剪贴板都是回车就贴。', tryKey:'回车'},
+  {id:'del', title:'② ⌫ 删除怎么删', ask:'现在只能右键或按钮删，先弹框，删了撤不回。',
+   opts:[['confirm','按键也先弹框确认','⌫ 弹“删除 N 条？不能撤销”。'],
+         ['undo','⌫ 和 ⌘⌫ 都直接删，能撤','底部出“已删除 N 条 · 撤销”，⌘Z 也能撤；撤销到下次退出 Clip 前都有效。',true],
+         ['finder','只认 ⌘⌫（访达那样），能撤','单按 ⌫ 不删，防手滑；⌘⌫ 删，同样能撤。']],
+   why:'访达、邮件都是“删了能撤”而不是“删前问”。弹框每次多点一下，真删错了还是救不回。', tryKey:'⌫'},
+  {id:'link', title:'③ 空格看链接', ask:'系统的快速查看只认文件，不认网址。',
+   opts:[['card','标题 + 地址，回车在浏览器打开','页面标题（Clip 已经抓好的）和完整地址，马上能做。',true],
+         ['web','预览窗里直接看网页','在预览窗里放一个网页视图，按空格就联网加载那一页；要多做一块，且每次预览都会联网。']],
+   why:'你链接里不少是政务、内网页面，按空格就去联网加载不一定打得开；先给标题和地址，想看再回车。', tryKey:'空格（选一条链接）'},
+  {id:'photo', title:'④ 从「照片」里复制的图', ask:'上一轮只修了微信、钉钉这类临时文件；照片里复制的还是记成一条路径。',
+   opts:[['path','维持现在：显示路径','卡片上只有一串 .heic 路径。'],
+         ['thumb','仍记文件，但卡片显示图、空格看原片','不多占空间，原片一直在图库里；拖出、复制给的还是这个文件，贴进微信就是图。',true],
+         ['store','存成图片（按原格式存）','和截图一样进库、能同步到手机；按原格式这张约 <b id="heicmb"></b>（转 PNG 是 43.6 MB），要改库的存图方式。']],
+   why:'“看起来是路径”是显示的问题，不用为此把 2 MB 的原片复制成 40 MB 存一份。', tryKey:'左栏点「文件」'},
+  {id:'keys', title:'⑤ 这几个键算不算“自定义快捷键”', ask:'你 9 月定过：Clip 的自定义快捷键默认不绑定。',
+   opts:[['std','算系统标配，默认就有','和现在主菜单里的 ⌘C、⌘V 一样，只在 Clip 窗口里、网格有焦点时生效；文本框里照旧打字。不进“自定义快捷键”，不注册全局键。',true],
+         ['off','也默认不绑，自己在设置里录','空格、⌫、⌘A、⌘F、⌘Z 出厂都没反应，要用先去设置录。']],
+   why:'这几个是每个 Mac App 都一样的键，不算替你挑键；你 9 月否掉的是 Clip 擅自占全局组合键。', tryKey:'选“也默认不绑”再按空格'},
+];
+
+/* ---------- 手势对照表 ---------- */
+const G = [
+  {k:'space', key:'空格', finder:'快速查看所选；再按空格或 Esc 关；开着时方向键换下一个', now:'没反应（嘟一声）', plan:'快速查看：图片看原图，文件看文件本身，文字、代码大字全文；链接看 ③', st:'add'},
+  {k:'arrows', key:'方向键 ⇧', finder:'移动、扩选', now:'已有', plan:'不变', st:'have'},
+  {k:'return', key:'回车', finder:'访达是改名；剪贴板类 App 是贴', now:'复制所选', plan:'看 ①', st:'decide'},
+  {k:'dbl', key:'双击', finder:'打开', now:'复制这一条', plan:'和回车一样（①）', st:'decide'},
+  {k:'cmdc', key:'⌘C', finder:'拷贝所选', now:'已有：复制全部所选', plan:'不变', st:'have'},
+  {k:'cmda', key:'⌘A', finder:'全选', now:'网格里没反应（菜单的全选只给文本框）', plan:'全选本页', st:'add'},
+  {k:'del', key:'⌫ ⌘⌫', finder:'⌘⌫ 移到废纸篓，⌘Z 能撤', now:'没反应；右键删先弹框，撤不回', plan:'看 ②', st:'decide'},
+  {k:'undo', key:'⌘Z', finder:'撤销上一步', now:'只撤销文本框里的打字', plan:'撤销刚才的删除、置顶', st:'add'},
+  {k:'find', key:'⌘F', finder:'在当前窗口里找', now:'没反应（“聚焦搜索”默认没绑）', plan:'光标进搜索框；Esc 清空退出', st:'add'},
+  {k:'esc', key:'Esc', finder:'取消、关预览', now:'已有：清掉选择', plan:'预览开着时先关预览', st:'have'},
+  {k:'right', key:'右键', finder:'快捷菜单', now:'已有', plan:'第一项加“快速查看”', st:'have'},
+  {k:'dragout', key:'拖出去', finder:'拖到别处就是把它给过去', now:'拖不动', plan:'图片是原图、文件是文件、文字是文字；多选一起拖', st:'add'},
+  {k:'dragin', key:'拖进来', finder:'拖进窗口就是放进来', now:'不接', plan:'文件、图片、文字拖进窗口记一条', st:'add'},
+  {k:'keyset', key:'自定义键', finder:'—', now:'已有：默认不绑定，设置里录', plan:'不变（⑤ 只管上面几个系统标配）', st:'have'},
+];
+const tried = new Set();
+const STLABEL = {have:'已有', add:'要加', decide:'要你定'};
+function renderG(){
+  $('gtable').innerHTML = '<tr><th></th><th>键 / 手势</th><th>访达和系统 App</th><th>Clip 现在 → 方案</th><th>状态</th></tr>' + G.map(g =>
+    `<tr class="${tried.has(g.k)?'tried':''}"><td class="ok">${tried.has(g.k)?'✓':''}</td><td class="key">${esc(g.key)}</td><td>${esc(g.finder)}</td><td><span class="now">${esc(g.now)}</span> → ${esc(g.plan)}</td><td><span class="pill st-${g.st}">${STLABEL[g.st]}</span></td></tr>`).join('');
+}
+function log(key, msg, off){
+  const el = $('log');
+  const first = el.querySelector('.empty'); if(first) first.remove();
+  const d = document.createElement('div'); d.className = 'l' + (off?' off':'');
+  d.innerHTML = `<kbd>${esc(key)}</kbd><span>${msg}</span>`;
+  el.prepend(d);
+  while(el.children.length > 6) el.lastChild.remove();
+}
+function mark(k){ if(!tried.has(k)){ tried.add(k); renderG(); } }
+
+/* ---------- 数据与状态 ---------- */
+let items = D.items.map(x => ({...x}));
+let filter = {kind:null, app:null, pinned:false};
+let query = '';
+let shown = [];
+let sel = new Set();
+let anchor = null, cursor = null;
+const undo = [];
+
+function visible(){
+  const q = query.trim().toLowerCase();
+  return items.filter(x => (!filter.kind || x.kind === filter.kind) && (!filter.app || x.bundle === filter.app) && (!filter.pinned || x.pinned)
+    && (!q || (x.text||'').toLowerCase().includes(q) || (x.title||'').toLowerCase().includes(q) || (x.app||'').toLowerCase().includes(q) || (x.link_title||'').toLowerCase().includes(q)));
+}
+
+function renderSide(){
+  const n = k => items.filter(x => x.kind === k).length;
+  const kinds = ['text','richText','link','image','file','code','color'];
+  let h = `<div class="it ${!filter.kind&&!filter.app&&!filter.pinned?'on':''}" data-f="all"><span>全部</span><span>${D.total.toLocaleString()}</span></div>`;
+  h += `<div class="it ${filter.pinned?'on':''}" data-f="pinned"><span>置顶</span><span>${D.pinned_total ?? ''}</span></div><h4>类型</h4>`;
+  h += kinds.filter(k => (D.kinds[k]||0) > 0).map(k => `<div class="it ${filter.kind===k?'on':''}" data-f="kind:${k}"><span><i class="sw" style="background:var(--k-${k}-t)"></i>${KIND[k]}</span><span>${(D.kinds[k]||0).toLocaleString()}</span></div>`).join('');
+  h += '<h4>来源 App</h4>' + D.apps.map(a => `<div class="it ${filter.app===a.bundle?'on':''}" data-f="app:${esc(a.bundle)}"><span>${esc(a.name)}</span><span>${a.count.toLocaleString()}</span></div>`).join('');
+  h += `<h4>说明</h4><div style="padding:0 8px;color:var(--mute);font-size:11.5px">数字是你库里的全量；网格里只带了最近 ${items.length} 条。</div>`;
+  $('side').innerHTML = h;
+}
+
+function cardBody(x){
+  if(x.kind === 'image') return img(x) ? `<img src="${img(x)}" alt="">` : `<div class="sub">图片 ${x.w}×${x.h}</div>`;
+  if(x.kind === 'link') return `<div class="ttl">${esc(x.link_title || x.url)}</div><div class="sub">${esc(x.url)}</div>`;
+  if(x.kind === 'code') return `<div class="mono">${esc(x.text)}</div>`;
+  if(x.kind === 'file'){
+    const f = (x.files||[])[0] || {path:x.text};
+    if(x.is_image_file && OPT.photo !== 'path' && x.thumb) return `<img src="${src(x.thumb)}" alt="">`;
+    const more = (x.files||[]).length > 1 ? `<div class="sub">等 ${(x.files||[]).length} 个</div>` : '';
+    return `<div class="file"><span class="ic"></span><div><div class="ttl">${esc(fileName(f.path))}</div><div class="sub">${esc(f.path)}</div>${f.exists===false?'<div class="gone">文件已经不在了</div>':''}${more}</div></div>`;
+  }
+  return `<div class="txt">${esc(x.text)}</div>`;
+}
+function cardKind(x){ return (x.kind === 'file' && x.is_image_file && OPT.photo === 'store') ? 'image' : x.kind; }
+
+function renderGrid(){
+  shown = visible();
+  $('grid').innerHTML = shown.map(x => `<div class="card ${sel.has(x.id)?'sel':''} ${x._new?'new':''}" data-id="${x.id}" draggable="true"><div class="meta">${kindChip(cardKind(x))}<span class="app">${esc(x.app)}</span><span class="t">${fmt(x.at)}</span></div><div class="body">${cardBody(x)}</div>${x.pinned?'<span class="pin">置顶</span>':''}</div>`).join('');
+  $('count').textContent = `${shown.length} 条` + (query ? `（搜「${query}」）` : '');
+  items.forEach(x => delete x._new);
+  renderSel();
+}
+function renderSel(){
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('sel', sel.has(+c.dataset.id)));
+  $('batch').classList.toggle('show', sel.size > 1);
+  $('bcount').textContent = `已选 ${sel.size} 条`;
+  renderDetail();
+  if(qlOpen) renderQL();
+}
+function renderDetail(){
+  const list = shown.filter(x => sel.has(x.id));
+  if(list.length !== 1){ $('detail').innerHTML = list.length ? `<h3>已选 ${list.length} 条</h3><div class="m">按空格逐条快速查看；⌘C 一起复制；⌫ 一起删。</div>` : '<div class="m" style="margin-top:20px">点一张卡片，右边就是它的全文。</div>'; return; }
+  const x = list[0];
+  let body = '';
+  if(x.kind === 'image') body = img(x) ? `<img src="${img(x)}">` : '';
+  else if(x.kind === 'file') body = (x.is_image_file && OPT.photo !== 'path' && x.thumb ? `<img src="${src(x.thumb)}" style="margin-bottom:8px">` : '') + (x.files||[]).map(f => `<div class="path">${esc(f.path)}${f.exists?(f.mb!=null?` · ${f.mb} MB`:''):' · <b style="color:#c0392f">已不在</b>'}</div>`).join('');
+  else if(x.kind === 'link') body = `<div style="font-weight:600;margin-bottom:4px">${esc(x.link_title)}</div><div class="path">${esc(x.url)}</div>`;
+  else body = `<pre>${esc(x.text)}</pre>`;
+  $('detail').innerHTML = `<h3>${esc(x.custom_title || x.title)}</h3><div class="m">${kindChip(cardKind(x))} ${esc(x.app)} · ${fmt(x.at)}${x.kind==='text'||x.kind==='richText'||x.kind==='code'?` · ${x.chars} 字`:''}${x.kind==='image'?` · ${x.w}×${x.h}`:''}</div>${body}`;
+}
+
+/* ---------- 选择与移动 ---------- */
+function clickCard(id, e){
+  const meta = e && (e.metaKey || e.ctrlKey), shift = e && e.shiftKey;
+  if(shift && anchor != null){
+    const a = shown.findIndex(x => x.id === anchor), b = shown.findIndex(x => x.id === id);
+    if(a >= 0 && b >= 0){ sel = new Set(shown.slice(Math.min(a,b), Math.max(a,b)+1).map(x => x.id)); }
+  } else if(meta){ sel.has(id) ? sel.delete(id) : sel.add(id); anchor = id; }
+  else { sel = new Set([id]); anchor = id; }
+  cursor = id; renderSel();
+}
+function columns(){
+  const cards = [...document.querySelectorAll('.card')]; if(!cards.length) return 1;
+  const top = cards[0].offsetTop; let n = 0; for(const c of cards){ if(c.offsetTop !== top) break; n++; } return Math.max(1,n);
+}
+function move(delta, shift){
+  if(!shown.length) return;
+  let i = shown.findIndex(x => x.id === cursor); if(i < 0) i = shown.findIndex(x => sel.has(x.id));
+  const j = Math.min(shown.length-1, Math.max(0, i < 0 ? 0 : i + delta));
+  const id = shown[j].id;
+  if(shift){ if(anchor == null) anchor = shown[Math.max(i,0)].id; clickCard(id, {shiftKey:true}); }
+  else { sel = new Set([id]); anchor = id; cursor = id; renderSel(); }
+  cursor = id;
+  document.querySelector(`.card[data-id="${id}"]`)?.scrollIntoView({block:'nearest'});
+}
+const selected = () => shown.filter(x => sel.has(x.id));
+
+/* ---------- 快速查看 ---------- */
+let qlOpen = false;
+function openQL(){
+  if(!selected().length){ log('空格','没有选中的，快速查看不开'); return; }
+  qlOpen = true; $('ql').classList.add('show'); renderQL();
+}
+function closeQL(){ qlOpen = false; $('ql').classList.remove('show'); }
+function renderQL(){
+  const list = selected(); if(!list.length){ closeQL(); return; }
+  const x = list.find(y => y.id === cursor) || list[0];
+  let body = '', name = x.custom_title || x.title, foot = '', open = '打开';
+  if(x.kind === 'image'){ body = img(x) ? `<img src="${img(x)}">` : '图片'; foot = `原图 ${x.w}×${x.h}，${x.app} · ${fmt(x.at)}。真 App 里给面板的是库里的原图文件。`; open = '用“预览”打开'; }
+  else if(x.kind === 'file'){
+    const f = (x.files||[])[0] || {};
+    if(!f.exists){ body = `<div style="color:#c0392f;font-size:16px">这个文件已经不在了</div>`; foot = esc(f.path); }
+    else if(x.is_image_file && OPT.photo === 'path'){ body = `<div class="big mono" style="font-size:13px">${esc(f.path)}</div>`; foot = '④ 选的是“维持现在”：照片里的图只看得到路径。'; }
+    else if(x.thumb){ body = `<img src="${src(x.thumb)}">`; foot = `${esc(f.path)}${f.mb!=null?` · ${f.mb} MB`:''}。这张图是系统快速查看自己渲染的（qlmanage），真 App 里就是这个样子。`; }
+    else { body = `<div style="font-size:15px">${esc(fileName(f.path))}</div>`; foot = esc(f.path); }
+    name = fileName(f.path) || name;
+  }
+  else if(x.kind === 'link'){
+    if(OPT.link === 'card'){ body = `<div class="linkcard"><div class="lt">${esc(x.link_title || '（没有抓到标题）')}</div><div class="lu">${esc(x.url)}</div><div style="margin-top:14px;color:var(--mute);font-size:12.5px">回车在浏览器打开</div></div>`; foot = '③ 选的是“标题 + 地址”。'; }
+    else { body = `<div class="web"><b>${esc(x.link_title || x.url)}</b><span>这里会是网页本身（按空格就联网加载）</span><span style="font-size:11.5px">样板里不联网</span></div>`; foot = esc(x.url); }
+    open = '在浏览器打开';
+  }
+  else if(x.kind === 'code'){ body = `<div class="big mono">${esc(x.text)}</div>`; foot = `${x.lines} 行 · ${x.app}`; }
+  else { body = `<div class="big">${esc(x.text)}</div>`; foot = `${x.chars} 字 · ${x.app} · ${fmt(x.at)}`; }
+  $('qlname').textContent = name; $('qlbody').innerHTML = body; $('qlfoot').innerHTML = foot; $('qlopen').textContent = open;
+  $('qln').textContent = list.length > 1 ? `${list.indexOf(x)+1} / ${list.length}（←→ 换）` : '';
+}
+
+/* ---------- 动作 ---------- */
+function toast(msg, canUndo){
+  $('toastmsg').innerHTML = msg; $('toastundo').style.display = canUndo ? '' : 'none';
+  $('toast').classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), canUndo ? 6000 : 2600);
+}
+function doDelete(list){
+  const ids = new Set(list.map(x => x.id));
+  const before = items.map(x => x.id);
+  const removed = items.filter(x => ids.has(x.id));
+  items = items.filter(x => !ids.has(x.id));
+  undo.push({type:'delete', removed, before});
+  sel.clear(); renderGrid();
+  toast(`已删除 ${removed.length} 条 · 剩 ${items.length} 条（只在样板里）`, true);
+  return removed.length;
+}
+function askDelete(list){
+  $('sheetmsg').textContent = `删除 ${list.length} 条记录？`; $('sheet').classList.add('show');
+  $('sheetyes').onclick = () => { $('sheet').classList.remove('show'); const n = doDelete(list); $('toastundo').style.display = 'none'; log('删除', `弹框确认后删了 ${n} 条，撤不回`); $('win').focus(); };
+  $('sheetno').onclick = () => { $('sheet').classList.remove('show'); log('删除', '取消了'); $('win').focus(); };
+}
+function deleteKey(cmd){
+  const list = selected();
+  mark('del');
+  if(!list.length){ log(cmd?'⌘⌫':'⌫','没有选中的'); return; }
+  if(OPT.del === 'confirm'){ askDelete(list); log(cmd?'⌘⌫':'⌫', `② 选的是“先弹框”：问删不删 ${list.length} 条`); return; }
+  if(OPT.del === 'finder' && !cmd){ log('⌫', '② 选的是“只认 ⌘⌫”：单按 ⌫ 不删', true); return; }
+  const n = doDelete(list);
+  log(cmd?'⌘⌫':'⌫', `删了 ${n} 条；底部能撤，⌘Z 也能撤`);
+}
+function undoLast(){
+  mark('undo');
+  const u = undo.pop();
+  if(!u){ log('⌘Z','没有可撤销的'); return; }
+  if(u.type === 'delete'){
+    const back = new Map(u.removed.map(x => [x.id, x])); const cur = new Map(items.map(x => [x.id, x]));
+    items = u.before.filter(id => cur.has(id) || back.has(id)).map(id => cur.get(id) || back.get(id));
+    sel = new Set(u.removed.map(x => x.id)); renderGrid(); toast(`已恢复 ${u.removed.length} 条`, false); log('⌘Z', `恢复了刚删的 ${u.removed.length} 条，还在原来的位置`);
+  } else if(u.type === 'pin'){ const x = items.find(y => y.id === u.id); if(x){ x.pinned = u.was; renderGrid(); } log('⌘Z', `撤销了${u.was?'取消置顶':'置顶'}`); }
+  $('toast').classList.remove('show');
+}
+function returnKey(dbl){
+  const list = selected(); mark(dbl ? 'dbl' : 'return');
+  if(!list.length) return;
+  const k = dbl ? '双击' : '回车';
+  if(OPT.ret === 'paste'){ toast(`已贴到前一个 App：${list.length} 条（样板里不动你的剪贴板）`); log(k, `贴进你开 Clip 之前那个 App（① 选的“贴”）`); }
+  else { toast(`已复制 ${list.length} 条（样板里不动你的剪贴板）`); log(k, `复制了 ${list.length} 条，还要自己切回去 ⌘V（① 选的“复制”）`); }
+}
+function keysOff(k, name){ if(OPT.keys !== 'off') return false; log(name, '⑤ 选的是“默认不绑”：没反应（真 App 里会嘟一声）', true); mark(k); return true; }
+function togglePin(x){ undo.push({type:'pin', id:x.id, was:x.pinned}); x.pinned = !x.pinned; renderGrid(); log('右键', `${x.pinned?'置顶':'取消置顶'}；⌘Z 能撤`); }
+
+/* ---------- 事件 ---------- */
+$('side').addEventListener('click', e => {
+  const it = e.target.closest('.it'); if(!it) return;
+  const f = it.dataset.f;
+  filter = {kind:null, app:null, pinned:false};
+  if(f === 'pinned') filter.pinned = true; else if(f.startsWith('kind:')) filter.kind = f.slice(5); else if(f.startsWith('app:')) filter.app = f.slice(4);
+  sel.clear(); renderSide(); renderGrid(); $('win').focus();
+});
+$('grid').addEventListener('mousedown', e => {
+  const c = e.target.closest('.card'); if(!c || e.button !== 0) return;
+  clickCard(+c.dataset.id, e); $('win').focus();
+  if(!tried.has('arrows')) $('hint').textContent = '按空格快速查看；方向键换；⌫ 删；⌘Z 撤';
+});
+$('grid').addEventListener('dblclick', e => { if(e.target.closest('.card')) returnKey(true); });
+$('grid').addEventListener('contextmenu', e => {
+  const c = e.target.closest('.card'); if(!c) return; e.preventDefault();
+  const id = +c.dataset.id; if(!sel.has(id)) clickCard(id, null);
+  const x = items.find(y => y.id === id); mark('right');
+  const m = $('menu');
+  const rows = [
+    ['ql','快速查看','空格',true],['copy','复制','⌘C'],['paste','粘贴到前一个 App',''],[ 'pin', x.pinned?'取消置顶':'置顶',''],['coll','加入收藏夹 ›','',false,true],
+    ...(x.kind==='file'?[['finder','在访达中显示','']]:[]), ...(x.kind==='link'?[['browser','在浏览器打开','']]:[]), ['-'], ['del','删除…', OPT.del==='confirm'?'':'⌫']
+  ];
+  m.innerHTML = rows.map(r => r[0]==='-' ? '<hr>' : `<div data-a="${r[0]}" class="${r[3]?'newitem':''} ${r[4]?'dis':''}"><span>${esc(r[1])}${r[3]?' <span class="pill st-add" style="font-size:10px;line-height:16px">新</span>':''}</span><span class="k">${esc(r[2])}</span></div>`).join('');
+  m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.classList.add('show');
+  m.onclick = ev => {
+    const a = ev.target.closest('[data-a]')?.dataset.a; if(!a || ev.target.closest('.dis')) return; m.classList.remove('show'); $('win').focus();
+    if(a==='ql'){ openQL(); mark('space'); log('右键','快速查看'); }
+    else if(a==='copy'){ toast(`已复制 ${selected().length} 条（样板里不动你的剪贴板）`); log('右键','复制'); }
+    else if(a==='paste'){ toast('已贴到前一个 App（样板）'); log('右键','粘贴到前一个 App'); }
+    else if(a==='pin') togglePin(x);
+    else if(a==='finder'){ log('右键','在访达中显示（样板里不打开）'); }
+    else if(a==='browser'){ log('右键','在浏览器打开（样板里不打开）'); }
+    else if(a==='del'){ if(OPT.del==='confirm') askDelete(selected()); else { const n = doDelete(selected()); log('右键', `删了 ${n} 条，能撤`); } }
+  };
+});
+document.addEventListener('mousedown', e => { if(!e.target.closest('#menu')) $('menu').classList.remove('show'); });
+$('batch').addEventListener('click', e => {
+  const a = e.target.dataset.act; if(!a) return; $('win').focus();
+  if(a==='copy'){ toast(`已复制 ${sel.size} 条（样板里不动你的剪贴板）`); }
+  else if(a==='all'){ sel = new Set(shown.map(x => x.id)); renderSel(); }
+  else if(a==='ql') openQL();
+  else if(a==='del'){ OPT.del==='confirm' ? askDelete(selected()) : (doDelete(selected()), log('删除','批量条删除，能撤')); }
+  else if(a==='none'){ sel.clear(); renderSel(); }
+});
+$('toastundo').addEventListener('click', () => { undoLast(); $('win').focus(); });
+$('qlx').addEventListener('click', () => { closeQL(); $('win').focus(); });
+$('qlopen').addEventListener('click', () => log('打开', '样板里不打开'));
+$('win').addEventListener('focus', () => $('win').classList.add('focus'));
+$('win').addEventListener('blur', () => $('win').classList.remove('focus'));
+document.addEventListener('focusin', () => $('win').classList.toggle('focus', $('win').contains(document.activeElement)));
+
+$('search').addEventListener('input', () => { query = $('search').value; sel.clear(); renderGrid(); });
+$('search').addEventListener('keydown', e => {
+  if(e.key === 'Escape'){ e.preventDefault(); $('search').value = ''; query = ''; renderGrid(); $('win').focus(); mark('esc'); log('Esc','清空搜索，回到网格'); }
+  if(e.key === 'ArrowDown'){ e.preventDefault(); $('win').focus(); move(0); }
+  e.stopPropagation();
+});
+
+document.addEventListener('keydown', e => {
+  if(document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  if($('sheet').classList.contains('show')){ if(e.key === 'Escape'){ $('sheetno').click(); e.preventDefault(); } if(e.key === 'Enter'){ $('sheetyes').click(); e.preventDefault(); } return; }
+  const cmd = e.metaKey || e.ctrlKey;
+  const cols = columns();
+  const k = e.key;
+  if(k === ' ' && !cmd){ e.preventDefault(); if(keysOff('space','空格')) return; mark('space');
+    if(qlOpen){ closeQL(); log('空格','关掉快速查看'); } else { openQL(); if(qlOpen){ const x = selected().find(y => y.id === cursor) || selected()[0]; log('空格', `快速查看：${esc((x.kind==='file'?fileName((x.files||[{}])[0].path):x.title)||'').slice(0,40)}`); } }
+    return; }
+  if(k === 'Escape'){ e.preventDefault(); mark('esc'); if(qlOpen){ closeQL(); log('Esc','关掉快速查看'); } else if(sel.size){ sel.clear(); renderSel(); log('Esc','清掉选择'); } return; }
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k) && !cmd){
+    e.preventDefault(); mark('arrows');
+    if(qlOpen && sel.size > 1){ const list = selected(); let i = list.findIndex(x => x.id === cursor); i = (i + (k==='ArrowLeft'||k==='ArrowUp' ? -1 : 1) + list.length) % list.length; cursor = list[i].id; renderQL(); return; }
+    move({ArrowLeft:-1, ArrowRight:1, ArrowUp:-cols, ArrowDown:cols}[k], e.shiftKey); return; }
+  if(k === 'Home' || k === 'End'){ e.preventDefault(); mark('arrows'); if(shown.length){ const id = shown[k==='Home'?0:shown.length-1].id; sel = new Set([id]); anchor = cursor = id; renderSel(); document.querySelector(`.card[data-id="${id}"]`)?.scrollIntoView({block:'nearest'}); } return; }
+  if(k === 'PageDown' || k === 'PageUp'){ e.preventDefault(); mark('arrows'); move((k==='PageDown'?3:-3)*cols, e.shiftKey); return; }
+  if(k === 'Enter'){ e.preventDefault(); if(qlOpen && OPT.link==='card'){ const x = selected().find(y => y.id === cursor) || selected()[0]; if(x && x.kind==='link'){ log('回车','在浏览器打开（样板里不打开）'); return; } } returnKey(false); return; }
+  if((k === 'Backspace' || k === 'Delete')){ e.preventDefault(); if(keysOff('del', cmd?'⌘⌫':'⌫')) return; closeQL(); deleteKey(cmd); return; }
+  if(cmd && (k === 'a' || k === 'A')){ e.preventDefault(); if(keysOff('cmda','⌘A')) return; mark('cmda'); sel = new Set(shown.map(x => x.id)); renderSel(); log('⌘A', `全选本页 ${shown.length} 条`); return; }
+  if(cmd && (k === 'z' || k === 'Z')){ e.preventDefault(); if(keysOff('undo','⌘Z')) return; undoLast(); return; }
+  if(cmd && (k === 'f' || k === 'F')){ e.preventDefault(); if(keysOff('find','⌘F')) return; mark('find'); closeQL(); $('search').focus(); log('⌘F','光标进了搜索框；Esc 清空回网格'); return; }
+  if(cmd && (k === 'c' || k === 'C')){ e.preventDefault(); mark('cmdc'); if(sel.size){ toast(`已复制 ${sel.size} 条（样板里不动你的剪贴板）`); log('⌘C', `复制 ${sel.size} 条`); } return; }
+});
+
+/* 拖出去 / 拖进来 */
+$('grid').addEventListener('dragstart', e => {
+  const c = e.target.closest('.card'); if(!c) return;
+  const id = +c.dataset.id; if(!sel.has(id)) clickCard(id, null);
+  const list = selected(); mark('dragout');
+  const text = list.map(x => x.kind === 'link' ? x.url : x.kind === 'file' ? (x.files||[]).map(f => f.path).join('\n') : x.kind === 'image' ? '' : x.text).filter(Boolean).join('\n\n');
+  if(text) e.dataTransfer.setData('text/plain', text);
+  e.dataTransfer.setData('application/x-clip-sample', '1');
+  e.dataTransfer.effectAllowed = 'copy';
+  log('拖出去', `拖着 ${list.length} 条。样板里只带得出文字；真 App 里图片是原图、文件是文件本身`);
+});
+let dragDepth = 0;
+const isOwn = e => [...(e.dataTransfer?.types||[])].includes('application/x-clip-sample');
+$('win').addEventListener('dragenter', e => { if(isOwn(e)) return; e.preventDefault(); dragDepth++; $('dropzone').classList.add('show'); });
+$('win').addEventListener('dragleave', e => { if(isOwn(e)) return; dragDepth = Math.max(0, dragDepth-1); if(!dragDepth) $('dropzone').classList.remove('show'); });
+$('win').addEventListener('dragover', e => { if(isOwn(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+$('win').addEventListener('drop', e => {
+  if(isOwn(e)) return;
+  e.preventDefault(); dragDepth = 0; $('dropzone').classList.remove('show'); mark('dragin');
+  const now = new Date().toISOString(); let n = 0; let nid = Date.now();
+  for(const f of e.dataTransfer.files){
+    const isImg = f.type.startsWith('image/');
+    const x = isImg ? {id:nid++, kind:'image', title:`图片 · ${f.name}`, app:'拖进来', bundle:'', at:now, w:'?', h:'?', thumb:null, _blob:URL.createObjectURL(f), _new:true}
+                    : {id:nid++, kind:'file', title:f.name, app:'拖进来', bundle:'', at:now, files:[{path:f.name, exists:true}], text:f.name, _new:true};
+    items.unshift(x); n++;
+  }
+  if(!n){ const t = e.dataTransfer.getData('text/plain'); if(t){ items.unshift({id:nid++, kind: /^https?:\/\/\S+$/.test(t.trim()) ? 'link' : 'text', title:t.split('\n')[0].slice(0,80), text:t, url:t.trim(), link_title:'', app:'拖进来', bundle:'', at:now, chars:t.length, lines:t.split('\n').length, _new:true}); n++; } }
+  filter = {kind:null, app:null, pinned:false}; query = ''; $('search').value = ''; renderSide(); renderGrid();
+  log('拖进来', n ? `记了 ${n} 条，排在最前（只在样板里，不写你的库）` : '没认出能记的东西');
+});
+
+/* ---------- 要你定 ---------- */
+function renderDecs(){
+  $('decs').innerHTML = DECS.map(d => `<div class="dec"><h3>${d.title}</h3><p>${d.ask}</p><div class="opts">${d.opts.map(o => `<label class="${OPT[d.id]===o[0]?'on':''}"><input type="radio" name="${d.id}" value="${o[0]}" ${OPT[d.id]===o[0]?'checked':''}><span><b>${o[1]}</b>${o[3]?'<span class="rec">推荐</span>':''}<br><span style="color:#57534e">${o[2]}</span></span></label>`).join('')}</div><div class="why">${d.why}</div><div class="try" data-try="${d.id}">去上面试：${d.tryKey}</div></div>`).join('');
+  const photo = items.find(x => x.id === 4174);
+  const mb = photo && (photo.files||[])[0]?.mb; if($('heicmb')) $('heicmb').textContent = mb != null ? `${mb} MB` : '几 MB';
+}
+$('decs').addEventListener('change', e => {
+  const t = e.target; if(t.type !== 'radio') return;
+  OPT[t.name] = t.value; renderDecs(); renderGrid();
+  const d = DECS.find(x => x.id === t.name), o = d.opts.find(x => x[0] === t.value);
+  log('选项', `${d.title.slice(0,1)} 改成“${o[1]}”`);
+});
+$('decs').addEventListener('click', e => {
+  const t = e.target.closest('[data-try]'); if(!t) return;
+  const id = t.dataset.try;
+  filter = {kind:null, app:null, pinned:false}; query = ''; $('search').value = '';
+  if(id === 'link') filter.kind = 'link';
+  if(id === 'photo') filter.kind = 'file';
+  renderSide(); renderGrid();
+  const pick = id === 'photo' ? shown.find(x => x.is_image_file) : shown.find(x => !x.pinned && (id !== 'link' || x.kind === 'link'));
+  if(pick){ sel = new Set([pick.id]); anchor = cursor = pick.id; renderSel(); document.querySelector(`.card[data-id="${pick.id}"]`)?.scrollIntoView({block:'nearest'}); }
+  $('win').scrollIntoView({behavior:'smooth', block:'start'}); $('win').focus({preventScroll:true});
+});
+
+/* ---------- 起步 ---------- */
+$('stamp').textContent = `内容取自 ${D.generated}，你的 Clip ${D.version} (${D.build})，库里 ${D.total.toLocaleString()} 条，网格带了最近 ${items.length} 条${D.skipped_secret_like?`（${D.skipped_secret_like} 条像密钥、口令的没带）`:''}。要更新：跑 scripts/gesture-sample-data.py 再刷新。`;
+$('q2').textContent = `你的库现在 ${D.total.toLocaleString()} 条；样板带了最近 ${items.length} 条，各类型都有（含刚修好的那张微信图）。`;
+$('log').innerHTML = '<div class="l empty"><kbd>…</kbd><span>还没按。已经替你选中了刚才那张微信图，直接按空格。</span></div>';
+renderG(); renderSide(); renderDecs(); renderGrid();
+const first = items.find(x => x.id === 4181) || items.find(x => x.kind === 'image') || items[0];
+if(first){ sel = new Set([first.id]); anchor = cursor = first.id; renderSel(); setTimeout(() => document.querySelector(`.card[data-id="${first.id}"]`)?.scrollIntoView({block:'nearest'}), 50); }
+$('win').focus({preventScroll:true});
+</script>
+</body>
+</html>
