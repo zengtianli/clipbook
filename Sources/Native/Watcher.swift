@@ -84,6 +84,25 @@ final class PasteboardWatcher {
         return nil
     }
 
+    /// 拖进窗口、`clip add --file` 交来的东西：放到一块私有剪贴板上，交给复制时用的同一个 `extract`
+    /// （文件、文字、富文本、图片的判断与复制完全相同），用完即弃，不碰系统剪贴板。
+    static func capture(fileURLs: [URL] = [], text: String? = nil, rtf: Data? = nil, image: Data? = nil,
+                        appName: String, appBundle: String, plainTextOnly: Bool = false) -> Capture? {
+        let pb = NSPasteboard(name: .init("cyou.tianli.clipbook.handover-\(UUID().uuidString)"))
+        defer { pb.releaseGlobally() }
+        pb.clearContents()
+        if !fileURLs.isEmpty {
+            pb.writeObjects(fileURLs as [NSURL])
+        } else {
+            let entry = NSPasteboardItem()
+            if let text { entry.setString(text, forType: .string) }
+            if let rtf { entry.setData(rtf, forType: .rtf) }
+            if let image { entry.setData(image, forType: image.starts(with: [0x89, 0x50, 0x4E, 0x47]) ? .png : .tiff) }
+            pb.writeObjects([entry])
+        }
+        return extract(from: pb, appName: appName, appBundle: appBundle, plainTextOnly: plainTextOnly)
+    }
+
     // MARK: - 「复制图片」却只给了一个文件地址
 
     /// 微信、钉钉、截图工具这类 app 复制图片时，剪贴板里只有一个指向它自己临时目录的图片文件。

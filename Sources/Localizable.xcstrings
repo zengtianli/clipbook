@@ -1,62 +1,79 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ · %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ · %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "%@ 启动失败": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 启动失败"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ could not start"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 启动失败"
           }
         }
       }
     },
     "%@ 设置": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 设置"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 设置"
           }
         }
       }
     },
     "%@：已保存并进剪贴板": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: saved and copied to the clipboard"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "%@：已保存并进剪贴板"
           }
-        },
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {}
+    },
+    "%lld / %lld": {
+      "localizations": {
         "en": {
           "stringUnit": {
-            "state": "translated",
-            "value": "%@: saved and copied to the clipboard"
+            "state": "new",
+            "value": "%1$lld / %2$lld"
           }
         }
       }
     },
     "%lld 字": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 字"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -74,17 +91,17 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 字"
+          }
         }
       }
     },
     "%lld 字 · %lld 行": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 字 · %lld 行"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -132,17 +149,17 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 字 · %lld 行"
+          }
         }
       }
     },
     "%lld 条": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 条"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -159,18 +176,18 @@
                 }
               }
             }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条"
           }
         }
       }
     },
     "%lld 条记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 条记录"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -188,17 +205,17 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条记录"
+          }
         }
       }
     },
     "%lld 项": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 项"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -216,929 +233,941 @@
               }
             }
           }
-        }
-      }
-    },
-    "30 天": {
-      "localizations": {
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "30 天"
+            "value": "%lld 项"
           }
-        },
+        }
+      }
+    },
+    "%lld%%": {
+      "localizations": {}
+    },
+    "30 天": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "30 days"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 天"
           }
         }
       }
     },
     "365 天": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "365 天"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "365 days"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "365 天"
           }
         }
       }
     },
     "7 天": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7 天"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "7 days"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 天"
           }
         }
       }
     },
     "90 天": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "90 天"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "90 days"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 天"
           }
         }
       }
     },
     "Clip 运行期间，在其他应用复制也会响；暂停记录不影响声音。一次复制只响一次。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clip 运行期间，在其他应用复制也会响；暂停记录不影响声音。一次复制只响一次。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "While Clip is running, copying in other apps plays the sound too; pausing history does not mute it. Each copy plays once."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clip 运行期间，在其他应用复制也会响；暂停记录不影响声音。一次复制只响一次。"
           }
         }
       }
     },
     "Deck 库打不开：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deck 库打不开：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not open Deck's library: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deck 库打不开：%@"
           }
         }
       }
     },
     "JSON 格式化": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON 格式化"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Format JSON"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON 格式化"
           }
         }
       }
     },
     "SQL 失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SQL 失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "SQL failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL 失败：%@"
           }
         }
       }
     },
     "UserDefaults 配置不能是 null": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UserDefaults 配置不能是 null"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A UserDefaults setting cannot be null"
           }
-        }
-      }
-    },
-    "iCloud Drive 当前不可用": {
-      "localizations": {
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iCloud Drive 当前不可用"
+            "value": "UserDefaults 配置不能是 null"
           }
-        },
+        }
+      }
+    },
+    "iCloud": {
+      "localizations": {}
+    },
+    "iCloud Drive 当前不可用": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "iCloud Drive is unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive 当前不可用"
           }
         }
       }
     },
     "iCloud 历史归档": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 历史归档"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "iCloud History Archive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 历史归档"
           }
         }
       }
     },
     "iCloud 已开启，等待同步": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 已开启，等待同步"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "iCloud is on, waiting to sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 已开启，等待同步"
           }
         }
       }
     },
     "iCloud 已开启，等待已有配置；空白配置不会覆盖云端": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 已开启，等待已有配置；空白配置不会覆盖云端"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "iCloud is on and waiting for existing settings; blank settings never overwrite iCloud"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 已开启，等待已有配置；空白配置不会覆盖云端"
           }
         }
       }
     },
     "iCloud 文件协调没有返回结果": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 文件协调没有返回结果"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "iCloud file coordination returned no result"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 文件协调没有返回结果"
           }
         }
       }
     },
     "iCloud 登录状态改变，已暂停同步；本地记录保留。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 登录状态改变，已暂停同步；本地记录保留。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The iCloud sign-in changed; sync is paused and local clips are kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 登录状态改变，已暂停同步；本地记录保留。"
           }
         }
       }
     },
     "iCloud 账户已变化。已保留本地记录并暂停同步，请切回原账户，避免把历史上传到其他账户。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 账户已变化。已保留本地记录并暂停同步，请切回原账户，避免把历史上传到其他账户。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The iCloud account changed. Local clips are kept and sync is paused; switch back to the original account so history is not uploaded to another account."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 账户已变化。已保留本地记录并暂停同步，请切回原账户，避免把历史上传到其他账户。"
           }
         }
       }
     },
     "iCloud 配置同步已关闭": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 配置同步已关闭"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "iCloud settings sync is off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 配置同步已关闭"
           }
         }
       }
     },
     "iCloud 配置暂未完成上传，请稍后重试": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 配置暂未完成上传，请稍后重试"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings have not finished uploading to iCloud; try again later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 配置暂未完成上传，请稍后重试"
           }
         }
       }
     },
     "iCloud 键值存储当前不可用，请检查账户与 App 的 iCloud 权限": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 键值存储当前不可用，请检查账户与 App 的 iCloud 权限"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "iCloud key-value storage is unavailable; check the account and this app's iCloud permission"
           }
-        }
-      }
-    },
-    "· 有未保存的修改": {
-      "localizations": {
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "· 有未保存的修改"
+            "value": "iCloud 键值存储当前不可用，请检查账户与 App 的 iCloud 权限"
           }
-        },
+        }
+      }
+    },
+    "iPhone / iPad": {
+      "localizations": {}
+    },
+    "· 有未保存的修改": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "· Unsaved changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· 有未保存的修改"
           }
         }
       }
     },
     "… 共 %lld 个": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "… 共 %lld 个"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "… %lld in total"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "… 共 %lld 个"
           }
         }
       }
     },
     "⌘C 在 Clip 内复制所选内容，支持多选。每项都可选择「仅 Clip 内」或「全局」；全局操作使用 Clip 中保留的选择。点击录制后按组合键，Esc 取消。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌘C 在 Clip 内复制所选内容，支持多选。每项都可选择「仅 Clip 内」或「全局」；全局操作使用 Clip 中保留的选择。点击录制后按组合键，Esc 取消。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "⌘C copies the selected clips inside Clip, including multiple selections. Each action can be \"In Clip Only\" or \"Global\"; global actions use the selection Clip keeps. Click Record, then press a shortcut; Esc cancels."
           }
-        }
-      }
-    },
-    "⌘⇧V 已用于你的 Keyboard Maestro 操作，请换一个组合。": {
-      "localizations": {
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "⌘⇧V 已用于你的 Keyboard Maestro 操作，请换一个组合。"
+            "value": "⌘C 在 Clip 内复制所选内容，支持多选。每项都可选择「仅 Clip 内」或「全局」；全局操作使用 Clip 中保留的选择。点击录制后按组合键，Esc 取消。"
           }
-        },
+        }
+      }
+    },
+    "⌘Z": {
+      "localizations": {}
+    },
+    "⌘⇧V 已用于你的 Keyboard Maestro 操作，请换一个组合。": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "⌘⇧V is used by your Keyboard Maestro action; choose another shortcut."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘⇧V 已用于你的 Keyboard Maestro 操作，请换一个组合。"
           }
         }
       }
     },
     "上次导入 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上次导入 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Last imported %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次导入 %@"
           }
         }
       }
     },
     "上移": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上移"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Move Up"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上移"
           }
         }
       }
     },
     "下移": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下移"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Move Down"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下移"
           }
         }
       }
     },
     "不限": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不限"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Forever"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不限"
           }
         }
       }
     },
     "仅 Clip 内": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅 Clip 内"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "In Clip Only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅 Clip 内"
           }
         }
       }
     },
     "仅保存在本机": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅保存在本机"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Stored on this Mac only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅保存在本机"
           }
         }
       }
     },
     "从 Deck 导入": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从 Deck 导入"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Import from Deck"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 Deck 导入"
           }
         }
       }
     },
     "从下载版迁移：先在旧版导出配置，再在这里导入。剪贴板历史独立保存在商店版容器中，不随配置迁移。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从下载版迁移：先在旧版导出配置，再在这里导入。剪贴板历史独立保存在商店版容器中，不随配置迁移。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Moving from the downloaded version: export settings there first, then import them here. Clipboard history is stored separately in the App Store version's container and does not move with settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从下载版迁移：先在旧版导出配置，再在这里导入。剪贴板历史独立保存在商店版容器中，不随配置迁移。"
           }
         }
       }
     },
     "从来源里选": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从来源里选"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose from Sources"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从来源里选"
           }
         }
       }
     },
     "代码": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "代码"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码"
           }
         }
       }
     },
     "作用范围": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作用范围"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Scope"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作用范围"
           }
         }
       }
     },
     "使用 iCloud 记住配置": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用 iCloud 记住配置"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sync Settings with iCloud"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 iCloud 记住配置"
           }
         }
       }
     },
     "保存": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Save"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
           }
         }
       }
     },
     "保存失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not save: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存失败：%@"
           }
         }
       }
     },
     "保存当前编辑": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存当前编辑"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Save Current Edit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存当前编辑"
           }
         }
       }
     },
     "保留原条目，把当前内容另存成一条新的": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留原条目，把当前内容另存成一条新的"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Keep the original and save the current content as a new clip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留原条目，把当前内容另存成一条新的"
           }
         }
       }
     },
     "保留时长": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保留时长"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Keep History For"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留时长"
           }
         }
       }
     },
     "全大写": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全大写"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "UPPERCASE"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全大写"
           }
         }
       }
     },
     "全小写": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全小写"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "lowercase"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全小写"
           }
         }
       }
     },
     "全局": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全局"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Global"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局"
           }
         }
       }
     },
     "全选": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全选"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select All"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全选"
           }
         }
       }
     },
     "全选当前页": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全选当前页"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select All on Page"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全选当前页"
           }
         }
       }
     },
     "全选本页": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全选本页"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select Page"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全选本页"
           }
         }
       }
     },
     "全部": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "All"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
           }
         }
       }
     },
     "全部显示": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部显示"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Show All"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部显示"
           }
         }
       }
     },
     "关于 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "关于 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "About %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于 %@"
           }
         }
       }
     },
     "关闭": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "关闭"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Close"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
           }
         }
       }
     },
     "关闭当前窗口": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "关闭当前窗口"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Close Current Window"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭当前窗口"
           }
         }
       }
     },
     "其他": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "其他"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Other"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他"
           }
         }
       }
     },
     "写不进去": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "写不进去"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Cannot write"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写不进去"
           }
         }
       }
     },
     "刚刚": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "刚刚"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Just now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚刚"
           }
         }
       }
     },
     "创建收藏夹失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "创建收藏夹失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not create the collection: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建收藏夹失败：%@"
           }
         }
       }
     },
     "删除": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Delete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
           }
         }
       }
     },
     "删除失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not delete: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除失败：%@"
           }
         }
       }
     },
     "删除所选 %lld 条记录？": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除所选 %lld 条记录？"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1156,3445 +1185,3659 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除所选 %lld 条记录？"
+          }
+        }
+      }
+    },
+    "删除所选记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Selected Clips"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除所选记录"
+          }
         }
       }
     },
     "删除所选记录…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除所选记录…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Delete Selected Clips…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除所选记录…"
           }
         }
       }
     },
     "删除收藏夹": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除收藏夹"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Delete Collection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除收藏夹"
           }
         }
       }
     },
     "前一个 app": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "前一个 app"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "the previous app"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前一个 app"
           }
         }
       }
     },
     "剪切": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "剪切"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Cut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪切"
           }
         }
       }
     },
     "剪贴板网格，方向键选择，Shift 扩选，Return 复制": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard grid: arrow keys select, Shift extends, Return copies"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "剪贴板网格，方向键选择，Shift 扩选，Return 复制"
           }
-        },
+        }
+      }
+    },
+    "剪贴板网格，方向键选择，Shift 扩选，空格快速查看，Return 粘贴": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clipboard grid: arrow keys select, Shift extends, Return copies"
+            "value": "Clipboard grid: arrow keys select, Shift extends, Space for Quick Look, Return pastes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板网格，方向键选择，Shift 扩选，空格快速查看，Return 粘贴"
           }
         }
       }
     },
     "加入收藏夹": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "加入收藏夹"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Add to Collection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入收藏夹"
           }
         }
       }
     },
     "单击选中，双击复制，右键更多": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "单击选中，双击复制，右键更多"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Click to select, double-click to copy, right-click for more"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单击选中，双击复制，右键更多"
           }
         }
       }
     },
     "历史库尚未就绪，请稍后重试。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "历史库尚未就绪，请稍后重试。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The history library is not ready yet; try again shortly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史库尚未就绪，请稍后重试。"
           }
         }
       }
     },
     "原 app": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "原 app"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "the original app"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原 app"
           }
         }
       }
     },
     "原图文件已不在数据目录里": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "原图文件已不在数据目录里"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The original image is no longer in the data folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原图文件已不在数据目录里"
           }
         }
       }
     },
     "去换行": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "去换行"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Join Lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去换行"
           }
         }
       }
     },
     "去授权…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "去授权…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Grant Access…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去授权…"
           }
         }
       }
     },
     "去首尾空白": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "去首尾空白"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Trim Whitespace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去首尾空白"
           }
         }
       }
     },
     "取消": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
           }
         }
       }
     },
     "取消置顶": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消置顶"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Unpin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消置顶"
           }
         }
       }
     },
     "取消选择": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消选择"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Deselect"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消选择"
           }
         }
       }
     },
     "另一个 Deck 导入正在进行（Clip 设置页或 clip import-deck），请等它结束": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "另一个 Deck 导入正在进行（Clip 设置页或 clip import-deck），请等它结束"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Another Deck import is running (Clip Settings or clip import-deck); wait for it to finish"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一个 Deck 导入正在进行（Clip 设置页或 clip import-deck），请等它结束"
           }
         }
       }
     },
     "另存": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "另存"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Save as New"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另存"
           }
         }
       }
     },
     "另存失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "另存失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not save as new: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另存失败：%@"
           }
         }
       }
     },
     "只有图片记录可以导出 PNG": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有图片记录可以导出 PNG"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Only image clips can be exported as PNG"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有图片记录可以导出 PNG"
           }
         }
       }
     },
     "只读 Deck 的库，不改不删；重复内容自动合并，可以重复导。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只读 Deck 的库，不改不删；重复内容自动合并，可以重复导。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Deck's library is only read, never changed or deleted; duplicates merge automatically, so importing again is safe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读 Deck 的库，不改不删；重复内容自动合并，可以重复导。"
           }
         }
       }
     },
     "合并失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "合并失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not merge: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并失败：%@"
           }
         }
       }
     },
     "合并成一条": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "合并成一条"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Merge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并成一条"
           }
         }
       }
     },
     "同步历史没有打开": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同步历史没有打开"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The synced history is not open"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步历史没有打开"
           }
         }
       }
     },
     "同步历史里已经没有这条记录（可能刚在别的设备上删除）": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同步历史里已经没有这条记录（可能刚在别的设备上删除）"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This clip is no longer in the synced history (it may have just been deleted on another device)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步历史里已经没有这条记录（可能刚在别的设备上删除）"
           }
         }
       }
     },
     "同步暂未完成：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同步暂未完成：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sync has not finished: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步暂未完成：%@"
           }
         }
       }
     },
     "名字": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "名字"
           }
-        },
+        }
+      }
+    },
+    "回车在浏览器打开": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Name"
+            "value": "Press Return to open it in the browser"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回车在浏览器打开"
           }
         }
       }
     },
     "图标 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图标 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Icon %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图标 %@"
           }
         }
       }
     },
     "图片": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图片"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Images"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片"
           }
         }
       }
     },
     "图片和文件不能合并成一条文本": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图片和文件不能合并成一条文本"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Images and files cannot be merged into text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片和文件不能合并成一条文本"
           }
         }
       }
     },
     "图片文件不见了": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图片文件不见了"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Image file is missing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片文件不见了"
           }
         }
       }
     },
     "在 Finder 中显示": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Finder 中显示"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Show in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Finder 中显示"
           }
         }
       }
     },
     "在浏览器打开": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在浏览器打开"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open in Browser"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在浏览器打开"
           }
         }
       }
     },
     "复制": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制"
           }
         }
       }
     },
     "复制声音": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制声音"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copy Sound"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制声音"
           }
         }
       }
     },
     "复制失败：无法写入剪贴板或原文件不可读": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制失败：无法写入剪贴板或原文件不可读"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copy failed: could not write to the clipboard, or the original file is unreadable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制失败：无法写入剪贴板或原文件不可读"
           }
         }
       }
     },
     "复制所选记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制所选记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copy Selected Clips"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制所选记录"
           }
         }
       }
     },
     "复制时播放声音（所有应用）": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制时播放声音（所有应用）"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Play a sound when copying (all apps)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制时播放声音（所有应用）"
           }
         }
       }
     },
     "复制点什么，它就会出现在这里": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制点什么，它就会出现在这里"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copy something and it shows up here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制点什么，它就会出现在这里"
           }
         }
       }
     },
     "密码管理器标记为敏感的内容无论如何都不会记录。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密码管理器标记为敏感的内容无论如何都不会记录。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Content a password manager marks as sensitive is never recorded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码管理器标记为敏感的内容无论如何都不会记录。"
           }
         }
       }
     },
     "富文本": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "富文本"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Rich Text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "富文本"
           }
         }
       }
     },
     "导入 Deck 历史": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入 Deck 历史"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Import Deck History"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 Deck 历史"
           }
         }
       }
     },
     "导入中…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入中…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Importing…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入中…"
           }
         }
       }
     },
     "导入失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Import failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入失败：%@"
           }
         }
       }
     },
     "导入配置…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入配置…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Import Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入配置…"
           }
         }
       }
     },
     "导出…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导出…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Export…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出…"
           }
         }
       }
     },
     "导出失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导出失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Export failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出失败：%@"
           }
         }
       }
     },
     "导出配置…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导出配置…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Export Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出配置…"
           }
         }
       }
     },
     "尚未启用": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未启用"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not turned on yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未启用"
           }
         }
       }
     },
     "已不存在": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已不存在"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Missing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已不存在"
           }
         }
       }
     },
     "已保存": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已保存"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Saved"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
           }
         }
       }
     },
     "已保存，但复制失败": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已保存，但复制失败"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Saved, but copying failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存，但复制失败"
           }
         }
       }
     },
     "已关闭": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "已关闭"
           }
+        }
+      }
+    },
+    "已删除 %lld 条": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除 %lld 条"
+          }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Off"
+            "value": "Deleted %lld clips"
           }
         }
       }
     },
     "已另存为新条目": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已另存为新条目"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Saved as a new clip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已另存为新条目"
           }
         }
       }
     },
     "已合并成一条": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已合并成一条"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Merged into one clip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已合并成一条"
           }
         }
       }
     },
     "已启用 · 仅 Clip 内": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已启用 · 仅 Clip 内"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On · In Clip Only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已启用 · 仅 Clip 内"
           }
         }
       }
     },
     "已启用 · 全局": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已启用 · 全局"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On · Global"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已启用 · 全局"
           }
         }
       }
     },
     "已复制 %lld 条记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已复制 %lld 条记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copied %lld clips"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制 %lld 条记录"
           }
         }
       }
     },
     "已复制到剪贴板": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已复制到剪贴板"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copied to the clipboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制到剪贴板"
           }
         }
       }
     },
     "已复制到剪贴板，请切回目标应用按 ⌘V；自动粘贴需要授权": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已复制到剪贴板，请切回目标应用按 ⌘V；自动粘贴需要授权"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copied to the clipboard. Switch to the target app and press ⌘V; auto paste needs access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制到剪贴板，请切回目标应用按 ⌘V；自动粘贴需要授权"
           }
         }
       }
     },
     "已复制并切回 %@；授权「辅助功能」后才会自动粘贴": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已复制并切回 %@；授权「辅助功能」后才会自动粘贴"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copied and switched back to %@; grant Accessibility access to paste automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制并切回 %@；授权「辅助功能」后才会自动粘贴"
           }
         }
       }
     },
     "已导出": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已导出"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Exported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导出"
           }
         }
       }
     },
     "已开启": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已开启"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启"
           }
         }
       }
     },
     "已授权": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Granted"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "已授权"
           }
+        }
+      }
+    },
+    "已撤销：%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销：%@"
+          }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Granted"
+            "value": "Undone: %@"
           }
         }
       }
     },
     "已整理最近 %@ 条，iCloud 将增量同步": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已整理最近 %@ 条，iCloud 将增量同步"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Archived the latest %@ clips; iCloud syncs changes from here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已整理最近 %@ 条，iCloud 将增量同步"
           }
         }
       }
     },
     "已暂停记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已暂停记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "History Paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停记录"
           }
         }
       }
     },
     "已用于「%@」，请先清除原绑定。": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already used by \"%@\"; clear that shortcut first."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "已用于「%@」，请先清除原绑定。"
           }
+        }
+      }
+    },
+    "已记下拖进来的%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已记下拖进来的%@"
+          }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already used by \"%@\"; clear that shortcut first."
+            "value": "Saved the dropped item: %@"
           }
         }
       }
     },
     "已选 %lld 条": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已选 %lld 条"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld selected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %lld 条"
           }
         }
       }
     },
     "应用操作": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用操作"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "App Actions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用操作"
           }
         }
       }
     },
     "开启后会访问所复制链接的网页。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开启后会访问所复制链接的网页。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "When on, Clip visits the web page of each copied link."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后会访问所复制链接的网页。"
           }
         }
       }
     },
     "开机自启": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at Login"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "开机自启"
           }
-        },
+        }
+      }
+    },
+    "弹出菜单栏面板": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open at Login"
+            "value": "Open the menu bar panel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "弹出菜单栏面板"
           }
         }
       }
     },
     "快捷键": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "快捷键"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Keyboard Shortcuts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键"
           }
         }
       }
     },
     "快捷键配置无法读取，原绑定保留。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "快捷键配置无法读取，原绑定保留。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The shortcut settings could not be read; the previous shortcuts are kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键配置无法读取，原绑定保留。"
           }
         }
       }
     },
     "快捷键配置无法读取，未注册任何快捷键。请重新设置。": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shortcut settings could not be read, so no shortcut was registered. Please set them again."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "快捷键配置无法读取，未注册任何快捷键。请重新设置。"
           }
-        },
+        }
+      }
+    },
+    "快速查看": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The shortcut settings could not be read, so no shortcut was registered. Please set them again."
+            "value": "Quick Look"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速查看"
           }
         }
       }
     },
     "忽略这些 app 的复制": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "忽略这些 app 的复制"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Ignore Copies from These Apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忽略这些 app 的复制"
           }
         }
       }
     },
     "打不开数据库：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打不开数据库：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not open the database: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打不开数据库：%@"
           }
         }
       }
     },
     "打开": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开"
           }
         }
       }
     },
     "打开 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 %@"
           }
         }
       }
     },
     "打开数据目录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开数据目录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open Data Folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开数据目录"
           }
         }
       }
     },
     "打开设置": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开设置"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开设置"
           }
         }
       }
     },
     "扫 %@ 条：导入 %@（%@），跳过 %@，失败 %@": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanned %1$@: imported %2$@ (%3$@), skipped %4$@, failed %5$@"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "扫 %@ 条：导入 %@（%@），跳过 %@，失败 %@"
           }
-        },
+        }
+      }
+    },
+    "拖进来的东西认不出来，没有记": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scanned %1$@: imported %2$@ (%3$@), skipped %4$@, failed %5$@"
+            "value": "Could not recognize what was dropped; nothing was saved"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖进来的东西认不出来，没有记"
           }
         }
       }
     },
     "拷贝": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拷贝"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝"
           }
         }
       }
     },
     "按 ⌘C 或点击上方「复制」可复制全部所选内容，也可删除、加入收藏夹或合并": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按 ⌘C 或点击上方「复制」可复制全部所选内容，也可删除、加入收藏夹或合并"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Press ⌘C or click Copy above to copy everything selected; you can also delete, add to a collection or merge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 ⌘C 或点击上方「复制」可复制全部所选内容，也可删除、加入收藏夹或合并"
           }
         }
       }
     },
     "按下组合键…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按下组合键…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Press a shortcut…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按下组合键…"
           }
         }
       }
     },
     "换个词，或换个筛选": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "换个词，或换个筛选"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Try another word or filter"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换个词，或换个筛选"
           }
         }
       }
     },
     "接收未完成：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "接收未完成：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Receiving did not finish: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收未完成：%@"
           }
         }
       }
     },
     "搜索正文、标题、来源": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "搜索正文、标题、来源"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Search text, titles, sources"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索正文、标题、来源"
           }
         }
       }
     },
     "撤销": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "撤销"
           }
+        }
+      }
+    },
+    "撤销失败：%@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销失败：%@"
+          }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Undo"
+            "value": "Could not undo: %@"
           }
         }
       }
     },
     "操作失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "操作失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Action failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作失败：%@"
           }
         }
       }
     },
     "收藏夹": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "收藏夹"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Collections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏夹"
           }
         }
       }
     },
     "数据库未打开": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "数据库未打开"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The database is not open"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据库未打开"
           }
         }
       }
     },
     "整理未完成：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整理未完成：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Archiving did not finish: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理未完成：%@"
           }
         }
       }
     },
     "文件": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件"
           }
         }
       }
     },
     "文本": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文本"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本"
           }
         }
       }
     },
     "文本框沿用 macOS 的复制、粘贴等编辑操作；这里不会替你注册任何全局默认键。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文本框沿用 macOS 的复制、粘贴等编辑操作；这里不会替你注册任何全局默认键。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Text fields keep the standard macOS copy, paste and editing commands; Clip never registers a global shortcut for you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本框沿用 macOS 的复制、粘贴等编辑操作；这里不会替你注册任何全局默认键。"
           }
         }
       }
     },
     "新建": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新建"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "New"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建"
           }
         }
       }
     },
     "新建收藏夹": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新建收藏夹"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "New Collection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建收藏夹"
           }
         }
       }
     },
     "无": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "none"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无"
           }
         }
       }
     },
     "无法创建导入锁：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法创建导入锁：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not create the import lock: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法创建导入锁：%@"
           }
         }
       }
     },
     "无法更新开机自启：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法更新开机自启：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not update Open at Login: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更新开机自启：%@"
           }
         }
       }
     },
     "无法识别这个组合，请重新录制。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法识别这个组合，请重新录制。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This shortcut was not recognized; record it again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法识别这个组合，请重新录制。"
           }
         }
       }
     },
     "无法锁定配置同步": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法锁定配置同步"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not lock settings sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法锁定配置同步"
           }
         }
       }
     },
     "显示 / 隐藏主窗口": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示 / 隐藏主窗口"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Show / Hide Main Window"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示 / 隐藏主窗口"
           }
         }
       }
     },
     "暂停 / 恢复记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂停 / 恢复记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pause / Resume History"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停 / 恢复记录"
           }
         }
       }
     },
     "暂停记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂停记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pause History"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停记录"
           }
         }
       }
     },
     "最多保留 %lld 条": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最多保留 %lld 条"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Keep up to %lld clips"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多保留 %lld 条"
           }
         }
       }
     },
     "最小化": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最小化"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Minimize"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最小化"
           }
         }
       }
     },
     "最近同步 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近同步 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Last synced %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近同步 %@"
           }
         }
       }
     },
     "未启用：系统拒绝注册（%@）。可重新录制或清除。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未启用：系统拒绝注册（%@）。可重新录制或清除。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not active: macOS refused to register it (%@). Record it again or clear it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未启用：系统拒绝注册（%@）。可重新录制或清除。"
           }
         }
       }
     },
     "未启用：系统拒绝注册（%@）；原绑定保留。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未启用：系统拒绝注册（%@）；原绑定保留。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not active: macOS refused to register it (%@); the previous shortcut is kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未启用：系统拒绝注册（%@）；原绑定保留。"
           }
         }
       }
     },
     "未知来源": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未知来源"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Unknown source"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知来源"
           }
         }
       }
     },
     "未设置": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未设置"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not set"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置"
           }
         }
       }
     },
     "本机同步记录损坏，已保留云端与本机配置": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本机同步记录损坏，已保留云端与本机配置"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The local sync record is damaged; iCloud and local settings are kept"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机同步记录损坏，已保留云端与本机配置"
           }
         }
       }
     },
     "本机还没有 iCloud 归档缓存：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本机还没有 iCloud 归档缓存：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This Mac has no iCloud archive cache yet: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机还没有 iCloud 归档缓存：%@"
           }
         }
       }
     },
     "条目 %@ 不存在": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "条目 %@ 不存在"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Clip %@ does not exist"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条目 %@ 不存在"
           }
         }
       }
     },
     "来源": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "来源"
           }
-        },
+        }
+      }
+    },
+    "松手：记一条": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sources"
+            "value": "Drop to save it as a clip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松手：记一条"
+          }
+        }
+      }
+    },
+    "查找…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找…"
           }
         }
       }
     },
     "标准拷贝：选中文字优先，否则复制所选记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标准拷贝：选中文字优先，否则复制所选记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Standard copy: selected text first, otherwise the selected clips"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准拷贝：选中文字优先，否则复制所选记录"
           }
         }
       }
     },
     "标题（留空用正文首行）": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标题（留空用正文首行）"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Title (blank uses the first line)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题（留空用正文首行）"
           }
         }
       }
     },
     "正在从 iCloud 下载配置，请稍后同步": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在从 iCloud 下载配置，请稍后同步"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Downloading settings from iCloud; sync again shortly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在从 iCloud 下载配置，请稍后同步"
           }
         }
       }
     },
     "正在同步…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在同步…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Syncing…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在同步…"
           }
         }
       }
     },
     "正在整理…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在整理…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Archiving…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在整理…"
           }
         }
       }
     },
     "此 App 没有需要同步的配置": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 App 没有需要同步的配置"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This app has no settings to sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 没有需要同步的配置"
           }
         }
       }
     },
     "此操作只能在 Clip 窗口内使用。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此操作只能在 Clip 窗口内使用。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This action only works inside the Clip window."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此操作只能在 Clip 窗口内使用。"
           }
         }
       }
     },
     "没找到 Deck 的数据目录。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没找到 Deck 的数据目录。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Deck's data folder was not found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到 Deck 的数据目录。"
           }
         }
       }
     },
     "没有匹配「%@」": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有匹配「%@」"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No matches for \"%@\""
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配「%@」"
           }
         }
       }
     },
     "没有历史库：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有历史库：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No history library: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有历史库：%@"
           }
         }
       }
     },
     "清空": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清空"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Clear"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空"
           }
         }
       }
     },
     "清空剪贴板历史？": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清空剪贴板历史？"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Clear clipboard history?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空剪贴板历史？"
           }
         }
       }
     },
     "清空历史（保留置顶与收藏夹）…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清空历史（保留置顶与收藏夹）…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Clear History (Keep Pinned and Collections)…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空历史（保留置顶与收藏夹）…"
           }
         }
       }
     },
     "清除所有快捷键": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清除所有快捷键"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Clear All Shortcuts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除所有快捷键"
           }
         }
       }
     },
     "清除绑定": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清除绑定"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Clear Shortcut"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除绑定"
           }
         }
       }
     },
     "演示数据": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "演示数据"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Demo data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "演示数据"
           }
         }
       }
     },
     "点击录制": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点击录制"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Record"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击录制"
           }
         }
       }
     },
     "目标文件已存在：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目标文件已存在：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The destination file already exists: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标文件已存在：%@"
           }
         }
       }
     },
     "移出「%@」": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移出「%@」"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Remove from \"%@\""
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移出「%@」"
           }
         }
       }
     },
     "窗口": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "窗口"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Window"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "窗口"
           }
         }
       }
     },
     "等待 iCloud 配置同步": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等待 iCloud 配置同步"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Waiting for iCloud settings sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待 iCloud 配置同步"
           }
         }
       }
     },
     "等待系统批准：请在系统设置 → 通用 → 登录项中允许。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等待系统批准：请在系统设置 → 通用 → 登录项中允许。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Waiting for approval: allow Clip in System Settings → General → Login Items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待系统批准：请在系统设置 → 通用 → 登录项中允许。"
           }
         }
       }
     },
     "类型": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "类型"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Types"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型"
           }
         }
       }
     },
     "粘贴": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "粘贴"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Paste"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴"
           }
         }
       }
     },
     "粘贴到 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "粘贴到 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Paste into %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴到 %@"
           }
         }
       }
     },
     "粘贴到打开窗口前的 app：%@；需要「辅助功能」授权": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "粘贴到打开窗口前的 app：%@；需要「辅助功能」授权"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pastes into the app that was in front before this window: %@; requires Accessibility access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴到打开窗口前的 app：%@；需要「辅助功能」授权"
           }
         }
       }
     },
     "粘贴所选记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "粘贴所选记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Paste Selected Clips"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴所选记录"
           }
         }
       }
     },
     "系统尚未找到登录项，请从已安装的应用重试。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "系统尚未找到登录项，请从已安装的应用重试。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "macOS has not found the login item yet; try again from the installed app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统尚未找到登录项，请从已安装的应用重试。"
           }
         }
       }
     },
     "纯文本模式（不保存富文本格式）": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "纯文本模式（不保存富文本格式）"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Plain text mode (don't keep rich text formatting)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纯文本模式（不保存富文本格式）"
           }
         }
       }
     },
     "编辑": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Edit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑"
           }
         }
       }
     },
     "编辑…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Edit…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑…"
           }
         }
       }
     },
     "编辑收藏夹": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑收藏夹"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Edit Collection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑收藏夹"
           }
         }
       }
     },
     "编辑（保存后变纯文本）": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑（保存后变纯文本）"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Edit (saves as plain text)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑（保存后变纯文本）"
           }
         }
       }
     },
     "缩放": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缩放"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Zoom"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩放"
           }
         }
       }
     },
     "置顶": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "置顶"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶"
           }
         }
       }
     },
     "置顶 / 取消置顶": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "置顶 / 取消置顶"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pin / Unpin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶 / 取消置顶"
           }
         }
       }
     },
     "置顶与收藏夹内容不淘汰。保留规则会在下一次记录新内容时执行。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "置顶与收藏夹内容不淘汰。保留规则会在下一次记录新内容时执行。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pinned clips and collections are never removed. Retention rules run the next time something new is recorded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶与收藏夹内容不淘汰。保留规则会在下一次记录新内容时执行。"
           }
         }
       }
     },
     "置顶的和收藏夹里的会保留，其余全部删除，不可恢复。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "置顶的和收藏夹里的会保留，其余全部删除，不可恢复。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pinned clips and clips in collections are kept; everything else is deleted and cannot be restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶的和收藏夹里的会保留，其余全部删除，不可恢复。"
           }
         }
       }
     },
     "聚焦搜索": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聚焦搜索"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Focus Search"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聚焦搜索"
           }
         }
       }
     },
     "自动粘贴（辅助功能）": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动粘贴（辅助功能）"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Auto Paste (Accessibility)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动粘贴（辅助功能）"
           }
         }
       }
     },
     "自动获取链接标题": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动获取链接标题"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Fetch link titles automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动获取链接标题"
           }
         }
       }
     },
     "自定义快捷键由你选择，默认不绑定全局键。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自定义快捷键由你选择，默认不绑定全局键。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "You choose your own shortcuts; no global shortcut is set by default."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义快捷键由你选择，默认不绑定全局键。"
           }
         }
       }
     },
     "至少需要两条记录才能合并": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "至少需要两条记录才能合并"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select at least two clips to merge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少需要两条记录才能合并"
           }
         }
       }
     },
     "补充最近历史": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "补充最近历史"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Archive Recent History"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补充最近历史"
           }
         }
       }
     },
     "记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "History"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录"
           }
         }
       }
     },
     "记录与附带图片将从本地库删除，无法撤销。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录与附带图片将从本地库删除，无法撤销。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The clips and their images will be deleted from the local library. This cannot be undone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录与附带图片将从本地库删除，无法撤销。"
           }
         }
       }
     },
     "记录失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记录失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not record: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录失败：%@"
           }
         }
       }
     },
     "设置": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设置"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
           }
         }
       }
     },
     "设置…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设置…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置…"
           }
         }
       }
     },
     "设置自动保存；关闭设置窗口后仍然生效。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设置自动保存；关闭设置窗口后仍然生效。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings save automatically and stay in effect after you close this window."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置自动保存；关闭设置窗口后仍然生效。"
           }
         }
       }
     },
     "试听": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "试听"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试听"
           }
         }
       }
     },
     "请保留系统的全选、撤销、剪切、复制与粘贴组合。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请保留系统的全选、撤销、剪切、复制与粘贴组合。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Keep the system shortcuts for Select All, Undo, Cut, Copy and Paste."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请保留系统的全选、撤销、剪切、复制与粘贴组合。"
           }
         }
       }
     },
     "请先在系统设置登录 iCloud，并开启 iCloud Drive。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请先在系统设置登录 iCloud，并开启 iCloud Drive。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to iCloud in System Settings and turn on iCloud Drive first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在系统设置登录 iCloud，并开启 iCloud Drive。"
           }
         }
       }
     },
     "请在系统设置登录 Apple 账户并开启 iCloud": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请在系统设置登录 Apple 账户并开启 iCloud"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to your Apple Account and turn on iCloud in System Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在系统设置登录 Apple 账户并开启 iCloud"
           }
         }
       }
     },
     "请在系统设置登录 Apple 账户并开启 iCloud Drive": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请在系统设置登录 Apple 账户并开启 iCloud Drive"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to your Apple Account and turn on iCloud Drive in System Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在系统设置登录 Apple 账户并开启 iCloud Drive"
           }
         }
       }
     },
     "请至少包含 ⌘、⌃ 或 ⌥，避免影响正常输入。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请至少包含 ⌘、⌃ 或 ⌥，避免影响正常输入。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Include at least ⌘, ⌃ or ⌥ so normal typing is not affected."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请至少包含 ⌘、⌃ 或 ⌥，避免影响正常输入。"
           }
         }
       }
     },
     "读取失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "读取失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not read: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取失败：%@"
           }
         }
       }
     },
     "转换": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "转换"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Convert"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转换"
           }
         }
       }
     },
     "转换失败：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "转换失败：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Could not convert: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转换失败：%@"
           }
         }
       }
     },
     "转纯文本": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "转纯文本"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Plain Text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转纯文本"
           }
         }
       }
     },
     "还没有剪贴板库：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有剪贴板库：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No clipboard library yet: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有剪贴板库：%@"
           }
         }
       }
     },
     "还没有收藏夹": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有收藏夹"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No collections yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有收藏夹"
           }
         }
       }
     },
     "还没有收藏夹，去左栏新建": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No collections yet; create one in the sidebar"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "还没有收藏夹，去左栏新建"
           }
-        },
+        }
+      }
+    },
+    "这个文件已经不在了": {
+      "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No collections yet; create one in the sidebar"
+            "value": "This file no longer exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件已经不在了"
           }
         }
       }
     },
     "这是独立同步历史：Mac 本地的清理、删除与保留天数不会删除云端归档。iOS 删除只作用于同步历史。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这是独立同步历史：Mac 本地的清理、删除与保留天数不会删除云端归档。iOS 删除只作用于同步历史。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This is a separate synced history: cleanup, deletion and retention on this Mac never delete the iCloud archive. Deleting on iOS only affects the synced history."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是独立同步历史：Mac 本地的清理、删除与保留天数不会删除云端归档。iOS 删除只作用于同步历史。"
           }
         }
       }
     },
     "这里还没有记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这里还没有记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No clips yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里还没有记录"
           }
         }
       }
     },
     "退出 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Quit %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出 %@"
           }
         }
       }
     },
     "退出应用": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出应用"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Quit App"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出应用"
           }
         }
       }
     },
     "选一条看看": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选一条看看"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select a Clip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选一条看看"
           }
         }
       }
     },
     "选择 app…": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择 app…"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose App…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 app…"
           }
         }
       }
     },
     "选择%@：%@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择%@：%@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select %1$@: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择%@：%@"
           }
         }
       }
     },
     "选择记录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择记录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select clip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择记录"
           }
         }
       }
     },
     "通用": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通用"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "General"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用"
           }
         }
       }
     },
     "配置中的 Data 字段无效": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置中的 Data 字段无效"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A Data field in the settings is invalid"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置中的 Data 字段无效"
           }
         }
       }
     },
     "配置中的日期无效": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置中的日期无效"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A date in the settings is invalid"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置中的日期无效"
           }
         }
       }
     },
     "配置含此 App 未允许同步的字段": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置含此 App 未允许同步的字段"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The settings contain fields this app does not allow to sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置含此 App 未允许同步的字段"
           }
         }
       }
     },
     "配置尚未初始化": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置尚未初始化"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings are not initialized yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置尚未初始化"
           }
         }
       }
     },
     "配置已与 iCloud Drive 同步；其他设备由系统下载": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置已与 iCloud Drive 同步；其他设备由系统下载"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings synced with iCloud Drive; other devices download them through the system"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置已与 iCloud Drive 同步；其他设备由系统下载"
           }
         }
       }
     },
     "配置已导入，原配置已备份": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置已导入，原配置已备份"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings imported; the previous settings were backed up"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置已导入，原配置已备份"
           }
         }
       }
     },
     "配置已导出": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置已导出"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings exported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置已导出"
           }
         }
       }
     },
     "配置已提交系统同步；跨设备恢复等待 iCloud": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置已提交系统同步；跨设备恢复等待 iCloud"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings handed to system sync; restoring on other devices waits for iCloud"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置已提交系统同步；跨设备恢复等待 iCloud"
           }
         }
       }
     },
     "配置文件不是 JSON 对象，原文件已保留": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置文件不是 JSON 对象，原文件已保留"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The settings file is not a JSON object; the original file is kept"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置文件不是 JSON 对象，原文件已保留"
           }
         }
       }
     },
     "配置文件格式、版本或所属 App 不匹配，原配置已保留": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置文件格式、版本或所属 App 不匹配，原配置已保留"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The settings file's format, version or app does not match; the current settings are kept"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置文件格式、版本或所属 App 不匹配，原配置已保留"
           }
         }
       }
     },
     "配置超出 iCloud 键值存储大小限制": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置超出 iCloud 键值存储大小限制"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The settings exceed the iCloud key-value storage size limit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置超出 iCloud 键值存储大小限制"
           }
         }
       }
     },
     "配置迁移与同步": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置迁移与同步"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Settings Transfer & Sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置迁移与同步"
           }
         }
       }
     },
     "重做": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重做"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Redo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做"
           }
         }
       }
     },
     "链接": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "链接"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Links"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接"
           }
         }
       }
     },
     "长文标题": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "长文标题"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Long text title"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长文标题"
           }
         }
       }
     },
     "隐藏 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隐藏 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Hide %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏 %@"
           }
         }
       }
     },
     "隐藏其他": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隐藏其他"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Hide Others"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏其他"
           }
         }
       }
     },
     "隔离 KVS 配置同步完成": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隔离 KVS 配置同步完成"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Isolated KVS settings sync finished"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔离 KVS 配置同步完成"
           }
         }
       }
     },
     "隔离演示：仅写入演示剪贴板": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隔离演示：仅写入演示剪贴板"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Isolated demo: wrote to the demo clipboard only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔离演示：仅写入演示剪贴板"
           }
         }
       }
     },
     "隔离运行没有配置测试云目录": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隔离运行没有配置测试云目录"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This isolated run has no test cloud directory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔离运行没有配置测试云目录"
           }
         }
       }
     },
     "隔离配置同步完成": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隔离配置同步完成"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Isolated settings sync finished"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔离配置同步完成"
           }
         }
       }
     },
     "音效": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音效"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sound"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音效"
           }
         }
       }
     },
     "音量": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音量"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Volume"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量"
           }
         }
       }
     },
     "颜色": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "颜色"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Colors"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜色"
           }
         }
       }
     },
     "颜色 %@": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "颜色 %@"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Color %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜色 %@"
           }
         }
       }
     },
     "首字母大写": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "首字母大写"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Capitalize Words"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首字母大写"
           }
         }
       }
     },
     "首次开启整理最近 500 条，随后记录的新内容自动加入。文本、链接、图片可在 iOS Clip 取用；文件路径不上传，富文本按纯文本归档。": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "首次开启整理最近 500 条，随后记录的新内容自动加入。文本、链接、图片可在 iOS Clip 取用；文件路径不上传，富文本按纯文本归档。"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turning it on the first time archives the latest 500 clips; new clips are added automatically after that. Text, links and images are available in Clip on iOS; file paths are not uploaded and rich text is archived as plain text."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首次开启整理最近 500 条，随后记录的新内容自动加入。文本、链接、图片可在 iOS Clip 取用；文件路径不上传，富文本按纯文本归档。"
           }
         }
       }

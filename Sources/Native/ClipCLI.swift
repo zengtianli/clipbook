@@ -66,7 +66,7 @@ enum ClipCLI {
     // MARK: - Entry
 
     static let commandNames: [String] = ["status", "stats", "list", "search", "show", "copy", "export", "add", "edit", "transform",
-                                         "pin", "unpin", "delete", "merge", "clear", "collections", "collection", "settings", "ignore",
+                                         "pin", "unpin", "delete", "trash", "undelete", "merge", "clear", "collections", "collection", "settings", "ignore",
                                          "pause", "resume", "import-deck", "cloud", "shortcut", "config", "update", "start", "quit", "help", "version"]
 
     /// True when the process was started as `clip` (the in-bundle link) or with a CLI verb / --help / --version.
@@ -152,6 +152,8 @@ enum ClipCLI {
             case "transform": try transform(args, c)
             case "pin", "unpin": try pin(args, c, pinned: verb == "pin")
             case "delete": try delete(args, c)
+            case "trash": try trash(args, c)
+            case "undelete": try undelete(args, c)
             case "merge": try merge(args, c)
             case "clear": try clear(args, c)
             case "collections": try collections(args, c)
@@ -315,19 +317,21 @@ enum ClipCLI {
           config export -o <file>    导出配置（--force 覆盖；只写你指定的文件）
         \(languageHelp)
         \(updateHelp)
+          trash                      删了还能撤回的记录（窗口里 ⌫ 删的、clip delete 删的；下次启动 Clip 时清空）
           cloud status               iCloud 归档开关、账户是否绑定、同步状态与错误（Clip 运行时）、归档计数与本机缓存统计
           cloud list [筛选]           本机归档缓存里 iPhone / iPad 可见的历史（与手机列表同一规则；local_id = Mac 库里的同一条）
           cloud show <key>           归档里一条的全文、来源、日期；-o <file> 导出图片（只写你指定的文件）
           version                    版本
 
         写（沿用窗口里的校验；运行中的 Clip 会重新读取）:
-          add (--text <s> | --stdin | --image <file>) [--title <t>] [--from <id>] [--no-fetch-title]
+          add (--text <s> | --stdin | --image <file> | --file <path> [<path>...]) [--title <t>] [--from <id>] [--no-fetch-title]
           edit <id> [--text <s> | --stdin] [--title <t>]
           transform <id> <plain|trim|upper|lower|capitalize|one-line|json> [--copy]
           pin <id>                                   置顶
           unpin <id>                                 取消置顶
           merge <id> <id> [<id>...]
-          delete <id>... --yes [--dry-run]
+          delete <id>... --yes [--dry-run]              删除（能撤回：clip undelete）
+          undelete <id>...                           撤回删除：原 id、原位置（= 窗口里的「撤销」/ ⌘Z）
           clear --yes [--dry-run]                    清空历史，保留置顶与收藏夹里的
           collection create|edit|move|delete|add|remove …
           settings set <key> <value>                 记录偏好与复制声音
@@ -409,13 +413,15 @@ enum ClipCLI {
         "show": "usage: clip show <id> [--no-text] [--json]\n右栏详情：全文、标题、链接页面标题、来源、时间、大小、文件路径（含是否存在）、原图/RTF 文件路径、收藏夹、可用转换。只读。",
         "export": "usage: clip export <id> -o <file.png> [--force] [--json]\n把图片记录的原图（PNG）复制到指定路径；目标已存在时需 --force。非图片记录退出码 2。",
         "copy": "usage: clip copy <id>... [--dry-run] [--json]\n把记录写入系统剪贴板（改写用户当前剪贴板，仅在用户明确要求时使用）。单条：与「复制」按钮相同并顶到最上；多条：按给出的顺序，文本以空行连接，文件和图片保留原生载荷。--dry-run 只检查不写入。\nClip 的写入带 org.nspasteboard.source 标记，运行中的 Clip 不会把它当成新复制再记录一次。",
-        "add": "usage: clip add (--text <s> | --stdin | --image <file>) [--title <t>] [--from <id>] [--no-fetch-title] [--json]\n新增一条记录（与复制入库同一路径：自动识别类型；同内容已存在时顶到最上，来源也像再次复制一样改记为这次的来源，JSON 的 previous_source 给出原来源）。来源记为 Clip CLI（cyou.tianli.clipbook.cli）；--from <id> 与「另存」相同，沿用那条记录的来源和标题。链接会按设置抓取页面标题（--no-fetch-title 跳过）。不受「暂停记录」影响（与「另存」一致）。按「最多保留 / 保留时长」淘汰旧的无保护记录。",
+        "add": "usage: clip add (--text <s> | --stdin | --image <file> | --file <path> [<path>...]) [--title <t>] [--from <id>] [--no-fetch-title] [--json]\n--file 与把文件拖进 Clip 窗口相同：几个文件记成一条文件记录；只给一个、放在 App 临时目录里的图片（微信、钉钉复制的那种）记成图片。\n新增一条记录（与复制入库同一路径：自动识别类型；同内容已存在时顶到最上，来源也像再次复制一样改记为这次的来源，JSON 的 previous_source 给出原来源）。来源记为 Clip CLI（cyou.tianli.clipbook.cli）；--from <id> 与「另存」相同，沿用那条记录的来源和标题。链接会按设置抓取页面标题（--no-fetch-title 跳过）。不受「暂停记录」影响（与「另存」一致）。按「最多保留 / 保留时长」淘汰旧的无保护记录。",
         "edit": "usage: clip edit <id> [--text <s> | --stdin] [--title <t>] [--json]\n与右栏「保存」相同，只写有变化的部分：改标题；正文与原来不同时才重写——重新识别类型、富文本降为纯文本（RTF 删除）、与另一条重复时删掉另一条；正文相同则保持原样（富文本不降级）。先校验全部参数再写，被拒绝时记录不变。图片、文件只能改标题。",
         "transform": "usage: clip transform <id> <plain|trim|upper|lower|capitalize|one-line|json> [--copy] [--json]\n「转换」菜单：结果保存到这条记录。plain 只用于富文本；图片、文件不能转换。默认不动剪贴板，--copy 同时写入剪贴板（窗口里的行为）。",
         "pin": "usage: clip pin <id> [--json]\n置顶（置顶的不会被淘汰或清空）。",
         "unpin": "usage: clip unpin <id> [--json]\n取消置顶。",
         "version": "usage: clip version [--json]\n版本、构建号与版本类型（icloud / local）。只读，不接受其他参数。",
-        "delete": "usage: clip delete <id>... --yes [--dry-run] [--json]\n删除记录及其图片/RTF 文件，不可撤销；必须带 --yes。--dry-run 只报告将删除的条数。不删除 iCloud 归档（与 App 相同）。",
+        "delete": "usage: clip delete <id>... --yes [--dry-run] [--json]\n删除记录，与窗口里 ⌫ 相同：先放进废纸篓（图片/RTF 文件留着），clip undelete <id> 能撤回，下次启动 Clip 时才真删；必须带 --yes。--dry-run 只报告将删除的条数。不删除 iCloud 归档（与 App 相同）。JSON 的 trashed 是删掉的 id，undo 是撤回用的命令。",
+        "trash": "usage: clip trash [--json]\n删了还能撤回的记录（新删的在前）：id、类型、标题、来源、删除时间。下次启动 Clip 时清空。只读。",
+        "undelete": "usage: clip undelete <id>... [--json]\n撤回删除，与窗口里的「撤销」/ ⌘Z 相同：回到原 id、原时间与位置，置顶、标题、收藏夹照旧。删掉以后又复制了同样内容的，并进库里那一条（与再复制一次相同）。不在废纸篓里的 id 退出码 3。",
         "merge": "usage: clip merge <id> <id> [<id>...] [--json]\n按给出的顺序以空行合并成一条新文本（原条目保留）。至少两条；图片、文件不能合并。",
         "clear": "usage: clip clear --yes [--dry-run] [--json]\n清空历史，保留置顶和收藏夹里的，不可撤销；必须带 --yes。--dry-run 只报告将删除的条数。",
         "collections": "usage: clip collections [--json]\n收藏夹（顺序、名字、图标、颜色、条数）。只读。",
@@ -895,12 +901,22 @@ enum ClipCLI {
     // MARK: - Writes
 
     @MainActor static func add(_ args: [String], _ c: Context) throws {
-        let p = try parse(args, flags: ["stdin", "no-fetch-title"], options: ["text", "image", "title", "from"], positionals: 0...0)
-        let sources = [p.options["text"] != nil, p.has("stdin"), p.options["image"] != nil].filter { $0 }.count
-        guard sources == 1 else { throw Failure.usage("需要且只能给一个内容来源：--text、--stdin 或 --image") }
+        let p = try parse(args, flags: ["stdin", "no-fetch-title"], options: ["text", "image", "file", "title", "from"], positionals: 0...Int.max)
+        let sources = [p.options["text"] != nil, p.has("stdin"), p.options["image"] != nil, p.options["file"] != nil].filter { $0 }.count
+        guard sources == 1 else { throw Failure.usage("需要且只能给一个内容来源：--text、--stdin、--image 或 --file") }
+        guard p.positionals.isEmpty || p.options["file"] != nil else { throw Failure.usage("多余的参数 \(p.positionals[0])（只有 --file 后面能跟几个路径）") }
         let store = try writeStore(c)
         var capture: Capture
-        if let path = p.options["image"] {
+        if let first = p.options["file"] {
+            guard p.options["from"] == nil else { throw Failure.usage("--from 只用于文本（另存）") }
+            let urls = ([first] + p.positionals).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath).standardizedFileURL }
+            if let gone = urls.first(where: { !FileManager.default.fileExists(atPath: $0.path) }) { throw Failure.notFound("没有这个文件 \(gone.path)") }
+            guard var cap = PasteboardWatcher.capture(fileURLs: urls, appName: ClipRules.cliAppName, appBundle: ClipRules.cliBundle) else {
+                throw Failure.invalid("这些文件记不下来")
+            }
+            if let title = p.options["title"] { cap.title = title.trimmingCharacters(in: .whitespacesAndNewlines) }
+            capture = cap
+        } else if let path = p.options["image"] {
             guard p.options["from"] == nil else { throw Failure.usage("--from 只用于文本（另存）") }
             let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
             guard let data = try? Data(contentsOf: url) else { throw Failure.notFound("读不到图片文件 \(url.path)") }
@@ -1034,11 +1050,39 @@ enum ClipCLI {
             else { c.out("将删除 \(list.count) 条（未执行）") }
             return
         }
-        try store.delete(list.map(\.id))
+        let gone = try store.moveToTrash(list.map(\.id))
         changed(c)
         let after = try store.count()
-        if p.json { emitJSON(c, ["deleted": before - after, "total_before": before, "total_after": after]) }
-        else { c.out("已删除 \(before - after) 条，剩 \(after) 条") }
+        let undo = "clip undelete " + gone.map(String.init).joined(separator: " ")
+        if p.json { emitJSON(c, ["deleted": before - after, "total_before": before, "total_after": after, "trashed": gone, "undo": undo]) }
+        else { c.out("已删除 \(before - after) 条，剩 \(after) 条；撤回：\(undo)") }
+    }
+
+    @MainActor static func trash(_ args: [String], _ c: Context) throws {
+        let p = try parse(args, positionals: 0...0)
+        let entries = try readStore(c).trash()
+        let stamp = ISO8601DateFormatter()
+        if p.json {
+            emitJSON(c, ["total": entries.count, "items": entries.map { e -> [String: Any] in
+                ["id": e.item.id, "kind": e.item.kind.rawValue, "display_title": e.item.displayTitle, "app_name": e.item.appName,
+                 "pinned": e.item.pinned, "collections": e.collections, "deleted_at": stamp.string(from: e.deletedAt)]
+            }])
+        } else {
+            c.out(entries.isEmpty ? "（废纸篓是空的）" : entries.map { "\($0.item.id)\t\($0.item.kind.rawValue)\t\($0.item.displayTitle)" }.joined(separator: "\n"))
+        }
+    }
+
+    @MainActor static func undelete(_ args: [String], _ c: Context) throws {
+        let p = try parse(args, positionals: 1...Int.max)
+        let ids = try p.positionals.map(recordID)
+        let store = try writeStore(c)
+        let inTrash = Set(try store.trash(ids: ids).map(\.item.id))
+        let missing = ids.filter { !inTrash.contains($0) }
+        guard missing.isEmpty else { throw Failure.notFound("废纸篓里没有：\(missing.map(String.init).joined(separator: " "))（clip trash 看能撤回的）") }
+        let back = try store.restoreFromTrash(ids)
+        changed(c)
+        if p.json { emitJSON(c, ["restored": back, "total": try store.count()]) }
+        else { c.out("已撤回 \(back.count) 条：\(back.map(String.init).joined(separator: " "))") }
     }
 
     @MainActor static func merge(_ args: [String], _ c: Context) throws {

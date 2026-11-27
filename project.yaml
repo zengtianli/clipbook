@@ -42,7 +42,8 @@ sop:
         CLIPBOOK_HOME: /Users/tianli/Apps/clip/mac/build/l10n-home/{lang}
         CLIPBOOK_PREFERENCES_SUITE: cyou.tianli.clipbook.cli-selftest.l10n-{lang}
         CLIPBOOK_BACKGROUND: "1"
-      allow_chinese: ["剪贴板"]
+      # 窗口标题是双名「Clip · 剪贴板」（2026-11-24 起中英都搜得到）；OCR 常把「贴」读成「貼」，两种都算品牌名。
+      allow_chinese: ["剪贴板", "剪貼板"]
   # Agent CLI: same executable as the app (Contents/Resources/bin/clip -> ../../MacOS/Clipbook),
   # linked to ~/.local/bin/clip by scripts/install-cli.py after build.sh installs.
   cli:
@@ -77,16 +78,30 @@ sop:
       command: clip list
     - name: 单击选中、⌘/⇧ 多选、方向键移动、全选本页、取消选择
       human: 窗口里的选择状态，只在窗口里有意义；命令直接传记录 id
-    - name: 双击卡片复制
-      command: clip copy
+    - name: 回车、双击：贴到前一个 App（本人 2026-11-27 定）
+      human: 只在窗口里有意义：切回打开 Clip 之前的前台应用并合成 ⌘V；命令不抢焦点、不合成按键，clip copy 写入剪贴板后由本人粘贴
+    - name: 空格 / ⌘Y / 右键「快速查看」（图片原图、文件本身、文字大字全文、链接标题与地址、颜色）
+      human: 系统快速查看面板，只在窗口里有意义；同样的内容命令用 clip show（全文、文件路径）、clip export（原图）读
+    - name: 卡片拖出去（图片原图、文件本身、文字；所选几条一起）
+      human: 拖放要真人的鼠标；同一份内容命令用 clip copy（写剪贴板）或 clip export / clip show 取
+    - name: 拖进来（文件、图片、文字拖进网格记一条）
+      command: clip add
+    - name: 文件卡片显示图（只含一个图片文件，如从「照片」复制的）
+      command: clip show
     - name: 批量 · 复制所选（含 ⌘C）
       command: clip copy
     - name: 批量 · 加入收藏夹
       command: clip collection add
     - name: 批量 · 合并成一条
       command: clip merge
-    - name: 删除记录（单条或所选，带确认）
+    - name: 删除记录（⌫ / ⌘⌫、右键、批量条、详情；不弹框，能撤）
       command: clip delete
+    - name: 撤销删除（底部「撤销」、⌘Z）
+      command: clip undelete
+    - name: 删了还能撤回的记录（下次启动 Clip 时清空）
+      command: clip trash
+    - name: ⌘Z 撤销置顶、加入收藏夹
+      command: clip unpin
     - name: 粘贴到前一个 app
       human: 只在窗口里有意义：「前一个 app」是打开 Clip 窗口之前的前台应用，粘贴要切回它并合成 ⌘V；命令不抢焦点、不合成按键，clip copy 写入剪贴板后由本人粘贴
     - name: 置顶
@@ -127,7 +142,7 @@ sop:
       human: 窗口显示，只在窗口里有意义
     - name: 打开设置窗口、「配置与更新…」窗口
       human: 窗口显示，只在窗口里有意义；设置项各有命令
-    - name: 聚焦搜索
+    - name: 聚焦搜索（⌘F；搜索框里 Esc 清空回到网格）
       human: 窗口里的输入焦点，只在窗口里有意义；搜索用 clip search
     - name: 编辑菜单（撤销、重做、剪切、粘贴、全选）
       human: 文本框里的系统编辑命令，只在窗口里有意义

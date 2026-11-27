@@ -10,6 +10,8 @@ The app/status menu includes **Configuration and updates…** for settings expor
 
 [Product page and real demo](https://app-mac-clips.tianli.cyou/) · [Measured comparison and limitations](promotion/COMPARISON.md)
 
+Keys and gestures work like Finder: **Space opens Quick Look** on the selection (the original image, the file itself, the full text in large type, a link's title and address, a colour swatch; Space or Esc closes it, arrows move on; also ⌘Y and the first item of the context menu). **Return or a double-click pastes into the app you were in before Clip** (⌘C only copies). **⌫ or ⌘⌫ deletes without asking** and a bar offers Undo; ⌘Z also undoes, until Clip next starts. ⌘A selects the page, ⌘F goes to search (Esc clears it). Drag cards out to WeChat, Finder or Notes and they carry what a copy would: the original image (a file named “Image W×H.png” in Finder), the file itself, the text. Drop files, images or text onto the grid to save them. A clip holding one image file (copied from Photos) shows the picture. These are the keys every Mac app has, so they are on by default; custom shortcuts are still unassigned until you record them.
+
 <!-- lightweight:start -->
 ## Resource use
 
@@ -54,7 +56,9 @@ clip edit 1234 --text "new text" --title title    # = Save: validates first, wri
 clip transform 1234 json                   # = Transform, saved; leaves the clipboard alone unless --copy
 clip merge 12 13 14 --json                 # = Merge into one (images and files cannot be merged)
 clip pin 1234 · clip unpin 1234
-clip delete 12 13 --yes                    # irreversible, requires --yes; --dry-run only reports
+clip delete 12 13 --yes                    # like ⌫ in the window: goes to the trash and can be undone; requires --yes; --dry-run only reports
+clip trash --json · clip undelete 12 13      # what can still be undone; undelete puts it back at its id and place (cleared when Clip next starts)
+clip add --file ~/Desktop/a.png b.pdf       # = dropping into the window: several files become one clip; one image in an app's temp folder becomes an image
 clip clear --dry-run --json                # clear history (keeps pinned and collection items); run it with --yes
 clip collection create Work --icon briefcase --color '#16a34a'
 clip collection add Work 1234 1235 · clip collection move Work up · clip collection delete Work --yes
@@ -96,4 +100,4 @@ Use `open -g -a Clip --args --background` to start capture and sync without open
 
 `build/Clipbook --selftest` exercises the real store, importer, classifier and watcher with isolated fixtures. `bash tests/test-link-title.sh` verifies bounded HTTP fetching against a local server that ignores Range.
 
-General preferences persist without leaving Settings open. Retention runs on the next capture; deletion requires confirmation, and login-item failures or pending approval are visible. Installation does not forcibly kill a running instance. `CLIPBOOK_HOME` and `CLIPBOOK_PREFERENCES_SUITE` provide isolated UI-test storage; a custom home never automatically imports Deck data.
+General preferences persist without leaving Settings open. Retention runs on the next capture; deleting asks nothing and can be undone (bottom bar or ⌘Z), and login-item failures or pending approval are visible. Installation does not forcibly kill a running instance. `CLIPBOOK_HOME` and `CLIPBOOK_PREFERENCES_SUITE` provide isolated UI-test storage; a custom home never automatically imports Deck data.

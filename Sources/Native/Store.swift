@@ -134,6 +134,18 @@ final class ClipStore {
         )
         """)
         try exec("CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        // 删了能撤（本人 2026-11-27 定：⌫ 直接删、能撤，像访达的废纸篓）：删掉的整行先挪到这里，图片与 RTF 文件留着；
+        // 撤销就挪回原 id。下次启动 Clip 时清空（见 purgeTrash），那时才真删文件。
+        try exec("""
+        CREATE TABLE IF NOT EXISTS trash(
+          id INTEGER PRIMARY KEY,
+          kind TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', blob TEXT, rtf TEXT, hash TEXT NOT NULL,
+          app_name TEXT NOT NULL DEFAULT '', app_bundle TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL,
+          pinned INTEGER NOT NULL DEFAULT 0, bytes INTEGER NOT NULL DEFAULT 0, width INTEGER NOT NULL DEFAULT 0,
+          height INTEGER NOT NULL DEFAULT 0, title TEXT NOT NULL DEFAULT '', extra TEXT NOT NULL DEFAULT '',
+          collections TEXT NOT NULL DEFAULT '', deleted_at REAL NOT NULL
+        )
+        """)
     }
 
     private func columnNames(_ table: String) throws -> [String] {
@@ -265,6 +277,95 @@ final class ClipStore {
         removeBlob(it.rtf)
     }
 
+    // MARK: - 删了能撤
+
+    /// 一条在废纸篓里的记录：原来的样子（id 不变）与什么时候删的。
+    struct TrashEntry { let item: ClipItem; let deletedAt: Date; let collections: [Int64] }
+
+    /// 窗口里的删除（⌫、右键、批量条）与 `clip delete`：整行挪进废纸篓，文件留着，撤销时挪回原 id。返回真的挪走的那些 id。
+    @discardableResult
+    func moveToTrash(_ ids: [Int64], at now: Date = Date()) throws -> [Int64] {
+        var moved: [Int64] = []
+        try exec("BEGIN")
+        do {
+            for id in ids {
+                guard try item(id: id) != nil else { continue }
+                try run("""
+                INSERT OR REPLACE INTO trash(id, kind, text, blob, rtf, hash, app_name, app_bundle, created_at, pinned, bytes, width, height, title, extra, collections, deleted_at)
+                SELECT id, kind, text, blob, rtf, hash, app_name, app_bundle, created_at, pinned, bytes, width, height, title, extra,
+                       COALESCE((SELECT group_concat(collection_id) FROM item_collections WHERE item_id = items.id), ''), ?
+                FROM items WHERE id = ?
+                """, [now.timeIntervalSince1970, id])
+                try run("DELETE FROM items WHERE id = ?", [id])
+                moved.append(id)
+            }
+            try exec("COMMIT")
+        } catch { try? exec("ROLLBACK"); throw error }
+        return moved
+    }
+
+    /// 撤销删除：挪回原 id、原位置（时间、置顶、标题、收藏夹都是原样）。删掉以后又复制了同样内容的，
+    /// 与再复制一次相同——留库里那条，置顶和收藏夹并过去，返回它的 id。不在废纸篓里的 id 跳过。
+    @discardableResult
+    func restoreFromTrash(_ ids: [Int64]) throws -> [Int64] {
+        var restored: [Int64] = []
+        try exec("BEGIN")
+        do {
+            for entry in try trash(ids: ids) {
+                let it = entry.item
+                var target = it.id
+                let hash = try scalarText("SELECT hash FROM trash WHERE id = ?", [it.id]) ?? ""
+                if let same = try first("SELECT \(Self.columns) FROM items WHERE hash = ?", [hash]) {
+                    target = same.id
+                    if it.pinned { try setPinned(same.id, true) }
+                } else {
+                    try run("""
+                    INSERT INTO items(id, kind, text, blob, rtf, hash, app_name, app_bundle, created_at, pinned, bytes, width, height, title, extra)
+                    SELECT id, kind, text, blob, rtf, hash, app_name, app_bundle, created_at, pinned, bytes, width, height, title, extra FROM trash WHERE id = ?
+                    """, [it.id])
+                }
+                for c in entry.collections {
+                    try run("INSERT OR IGNORE INTO item_collections(item_id, collection_id) SELECT ?, id FROM collections WHERE id = ?", [target, c])
+                }
+                try run("DELETE FROM trash WHERE id = ?", [it.id])
+                restored.append(target)
+            }
+            try exec("COMMIT")
+        } catch { try? exec("ROLLBACK"); throw error }
+        return restored
+    }
+
+    /// 废纸篓里的记录，新删的在前；`ids` 为空 = 全部。
+    func trash(ids: [Int64] = []) throws -> [TrashEntry] {
+        // 只读打开、还没被这一版 Clip 迁移过的库没有这张表：废纸篓是空的。
+        guard try scalarInt("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'trash'", []) > 0 else { return [] }
+        let filter = ids.isEmpty ? "" : "WHERE id IN (\(ids.map { _ in "?" }.joined(separator: ",")))"
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT \(Self.columns), deleted_at, collections FROM trash \(filter) ORDER BY deleted_at DESC, id DESC", -1, &stmt, nil) == SQLITE_OK else { throw err() }
+        defer { sqlite3_finalize(stmt) }
+        try bind(stmt, ids.map { $0 as Any })
+        var out: [TrashEntry] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            let raw = sqlite3_column_text(stmt, 16).map { String(cString: $0) } ?? ""
+            out.append(TrashEntry(item: row(stmt), deletedAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 15)),
+                                  collections: raw.split(separator: ",").compactMap { Int64($0) }))
+        }
+        return out
+    }
+
+    /// 清空废纸篓（启动时：上次运行删的都不再能撤）。图片与 RTF 文件只在没有别的记录再用它时才删。返回清掉的条数。
+    @discardableResult
+    func purgeTrash(before cutoff: Date = .distantFuture) throws -> Int {
+        let old = try trash().filter { $0.deletedAt < cutoff }
+        guard !old.isEmpty else { return 0 }
+        for entry in old {
+            try run("DELETE FROM trash WHERE id = ?", [entry.item.id])
+            removeBlob(entry.item.blob)
+            removeBlob(entry.item.rtf)
+        }
+        return old.count
+    }
+
     func delete(_ ids: [Int64]) throws {
         try exec("BEGIN")
         do { for id in ids { try delete(id) }; try exec("COMMIT") } catch { try? exec("ROLLBACK"); throw error }
@@ -307,6 +408,9 @@ final class ClipStore {
 
     private func removeBlob(_ name: String?) {
         guard let name else { return }
+        // 同一个文件可能还被库里另一条、或废纸篓里等着撤销的那条用着（同内容同文件名）：那时不删。
+        let users = (try? scalarInt("SELECT (SELECT COUNT(*) FROM items WHERE blob = ?1 OR rtf = ?1) + (SELECT COUNT(*) FROM trash WHERE blob = ?1 OR rtf = ?1)", [name])) ?? 1
+        guard users == 0 else { return }
         try? FileManager.default.removeItem(at: blobDir.appendingPathComponent(name))
     }
 

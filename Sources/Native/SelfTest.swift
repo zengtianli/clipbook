@@ -51,6 +51,8 @@ enum SelfTest {
         print("· 快捷键 / 设置生产路径")
         MainActor.assumeIsolated { ShortcutSelfTest.run().forEach { check($0.0, $0.1) } }
         MainActor.assumeIsolated { KeyboardMemorySelfTest.run().forEach { check($0.0, $0.1) } }
+        print("· 照苹果的直觉来：空格快速查看、⌫ 删了能撤、⌘A / ⌘Z、拖出去、拖进来")
+        MainActor.assumeIsolated { GestureSelfTest.run().forEach { check($0.0, $0.1) } }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("clipbook-selftest-\(ProcessInfo.processInfo.processIdentifier)")
         defer { try? FileManager.default.removeItem(at: tmp) }
 

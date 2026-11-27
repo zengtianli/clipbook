@@ -257,6 +257,11 @@ enum UISelfTest {
             let entries = board.pasteboardItems ?? []
             report.check(entries.count == 2 && entries.contains { $0.data(forType: .png) != nil } && entries.contains { $0.string(forType: .string) == first.text },
                          "copy_selection_mixed_image_text", "\(entries.count) 项")
+            // 回车 / 双击：贴到前一个 App（本人 2026-11-27 定）。隔离运行时只写演示剪贴板、不切 App、不合成 ⌘V。
+            model.click(first.id, modifiers: [])
+            let returned = model.gridKey(36, [], window: nil)
+            report.check(returned && ProductIdentity.pasteboard.string(forType: .string) == first.text && model.notice == "隔离演示：仅写入演示剪贴板",
+                         "return_pastes_selection", model.notice ?? "nil")
             report.check(NSPasteboard.general.changeCount == generalBefore, "general_pasteboard_untouched")
 
             // Pin / unpin.

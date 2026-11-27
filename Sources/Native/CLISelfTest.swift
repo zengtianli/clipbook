@@ -132,7 +132,30 @@ enum CLISelfTest {
         check(clip("pin", "\(id(s))").code == 0 && (clip("list", "--pinned", "--json").json["total"] as? Int) == 1, "pin 后 --pinned 可见")
         check(clip("delete", "\(id(link))").code == 2 && clip("delete", "\(id(link))", "--dry-run", "--json").json["would_delete"] as? Int == 1
               && clip("show", "\(id(link))").code == 0, "delete 无 --yes 拒绝；--dry-run 不删")
-        check(clip("delete", "\(id(link))", "--yes").code == 0 && clip("show", "\(id(link))").code == 3, "delete --yes 删除")
+        let deleted = clip("delete", "\(id(link))", "--yes", "--json")
+        check(deleted.code == 0 && clip("show", "\(id(link))").code == 3 && (deleted.json["trashed"] as? [Any])?.count == 1
+              && deleted.json["undo"] as? String == "clip undelete \(id(link))", "delete --yes 删除；JSON 给出撤回命令")
+        let trashList = clip("trash", "--json")
+        check(trashList.code == 0 && ((trashList.json["items"] as? [[String: Any]])?.first?["id"] as? NSNumber)?.int64Value == id(link)
+              && trashList.json["command"] as? String == "trash", "trash 列出删了还能撤回的")
+        let undeleted = clip("undelete", "\(id(link))", "--json")
+        check(undeleted.code == 0 && clip("show", "\(id(link))").code == 0 && !((clip("trash", "--json").json["items"] as? [[String: Any]]) ?? []).contains { ($0["id"] as? NSNumber)?.int64Value == id(link) }
+              && clip("undelete", "\(id(link))").code == 3 && clip("undelete").code == 2, "undelete 撤回到原 id；不在废纸篓里的退出 3")
+        _ = clip("delete", "\(id(link))", "--yes")
+
+        // add --file = 拖进窗口：一张 App 临时目录里的图记成图片，几个文件记成一条文件
+        let dropDir = tmp.appendingPathComponent("cli-drop-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dropDir, withIntermediateDirectories: true)
+        let dropPNG = dropDir.appendingPathComponent("wechat.png"), dropTXT = dropDir.appendingPathComponent("a.txt")
+        try? AcceptanceReport.png(11, 6, .systemTeal).write(to: dropPNG); try? Data("x".utf8).write(to: dropTXT)
+        let addedImage = clip("add", "--file", dropPNG.path, "--json")
+        let addedFiles = clip("add", "--file", dropPNG.path, dropTXT.path, "--json")
+        check(addedImage.code == 0 && (clip("show", "\(id(addedImage))", "--json").json["item"] as? [String: Any])?["kind"] as? String == "image"
+              && addedFiles.code == 0 && (clip("show", "\(id(addedFiles))", "--json").json["item"] as? [String: Any])?["kind"] as? String == "file"
+              && clip("add", "--file", dropDir.appendingPathComponent("nope.png").path).code == 3
+              && clip("add", "--file", dropPNG.path, "--text", "x").code == 2 && clip("add", "--text", "x", "extra").code == 2,
+              "add --file：与拖进窗口相同的判断（临时目录里的一张图 → 图片，几个文件 → 文件）；不存在的退出 3")
+        _ = clip("delete", "\(id(addedImage))", "\(id(addedFiles))", "--yes")
 
         // export (image only, no silent overwrite).
         let dest = tmp.appendingPathComponent("cli-export.png")
@@ -198,7 +221,7 @@ enum CLISelfTest {
         let helpLines: [String] = helpText.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         let helpCommands: [String] = ["status", "stats", "list", "search", "show", "export", "collections", "settings", "ignore list", "shortcut list",
                                       "config status", "config export", "update check", "cloud status", "cloud list", "cloud show", "version", "add", "edit", "transform",
-                                      "pin", "unpin", "merge", "delete", "clear", "collection", "settings set", "pause", "resume", "ignore add",
+                                      "pin", "unpin", "merge", "delete", "trash", "undelete", "clear", "collection", "settings set", "pause", "resume", "ignore add",
                                       "ignore remove", "shortcut set", "shortcut scope", "shortcut clear", "config import", "import-deck", "copy", "cloud push",
                                       "cloud favorite", "cloud unfavorite", "cloud delete", "config sync", "update install", "start", "quit"]
         #if !APP_STORE

@@ -1,11 +1,13 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 /// 中栏：批量操作条 + 自适应网格 + 底部搜索/分页
 struct GridPane: View {
     @ObservedObject var model: AppModel
     let hideWindow: () -> Void
     @FocusState private var searchFocused: Bool
+    @State private var dropTargeted = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,8 +18,11 @@ struct GridPane: View {
                     ForEach(model.items) { item in
                         CardView(item: item, model: model, selected: model.selection.contains(item.id))
                             .overlay(ClickCatcher(onClick: { flags, count in
-                                if count == 2 { model.copy(item) } else { model.click(item.id, modifiers: flags) }
-                            }, onKey: { model.navigate(code: $0.keyCode, modifiers: $0.modifierFlags) },
+                                // 双击和回车一样：贴到前一个 App（本人 2026-11-27 定）
+                                if count == 2 { model.pasteSelection() } else { model.click(item.id, modifiers: flags) }
+                            }, onKey: { model.gridKey($0.keyCode, $0.modifierFlags, window: $0.window) },
+                               dragObjects: { model.dragObjects(from: item.id) },
+                               onDrag: { model.draggingOut = $0 },
                                accessibilityLabel: String(localized: "选择\(L10n.display(item.kind.label))：\(item.title.isEmpty ? String(item.text.prefix(60)) : item.title)")))
                             .id(item.id)
                             .contextMenu { ItemMenu(item: item, model: model, hideWindow: hideWindow) }
@@ -25,7 +30,17 @@ struct GridPane: View {
                 }
                 .padding(14)
             }
-            .background(GridKeyboard { model.navigate(code: $0.keyCode, modifiers: $0.modifierFlags) })
+            .background(GridKeyboard(onKey: { model.gridKey($0.keyCode, $0.modifierFlags, window: $0.window) },
+                                     onCommand: { model.gridCommand($0, window: $1) }, canCommand: { model.canGridCommand($0) }))
+            .onDrop(of: ClipDrop.types, delegate: ClipDrop(model: model, targeted: $dropTargeted))
+            .overlay {
+                if dropTargeted {
+                    RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2.5, dash: [7, 5]))
+                        .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(Text("松手：记一条").font(.callout.weight(.medium)).foregroundStyle(Color.accentColor))
+                        .padding(6).allowsHitTesting(false)
+                }
+            }
             .background(GeometryReader { geo in
                 Color.clear.onAppear { updateColumns(geo.size.width) }
                     .onChange(of: geo.size.width) { _, width in updateColumns(width) }
@@ -41,8 +56,23 @@ struct GridPane: View {
                 }
             }
             }
+            if let offer = model.undoOffer {
+                HStack(spacing: 12) {
+                    Text("已删除 \(offer) 条").font(.callout)
+                    Button("撤销") { model.undoLast() }.buttonStyle(.link).font(.callout.weight(.semibold)).accessibilityIdentifier("undoDelete")
+                    Text("⌘Z").font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             Divider()
             bottomBar
+        }
+        .onChange(of: model.undoOffer) { _, offer in
+            guard let offer else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { if model.undoOffer == offer { model.undoOffer = nil } }
         }
         .frame(minWidth: 440)
         .onReceive(NotificationCenter.default.publisher(for: ClipAction.requested)) { note in
@@ -69,7 +99,7 @@ struct GridPane: View {
             Button("合并成一条") { model.merge(model.items.filter { model.selection.contains($0.id) }.map(\.id)) }
                 .disabled(ClipRules.mergeRefusal(model.items.filter { model.selection.contains($0.id) }) != nil)
                 .accessibilityIdentifier("merge")
-            Button("删除", role: .destructive) { AppDelegate.shared.confirmDelete(model.selection) }.accessibilityIdentifier("batchDelete")
+            Button("删除", role: .destructive) { model.deleteSelection() }.accessibilityIdentifier("batchDelete")
             Spacer()
             Button("取消选择") { model.selection = [] }
         }
@@ -84,6 +114,11 @@ struct GridPane: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("搜索正文、标题、来源", text: $model.search).textFieldStyle(.plain)
                     .focused($searchFocused).accessibilityIdentifier("search")
+                    // Esc：清空搜索、回到网格（照访达的搜索框）
+                    .onExitCommand {
+                        model.search = ""; searchFocused = false
+                        if let w = NSApp.keyWindow, let grid = GridKeyboard.Responder.find(in: w.contentView) { w.makeFirstResponder(grid) }
+                    }
                 if !model.search.isEmpty {
                     Button { model.search = "" } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.secondary)
                 }
@@ -113,6 +148,11 @@ struct ItemMenu: View {
     let hideWindow: () -> Void
 
     var body: some View {
+        Button("快速查看") {
+            if !model.selection.contains(item.id) { model.click(item.id, modifiers: []) }
+            model.toggleQuickLook(window: NSApp.keyWindow)
+        }
+        Divider()
         Button("复制") { model.copy(item) }
         Button("粘贴到 \(model.previousApp?.localizedName ?? String(localized: "前一个 app"))") { model.paste(item, hideWindow: hideWindow) }
         Button(item.pinned ? String(localized: "取消置顶") : String(localized: "置顶")) { model.togglePin(item) }
@@ -127,7 +167,7 @@ struct ItemMenu: View {
             Button("在浏览器打开") { if let u = URL(string: item.text.trimmingCharacters(in: .whitespacesAndNewlines)) { NSWorkspace.shared.open(u) } }
         }
         Divider()
-        Button("删除", role: .destructive) { AppDelegate.shared.confirmDelete([item.id]) }
+        Button("删除", role: .destructive) { model.delete(model.selection.contains(item.id) ? model.selection : [item.id]) }
     }
 }
 
@@ -179,6 +219,10 @@ struct CardView: View {
                 Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 5))
             } else { Text("图片文件不见了").foregroundStyle(.secondary) }
+        case .file where model.fileThumbnail(item) != nil:
+            // 只含一个、还在的图片文件（从「照片」复制的那种）：卡片上就是这张图（本人 2026-11-27 定）
+            Image(nsImage: model.fileThumbnail(item)!).resizable().aspectRatio(contentMode: .fit)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(RoundedRectangle(cornerRadius: 5))
         case .file:
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(item.filePaths.prefix(4), id: \.self) { p in
@@ -240,5 +284,79 @@ enum Fmt {
         case .file:  return String(localized: "\(item.filePaths.count) 项")
         default:     return String(localized: "\(item.text.count) 字 · \(item.lineCount) 行")
         }
+    }
+}
+
+/// 拖进来（本人 2026-11-27 定）：文件、图片、文字拖进网格记一条。读出来以后交给 `AppModel.ingestDropped`，
+/// 那里走复制时同一个 `PasteboardWatcher.extract`。从 Clip 自己卡片拖出去又落回网格的不算。
+struct ClipDrop: DropDelegate {
+    static let types: [UTType] = [.fileURL, .rtf, .utf8PlainText, .plainText, .url, .png, .tiff, .image]
+    let model: AppModel
+    @Binding var targeted: Bool
+
+    /// 从 Clip 自己的卡片拖出去又落回来的不接（不然一挪就把那条顶到最上）。
+    @MainActor static func accepts(_ model: AppModel) -> Bool { !model.draggingOut }
+    func validateDrop(info: DropInfo) -> Bool { Self.accepts(model) && info.hasItemsConforming(to: Self.types) }
+    func dropEntered(info: DropInfo) { targeted = validateDrop(info: info) }
+    func dropExited(info: DropInfo) { targeted = false }
+
+    func performDrop(info: DropInfo) -> Bool {
+        targeted = false
+        guard validateDrop(info: info) else { return false }
+        let providers = info.itemProviders(for: Self.types)
+        Task { @MainActor in
+            let files = await Self.fileURLs(providers)
+            if !files.isEmpty { model.ingestDropped(fileURLs: files); return }
+            let text = await Self.string(providers)
+            let rtf = await Self.data(providers, .rtf)
+            if text != nil { model.ingestDropped(text: text, rtf: rtf); return }
+            let image = await Self.data(providers, .png)
+            let tiff = image == nil ? await Self.data(providers, .tiff) : nil
+            let any = image ?? tiff
+            if any == nil, let url = await Self.webURL(providers) { model.ingestDropped(text: url); return }
+            model.ingestDropped(image: any)
+        }
+        return true
+    }
+
+    private static func fileURLs(_ providers: [NSItemProvider]) async -> [URL] {
+        var urls: [URL] = []
+        for p in providers where p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            let url: URL? = await withCheckedContinuation { done in
+                _ = p.loadObject(ofClass: URL.self) { value, _ in done.resume(returning: value?.isFileURL == true ? value : nil) }
+            }
+            if let url { urls.append(url) }
+        }
+        return urls
+    }
+
+    private static func string(_ providers: [NSItemProvider]) async -> String? {
+        for p in providers where p.canLoadObject(ofClass: NSString.self) && !p.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+            let s: String? = await withCheckedContinuation { done in
+                _ = p.loadObject(ofClass: NSString.self) { value, _ in done.resume(returning: value as? String) }
+            }
+            if let s, !s.isEmpty { return s }
+        }
+        return nil
+    }
+
+    private static func webURL(_ providers: [NSItemProvider]) async -> String? {
+        for p in providers where p.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+            let url: URL? = await withCheckedContinuation { done in
+                _ = p.loadObject(ofClass: URL.self) { value, _ in done.resume(returning: value) }
+            }
+            if let url, !url.isFileURL { return url.absoluteString }
+        }
+        return nil
+    }
+
+    private static func data(_ providers: [NSItemProvider], _ type: UTType) async -> Data? {
+        for p in providers where p.hasItemConformingToTypeIdentifier(type.identifier) {
+            let d: Data? = await withCheckedContinuation { done in
+                _ = p.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, _ in done.resume(returning: data) }
+            }
+            if let d { return d }
+        }
+        return nil
     }
 }

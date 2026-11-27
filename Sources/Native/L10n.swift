@@ -48,6 +48,14 @@ enum L10n {
         return (strings, patterns)
     }()
 
+    /// Sentences the window shows only through `display` (notices): written once here so the build puts them in the
+    /// catalog, where `display` finds them. Never called.
+    private static func catalogued(_ s: String) {
+        _ = String(localized: "已撤销：\(s)"); _ = String(localized: "撤销失败：\(s)")
+        _ = String(localized: "拖进来的东西认不出来，没有记"); _ = String(localized: "已记下拖进来的\(s)")
+        _ = String(localized: "删除所选记录")
+    }
+
     /// A Chinese sentence from the shared core in the interface language; unknown text is shown as it is.
     static func display(_ message: String) -> String {
         guard !chinese, !message.isEmpty else { return message }

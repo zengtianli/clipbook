@@ -15,6 +15,18 @@ Clip 必须是正常独立应用：`LSUIElement=false` + `.regular` activation p
 
 复制提示音（本人 2026-09-07：「所有的复制都有声音……不在 clip 里复制也有声音」）：Clip 运行时，任何 App 里的复制都响，不只 Clip 内部复制；反馈与「记录开关 / 忽略应用」无关（`PasteboardWatcher.poll` 先 `onCopy` 再判断是否入库），同一次复制只响一次，失败不响，带 `org.nspasteboard.source` 标记的 `clip copy` 不响。默认开（Tink、音量 35%），设置里可关、从 `/System/Library/Sounds` 选音效、试听、调音量（`copySound*` 偏好，随配置同步）。改 Watcher / `CopyFeedback` 时别把外部复制的声音收窄回去。
 
+## 照苹果的直觉来（本人 2026-11-27 定，五件都按推荐）
+
+依据 `~/Apps/docs/owner-standard.md` 第 6 条；方案样板 `docs/直觉操作-方案.html`。网格有焦点时的按键只走一个函数 `AppModel.gridKey`（卡片、网格背景、快速查看面板开着时都是它，自检 `GestureSelfTest` 也驱动它）：
+- **空格**快速查看：共享模块 `Sources/Shared/QuickPreview.swift`（swift-shared 原版，`vendor-lifecycle.py --preview`，build-cloud.sh 已带；抽自 Sift）。看什么在 `AppModel.previewItems(for:)`：图片 = 库里原图，文件 = 文件本身（不在了给一张说明卡），富文本 = 它的 RTF，文字 / 代码 = `QuickPreview.textPage` 大字，链接 = `cardPage` 标题 + 地址（不联网加载；面板开着时回车在浏览器打开），颜色 = 色块。面板开着时 `previewKey`：空格、Esc 关；只看一条时方向键挪网格选择，看几条时交给面板自己翻。菜单「快速查看 ⌘Y」、右键第一项同一个入口。
+- **回车、双击**贴到前一个 App（`pasteSelection`，一条走原来的 `paste`，几条先按复制规矩并好）；⌘C 只复制。
+- **⌫ / ⌘⌫ / 向前删除**直接删、不弹框（右键、批量条、详情、`ClipAction.delete` 全一样）：`ClipStore.moveToTrash` 把整行挪进 `trash` 表、文件留着；底部「已删除 N 条 · 撤销」，⌘Z 也撤（`undoLast`，置顶、加入收藏夹同样进撤销栈）；`restoreFromTrash` 回原 id、原时间、收藏夹，删后又复制了同样内容的并进那一条。下次启动时 `startWatching` 里 `purgeTrash()` 清空，文件没人用了才删（`removeBlob` 先看 items 与 trash 还有没有用它的）。`clip delete` 同样进废纸篓，`clip trash` / `clip undelete` 是命令侧。淘汰（保留上限 / 时长）、`clear`、合并等仍是直接删。
+- **⌘A / ⌘Z / ⌘Y** 是编辑菜单的标准动作，由 `GridKeyboard.Responder`（`selectAll:` / `undo:` / `toggleQuickLook:` + `validateMenuItem`）接，所以文本框有焦点时照旧归文本框；**⌘F** 是编辑菜单「查找…」（target AppDelegate），搜索框里 Esc 清空回网格。空格、⌫、回车**不能**放进菜单的按键（菜单的键会盖过文本框里打字），只在网格 keyDown 里接。这些算系统标配、默认就有；`ClipShortcuts.defaultBindings` 仍为空，用户录的组合键优先。
+- **拖出去**：`ClickCatcher.CatcherView` 是拖动源（挪过 4 点开始），带走 `Paster.objects(_, forDrag: true)`——和复制同一份，图片另带一个临时文件（`Paster.dragFile`：“图片 宽×高.png”，在 `cyou.tianli.clipbook-drag/<id>/`）。拖动中 `model.draggingOut = true`，落回自己网格不算拖进来。
+- **拖进来**：网格 `.onDrop` → `ClipDrop` 读出文件 / 文字 / RTF / 图片 → `AppModel.ingestDropped` → `PasteboardWatcher.capture`（放到私有剪贴板交给同一个 `extract`），来源记拖动时的前台 App。`clip add --file <路径>...` 走同一个 `capture`。
+- **只含一个图片文件的记录**（从「照片」复制的）：卡片和详情显示图（`AppModel.fileThumbnail`，ImageIO 按尺寸解码、进同一个有界缓存），仍记文件，不转存。
+- 撤销提示条用 Clip 自己的底栏（共享 `BatchList.swift` 的 BatchToast 当时有别的会话在改，没接）。
+
 ## 构建 / 装机
 
 ```bash

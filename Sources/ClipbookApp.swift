@@ -191,6 +191,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         copy.target = self
         edit.addItem(withTitle: String(localized: "粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: String(localized: "全选"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        // 照访达（本人 2026-11-27 定为系统标配、默认就有，不算“自定义快捷键”）：⌘Y 快速查看、⌘F 查找。
+        // 空格、⌫、⌘⌫、回车不放进菜单：菜单的键会盖过文本框里的打字，它们只在网格有焦点时由 GridKeyboard 接。
+        edit.addItem(.separator())
+        edit.addItem(withTitle: String(localized: "快速查看"), action: #selector(GridKeyboard.Responder.toggleQuickLook(_:)), keyEquivalent: "y")
+        let find = edit.addItem(withTitle: String(localized: "查找…"), action: #selector(menuFind), keyEquivalent: "f")
+        find.target = self
         editItem.submenu = edit
 
         let actionsItem = NSMenuItem(); main.addItem(actionsItem)
@@ -382,6 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             AppModel.shared.copySelection()
         }
     }
+    @objc private func menuFind() { perform(.search) }
     @objc private func menuAction(_ sender: NSMenuItem) {
         if let raw = sender.representedObject as? String, let action = ClipAction(rawValue: raw) { perform(action) }
     }
@@ -404,7 +411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             switch action {
             case .paste: if let item = model.detail { model.paste(item, hideWindow: { self.hideWindow() }) }
             case .pin: if let item = model.detail { model.togglePin(item) }
-            case .delete: confirmDelete(model.selection)
+            case .delete: model.deleteSelection()
             case .selectAll: model.selectAll()
             case .save: NotificationCenter.default.post(name: ClipAction.requested, object: action)
             default: break
@@ -448,6 +455,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard window.contentView == nil else { return }
         AppModel.shared.resumeInterface()
         window.contentView = NSHostingView(rootView: MainView(model: AppModel.shared, hideWindow: { [weak self] in self?.hideWindow() }))
+        AppModel.shared.hideWindowHandler = { [weak self] in self?.hideWindow() }
     }
 
     func showWindow() {
@@ -550,17 +558,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if a.runModal() == .alertSecondButtonReturn {
             MainActor.assumeIsolated { AppModel.shared.clearHistory() }
         }
-    }
-
-    func confirmDelete(_ ids: Set<Int64>) {
-        guard !ids.isEmpty else { return }
-        let alert = NSAlert()
-        alert.messageText = String(localized: "删除所选 \(ids.count) 条记录？")
-        alert.informativeText = String(localized: "记录与附带图片将从本地库删除，无法撤销。")
-        alert.addButton(withTitle: String(localized: "取消")); alert.addButton(withTitle: String(localized: "删除"))
-        alert.buttons.forEach { $0.keyEquivalent = "" }
-        alert.alertStyle = .warning
-        if alert.runModal() == .alertSecondButtonReturn { AppModel.shared.delete(ids) }
     }
 }
 

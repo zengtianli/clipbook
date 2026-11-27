@@ -6,12 +6,16 @@ import SwiftUI
 struct ClickCatcher: NSViewRepresentable {
     let onClick: (NSEvent.ModifierFlags, Int) -> Void
     var onKey: ((NSEvent) -> Bool)? = nil
+    /// 从这张卡片拖出去时带走的东西（nil = 拖不了）；拖动开始、结束时告诉网格。
+    var dragObjects: (() -> [NSPasteboardWriting]?)? = nil
+    var onDrag: ((Bool) -> Void)? = nil
     var accessibilityLabel: String = String(localized: "选择记录")
 
     func makeNSView(context: Context) -> CatcherView {
         let v = CatcherView()
         v.onClick = onClick
         v.onKey = onKey
+        v.dragObjects = dragObjects; v.onDrag = onDrag
         v.setAccessibilityElement(true)
         v.setAccessibilityRole(.button)
         v.setAccessibilityLabel(accessibilityLabel)
@@ -20,12 +24,17 @@ struct ClickCatcher: NSViewRepresentable {
 
     func updateNSView(_ v: CatcherView, context: Context) {
         v.onClick = onClick; v.onKey = onKey
+        v.dragObjects = dragObjects; v.onDrag = onDrag
         v.setAccessibilityLabel(accessibilityLabel)
     }
 
-    final class CatcherView: NSView {
+    final class CatcherView: NSView, NSDraggingSource {
         var onClick: ((NSEvent.ModifierFlags, Int) -> Void)?
         var onKey: ((NSEvent) -> Bool)?
+        var dragObjects: (() -> [NSPasteboardWriting]?)?
+        var onDrag: ((Bool) -> Void)?
+        private var downAt: NSPoint?
+        private var dragging = false
         override func keyDown(with event: NSEvent) {
             if onKey?(event) != true { super.keyDown(with: event) }
         }
@@ -41,8 +50,68 @@ struct ClickCatcher: NSViewRepresentable {
             return super.hitTest(point)
         }
         override func mouseDown(with event: NSEvent) {
+            downAt = event.locationInWindow
             window?.makeFirstResponder(GridKeyboard.Responder.find(in: window?.contentView) ?? self)
             onClick?(event.modifierFlags.intersection([.command, .shift, .option, .control]), event.clickCount)
+        }
+
+        /// 拖出去（本人 2026-11-27 定）：按住卡片挪过 4 点就开始拖，带走的东西和复制同一份；所选几条一起拖。
+        override func mouseDragged(with event: NSEvent) {
+            guard !dragging, let start = downAt, hypot(event.locationInWindow.x - start.x, event.locationInWindow.y - start.y) > 4,
+                  let objects = dragObjects?(), !objects.isEmpty else { return }
+            dragging = true
+            let origin = convert(event.locationInWindow, from: nil)
+            let items = objects.enumerated().map { index, object -> NSDraggingItem in
+                let item = NSDraggingItem(pasteboardWriter: object)
+                let image = Self.dragImage(object)
+                item.setDraggingFrame(NSRect(x: origin.x - image.size.width / 2 + CGFloat(index * 6), y: origin.y - image.size.height / 2 - CGFloat(index * 6),
+                                             width: image.size.width, height: image.size.height), contents: image)
+                return item
+            }
+            onDrag?(true)
+            beginDraggingSession(with: items, event: event, source: self)
+        }
+
+        override func mouseUp(with event: NSEvent) { downAt = nil }
+
+        func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+            context == .outsideApplication ? .copy : []
+        }
+
+        func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+            dragging = false; downAt = nil
+            onDrag?(false)
+        }
+
+        /// 拖动时手指下面那张小图：图片是缩略图，文件是它的图标，文字是一张写着开头几个字的小卡片。
+        static func dragImage(_ object: NSPasteboardWriting) -> NSImage {
+            if let url = object as? NSURL, let path = url.path {
+                let icon = NSWorkspace.shared.icon(forFile: path); icon.size = NSSize(width: 48, height: 48); return icon
+            }
+            if let entry = object as? NSPasteboardItem {
+                if let data = entry.data(forType: .png), let image = NSImage(data: data), image.size.width > 0 {
+                    let scale = min(1, 120 / max(image.size.width, image.size.height))
+                    image.size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
+                    return image
+                }
+                if let text = entry.string(forType: .string) { return snippet(text) }
+            }
+            return NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: nil) ?? NSImage()
+        }
+
+        static func snippet(_ text: String) -> NSImage {
+            let line = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
+            let shown = line.count > 28 ? String(line.prefix(28)) + "…" : line
+            let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.labelColor]
+            let width = min(240, (shown as NSString).size(withAttributes: attrs).width + 20)
+            return NSImage(size: NSSize(width: width, height: 30), flipped: false) { rect in
+                NSColor.controlBackgroundColor.setFill()
+                NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 7, yRadius: 7).fill()
+                NSColor.separatorColor.setStroke()
+                NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 7, yRadius: 7).stroke()
+                (shown as NSString).draw(at: NSPoint(x: 10, y: 8), withAttributes: attrs)
+                return true
+            }
         }
     }
 }
@@ -50,16 +119,21 @@ struct ClickCatcher: NSViewRepresentable {
 /// A stable grid responder survives lazy card recycling when keyboard navigation scrolls.
 struct GridKeyboard: NSViewRepresentable {
     let onKey: (NSEvent) -> Bool
+    /// 菜单里交给网格的几件（全选、撤销、快速查看）：网格有焦点时才接，文本框有焦点时照旧归文本框。
+    var onCommand: ((AppModel.GridCommand, NSWindow?) -> Void)? = nil
+    var canCommand: ((AppModel.GridCommand) -> Bool)? = nil
     func makeNSView(context: Context) -> Responder {
-        let view = Responder(); view.onKey = onKey
+        let view = Responder(); view.onKey = onKey; view.onCommand = onCommand; view.canCommand = canCommand
         view.setAccessibilityElement(true)
         view.setAccessibilityRole(.group)
-        view.setAccessibilityLabel(String(localized: "剪贴板网格，方向键选择，Shift 扩选，Return 复制"))
+        view.setAccessibilityLabel(String(localized: "剪贴板网格，方向键选择，Shift 扩选，空格快速查看，Return 粘贴"))
         return view
     }
-    func updateNSView(_ view: Responder, context: Context) { view.onKey = onKey }
-    final class Responder: NSView {
+    func updateNSView(_ view: Responder, context: Context) { view.onKey = onKey; view.onCommand = onCommand; view.canCommand = canCommand }
+    final class Responder: NSView, NSMenuItemValidation {
         var onKey: ((NSEvent) -> Bool)?
+        var onCommand: ((AppModel.GridCommand, NSWindow?) -> Void)?
+        var canCommand: ((AppModel.GridCommand) -> Bool)?
         override var acceptsFirstResponder: Bool { true }
         override func keyDown(with event: NSEvent) {
             if event.keyCode == 48, event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
@@ -68,6 +142,17 @@ struct GridKeyboard: NSViewRepresentable {
                 return
             }
             if onKey?(event) != true { super.keyDown(with: event) }
+        }
+        override func selectAll(_ sender: Any?) { onCommand?(.selectAll, window) }
+        @objc func undo(_ sender: Any?) { onCommand?(.undo, window) }
+        @objc func toggleQuickLook(_ sender: Any?) { onCommand?(.quickLook, window) }
+        func validateMenuItem(_ item: NSMenuItem) -> Bool {
+            switch item.action {
+            case #selector(selectAll(_:)): return canCommand?(.selectAll) ?? false
+            case #selector(undo(_:)): return canCommand?(.undo) ?? false
+            case #selector(toggleQuickLook(_:)): return canCommand?(.quickLook) ?? false
+            default: return true
+            }
         }
         static func find(in view: NSView?) -> Responder? {
             guard let view else { return nil }

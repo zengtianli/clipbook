@@ -15,7 +15,7 @@ enum ClipAction: String, CaseIterable, Identifiable, Codable {
         case .copy: return "复制所选记录"
         case .paste: return "粘贴所选记录"
         case .pin: return "置顶 / 取消置顶"
-        case .delete: return "删除所选记录…"
+        case .delete: return "删除所选记录"
         case .selectAll: return "全选当前页"
         case .closeWindow: return "关闭当前窗口"
         case .quit: return "退出应用"

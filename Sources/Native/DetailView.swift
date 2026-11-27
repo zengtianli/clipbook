@@ -106,6 +106,11 @@ struct DetailPane: View {
         case .file:
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
+                    if let img = model.fileThumbnail(item, maxPixels: 1600) {
+                        Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
+                            .frame(maxWidth: .infinity, maxHeight: 420)
+                            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                    }
                     ForEach(item.filePaths, id: \.self) { p in
                         HStack(spacing: 8) {
                             Image(nsImage: NSWorkspace.shared.icon(forFile: p)).resizable().frame(width: 20, height: 20)
@@ -191,7 +196,7 @@ struct DetailPane: View {
                     if model.collections.isEmpty { Text("还没有收藏夹，去左栏新建") }
                 }
                 Divider()
-                Button("删除", role: .destructive) { AppDelegate.shared.confirmDelete([item.id]) }
+                Button("删除", role: .destructive) { model.delete([item.id]) }
             } label: { Image(systemName: "ellipsis.circle") }
             .menuStyle(.borderlessButton).fixedSize()
         }

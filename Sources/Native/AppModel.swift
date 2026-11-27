@@ -3,6 +3,7 @@ import SwiftUI
 import os
 import Combine
 import ImageIO
+import UniformTypeIdentifiers
 
 let clipLog = Logger(subsystem: "cyou.tianli.clipbook", category: "model")
 
@@ -40,7 +41,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var items: [ClipItem] = []
     @Published private(set) var total = 0
     @Published private(set) var totalAll = 0
-    @Published var selection: Set<Int64> = [] { didSet { refreshDetail() } }
+    @Published var selection: Set<Int64> = [] { didSet { refreshDetail(); if QuickPreview.shared.isVisible { QuickPreview.shared.refresh() } } }
     private var anchorID: Int64?
     @Published var keyboardID: Int64?
     var gridColumns = 3
@@ -58,6 +59,16 @@ final class AppModel: ObservableObject {
     @Published private(set) var collectionMap: [Int64: [Int64]] = [:]
 
     @Published var notice: String?
+    /// 刚删了几条：底部那句“已删除 N 条”和「撤销」（本人 2026-11-27 定：⌫ 直接删、能撤）。
+    @Published var undoOffer: Int?
+    /// 窗口里能撤销的几步（删除、置顶、加入收藏夹），⌘Z 和「撤销」按钮从最近一步撤起。
+    private(set) var undoSteps: [UndoStep] = []
+    struct UndoStep { let title: String; let run: () throws -> Void }
+    /// 卡片正被拖出去：拖回 Clip 自己的窗口不算“拖进来”。
+    var draggingOut = false
+    /// 收起主窗口（粘贴前要先让开）；AppDelegate 建窗口时接上。
+    var hideWindowHandler: () -> Void = {}
+    private var fileThumbFailed: Set<String> = []
     @Published var importReport: String?
     @Published var importing = false
 
@@ -114,6 +125,8 @@ final class AppModel: ObservableObject {
 
     func startWatching() {
         if ((try? store.adoptStandInImages()) ?? 0) > 0 { reload() }
+        // 上次运行删掉、没撤销的，这次启动才真删（文件一并清掉）。
+        try? store.purgeTrash()
         watcher.start()
     }
 
@@ -204,9 +217,8 @@ final class AppModel: ObservableObject {
     @discardableResult
     func navigate(code: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
         guard modifiers.intersection([.command, .control, .option]).isEmpty else { return false }
-        guard [123, 124, 125, 126, 115, 119, 116, 121, 36, 76, 53].contains(code) else { return false }
+        guard [123, 124, 125, 126, 115, 119, 116, 121, 53].contains(code) else { return false }
         if code == 53 { selection = []; keyboardID = nil; return true }
-        if code == 36 || code == 76 { copySelection(); return true }
         guard !items.isEmpty else { return true }
         let current = items.firstIndex { $0.id == keyboardID } ?? items.firstIndex { selection.contains($0.id) }
         let cols = max(1, gridColumns)
@@ -226,6 +238,165 @@ final class AppModel: ObservableObject {
         return true
     }
 
+    /// 网格有焦点时的按键（照访达，本人 2026-11-27 定）：空格快速查看、⌫ / ⌘⌫ 删（能撤）、回车贴到前一个 App，
+    /// 其余是移动与 Esc（`navigate`）。卡片、网格背景、快速查看面板开着时都走这一个函数；自检也驱动它。
+    @discardableResult
+    func gridKey(_ code: UInt16, _ modifiers: NSEvent.ModifierFlags, window: NSWindow?) -> Bool {
+        let mods = modifiers.intersection([.command, .control, .option, .shift])
+        switch code {
+        case 49 where mods.isEmpty:
+            toggleQuickLook(window: window); return true
+        case 51 where mods.isEmpty || mods == [.command], 117 where mods.isEmpty:
+            deleteSelection(); return true
+        case 36 where mods.isEmpty, 76 where mods.isEmpty:
+            pasteSelection(); return true
+        default:
+            return navigate(code: code, modifiers: modifiers)
+        }
+    }
+
+    /// 菜单里交给网格的三件（全选 ⌘A、撤销 ⌘Z、快速查看 ⌘Y）：文本框有焦点时它们照旧归文本框。
+    enum GridCommand { case selectAll, undo, quickLook }
+    func gridCommand(_ command: GridCommand, window: NSWindow?) {
+        switch command {
+        case .selectAll: selectAll()
+        case .undo: undoLast()
+        case .quickLook: toggleQuickLook(window: window)
+        }
+    }
+    func canGridCommand(_ command: GridCommand) -> Bool {
+        switch command {
+        case .selectAll: return !items.isEmpty
+        case .undo: return !undoSteps.isEmpty
+        case .quickLook: return !selection.isEmpty
+        }
+    }
+
+    // MARK: - 快速查看
+
+    /// 所选几条在快速查看里各是什么（显示顺序）：图片是库里的原图，文件是文件本身，富文本是它的 RTF，
+    /// 文字和代码是大字全文，链接是标题和地址（回车在浏览器打开，不联网加载），颜色是一块色。
+    func previewItems() -> [QuickPreview.Item] { selectedItems.flatMap(previewItems(for:)) }
+
+    func previewItems(for it: ClipItem) -> [QuickPreview.Item] {
+        func page(_ data: Data, _ suffix: String = "") -> [QuickPreview.Item] {
+            QuickPreview.scratchFile(named: "\(it.id)\(suffix).html", contents: data).map { [QuickPreview.Item($0, title: it.displayTitle)] } ?? []
+        }
+        switch it.kind {
+        case .image:
+            guard let url = store.blobURL(it), FileManager.default.fileExists(atPath: url.path) else {
+                return page(QuickPreview.cardPage(title: String(localized: "图片文件不见了"), subtitle: it.displayTitle))
+            }
+            return [QuickPreview.Item(url, title: it.displayTitle)]
+        case .file:
+            return it.filePaths.enumerated().flatMap { index, path -> [QuickPreview.Item] in
+                if FileManager.default.fileExists(atPath: path) { return [QuickPreview.Item(URL(fileURLWithPath: path))] }
+                return QuickPreview.scratchFile(named: "\(it.id)-\(index).html", contents: QuickPreview.cardPage(title: String(localized: "这个文件已经不在了"), subtitle: path))
+                    .map { [QuickPreview.Item($0, title: path.lastPathComponent)] } ?? []
+            }
+        case .richText:
+            if let url = store.rtfURL(it), FileManager.default.fileExists(atPath: url.path) { return [QuickPreview.Item(url, title: it.displayTitle)] }
+            return page(QuickPreview.textPage(it.text))
+        case .link:
+            let url = it.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return page(QuickPreview.cardPage(title: it.extra.isEmpty ? url : it.extra, subtitle: url, hint: String(localized: "回车在浏览器打开")))
+        case .color:
+            let value = it.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return page(QuickPreview.cardPage(title: value, subtitle: "", swatch: value))
+        case .code:
+            return page(QuickPreview.textPage(it.text, monospaced: true))
+        case .text:
+            return page(QuickPreview.textPage(it.text))
+        }
+    }
+
+    /// 光标所在那条在快速查看里是第几项。
+    private var previewCurrent: Int {
+        let list = selectedItems
+        guard let id = keyboardID, let at = list.firstIndex(where: { $0.id == id }) else { return 0 }
+        return list.prefix(at).reduce(0) { $0 + max(1, $1.kind == .file ? $1.filePaths.count : 1) }
+    }
+
+    func toggleQuickLook(window: NSWindow?) {
+        guard !selection.isEmpty || QuickPreview.shared.isVisible else { NSSound.beep(); return }
+        QuickPreview.shared.toggle(in: window ?? NSApp?.keyWindow, items: { [weak self] in self?.previewItems() ?? [] },
+                                   current: { [weak self] in self?.previewCurrent ?? 0 },
+                                   onKey: { [weak self] event in self?.previewKey(event) ?? false })
+    }
+
+    /// 快速查看开着时的按键：空格、Esc 关；只看一条时方向键换下一条（看几条时由面板自己在这几条里翻）；
+    /// 回车在链接上是在浏览器打开，别的是贴到前一个 App；⌫ 删。
+    func previewKey(_ event: NSEvent) -> Bool {
+        let mods = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        switch event.keyCode {
+        case 49 where mods.isEmpty, 53:
+            QuickPreview.shared.close(); return true
+        case 123, 124, 125, 126:
+            if selection.count > 1 { return false }
+            return navigate(code: event.keyCode, modifiers: event.modifierFlags)
+        case 36, 76:
+            QuickPreview.shared.close()
+            if selection.count == 1, let it = selectedItems.first, it.kind == .link,
+               let url = URL(string: it.text.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                NSWorkspace.shared.open(url)
+            } else { pasteSelection() }
+            return true
+        case 51, 117:
+            QuickPreview.shared.close(); deleteSelection(); return true
+        default:
+            return false
+        }
+    }
+
+    // MARK: - 文件卡片上的图（从「照片」等处复制的图片文件，本人 2026-11-27 定：仍记文件，卡片显示图、空格看原片）
+
+    /// 一条只含一个、还在的图片文件时，它的地址。
+    func imageFile(_ item: ClipItem) -> URL? {
+        guard item.kind == .file, item.filePaths.count == 1 else { return nil }
+        let url = URL(fileURLWithPath: item.filePaths[0])
+        guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true,
+              FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
+    }
+
+    func fileThumbnail(_ item: ClipItem, maxPixels: Int = 512) -> NSImage? {
+        let key = "f\(item.id)-\(maxPixels)"
+        if let hit = thumbs.object(forKey: key as NSString) { return hit }
+        guard !fileThumbFailed.contains(key), let url = imageFile(item) else { return nil }
+        guard let img = Self.downsample(url, maxPixels: maxPixels) else { fileThumbFailed.insert(key); return nil }
+        thumbs.setObject(img, forKey: key as NSString, cost: Int(img.size.width * img.size.height) * 4)
+        return img
+    }
+
+    // MARK: - 拖出去 / 拖进来
+
+    /// 从这张卡片拖出去时带走什么：它在所选里就带走全部所选，否则只带它。和复制同一份（`Paster.objects`）。
+    func dragObjects(from id: Int64) -> [NSPasteboardWriting]? {
+        let list = selection.contains(id) ? selectedItems : items.filter { $0.id == id }
+        return Paster.objects(list, store: store, forDrag: true)
+    }
+
+    /// 拖进窗口的东西记一条（`PasteboardWatcher.capture`：和复制同一个判断）。来源记为拖动时在前台的那个 App。
+    @discardableResult
+    func ingestDropped(fileURLs: [URL] = [], text: String? = nil, rtf: Data? = nil, image: Data? = nil) -> ClipItem? {
+        let front = NSWorkspace.shared.frontmostApplication
+        let own = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier
+        guard let cap = PasteboardWatcher.capture(fileURLs: fileURLs, text: text, rtf: rtf, image: image,
+                                                  appName: own ? ProductIdentity.name : (front?.localizedName ?? ""),
+                                                  appBundle: own ? (Bundle.main.bundleIdentifier ?? "") : (front?.bundleIdentifier ?? ""),
+                                                  plainTextOnly: settings.plainTextOnly) else {
+            notice = "拖进来的东西认不出来，没有记"; return nil
+        }
+        do {
+            let it = try store.ingest(cap)
+            if ProductIdentity.cloudSupported && AppPreferences.defaults.bool(forKey: "cloudEnabled") { cloud.captured(it) }
+            reload()
+            selection = [it.id]; keyboardID = it.id
+            notice = "已记下拖进来的\(L10n.display(it.kind.label))"
+            return it
+        } catch { notice = "记录失败：\(error)"; return nil }
+    }
+
     func suspendInterface() {
         interfaceActive = false
         // Keep selected records for explicitly configured global copy, and keep draft state.
@@ -240,14 +411,16 @@ final class AppModel: ObservableObject {
 
     var selectedItems: [ClipItem] { items.filter { selection.contains($0.id) } }
 
-    func copySelection(pasteboard: NSPasteboard = ProductIdentity.pasteboard) {
+    @discardableResult
+    func copySelection(pasteboard: NSPasteboard = ProductIdentity.pasteboard) -> Bool {
         let selected = selectedItems
-        guard !selected.isEmpty else { return }
+        guard !selected.isEmpty else { return false }
         let change = Paster.write(selected, store: store, pasteboard: pasteboard)
-        guard change >= 0 else { notice = "复制失败：无法写入剪贴板或原文件不可读"; return }
+        guard change >= 0 else { notice = "复制失败：无法写入剪贴板或原文件不可读"; return false }
         if pasteboard === NSPasteboard.general { watcher.suppressedChangeCount = change }
         CopyFeedback.completed(success: pasteboard === NSPasteboard.general, enabled: settings.copySound, changeCount: change)
         notice = "已复制 \(selected.count) 条记录"
+        return true
     }
 
     @discardableResult
@@ -267,6 +440,20 @@ final class AppModel: ObservableObject {
     @discardableResult
     func paste(_ item: ClipItem, hideWindow: () -> Void) -> Bool {
         guard copy(item) else { return false }
+        return switchBackAndPaste(hideWindow: hideWindow)
+    }
+
+    /// 回车、双击：把所选贴到打开 Clip 之前那个 App（本人 2026-11-27 定）。一条走「粘贴」，几条先按复制的规矩并好再贴。
+    @discardableResult
+    func pasteSelection() -> Bool {
+        let list = selectedItems
+        guard !list.isEmpty else { return false }
+        if list.count == 1 { return paste(list[0], hideWindow: hideWindowHandler) }
+        guard copySelection() else { return false }
+        return switchBackAndPaste(hideWindow: hideWindowHandler)
+    }
+
+    private func switchBackAndPaste(hideWindow: () -> Void) -> Bool {
         if ProductIdentity.backgroundPreview {
             notice = "隔离演示：仅写入演示剪贴板"
             return false
@@ -293,15 +480,52 @@ final class AppModel: ObservableObject {
         return true
     }
 
+    /// 删除（⌫、右键、批量条、详情里的按钮都走这里）：不弹框，挪进废纸篓，底部说删了几条、能撤（本人 2026-11-27 定）。
     func delete(_ ids: Set<Int64>) {
-        do { try store.delete(Array(ids)) } catch { notice = "删除失败：\(error)" }
+        guard !ids.isEmpty else { return }
+        let ordered = items.map(\.id).filter(ids.contains) + ids.filter { id in !items.contains { $0.id == id } }
+        do {
+            let gone = try store.moveToTrash(ordered)
+            if !gone.isEmpty {
+                pushUndo("删除") { [weak self] in
+                    guard let self else { return }
+                    let back = try self.store.restoreFromTrash(gone)
+                    self.reload()
+                    self.selection = Set(back)
+                    self.keyboardID = back.first
+                }
+                undoOffer = gone.count
+            }
+        } catch { notice = "删除失败：\(error)" }
         thumbs.removeAllObjects()
         selection = []
         reload()
     }
 
+    func deleteSelection() {
+        guard !selection.isEmpty else { NSSound.beep(); return }
+        delete(selection)
+    }
+
+    private func pushUndo(_ title: String, _ run: @escaping () throws -> Void) {
+        undoSteps.append(UndoStep(title: title, run: run))
+        if undoSteps.count > 50 { undoSteps.removeFirst(undoSteps.count - 50) }
+    }
+
+    /// ⌘Z、「撤销」按钮：撤最近一步。
+    @discardableResult
+    func undoLast() -> Bool {
+        guard let step = undoSteps.popLast() else { NSSound.beep(); return false }
+        undoOffer = nil
+        do { try step.run(); reload(); notice = "已撤销：\(step.title)" }
+        catch { notice = "撤销失败：\(error)"; reload() }
+        return true
+    }
+
     func togglePin(_ item: ClipItem) {
-        mutate { try store.setPinned(item.id, !item.pinned) }
+        let id = item.id, was = item.pinned
+        mutate { try store.setPinned(id, !was) }
+        pushUndo(was ? "取消置顶" : "置顶") { [weak self] in try self?.store.setPinned(id, was) }
     }
 
     func saveText(_ item: ClipItem, text: String) {
@@ -376,7 +600,14 @@ final class AppModel: ObservableObject {
         mutate { try store.reorderCollections(ids) }
     }
 
-    func add(_ ids: Set<Int64>, to collection: Int64) { mutate { try store.add(Array(ids), to: collection) } }
+    func add(_ ids: Set<Int64>, to collection: Int64) {
+        let added = ids.filter { !(collectionMap[$0] ?? []).contains(collection) }
+        mutate { try store.add(Array(ids), to: collection) }
+        guard !added.isEmpty else { return }
+        pushUndo("加入收藏夹") { [weak self] in
+            for id in added { try self?.store.remove(id, from: collection) }
+        }
+    }
     func remove(_ id: Int64, from collection: Int64) { mutate { try store.remove(id, from: collection) } }
 
     private func mutate(_ operation: () throws -> Void) {

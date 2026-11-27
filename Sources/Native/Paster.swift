@@ -45,6 +45,16 @@ enum Paster {
     static func write(_ items: [ClipItem], store: ClipStore, pasteboard pb: NSPasteboard = .general) -> Int {
         guard !items.isEmpty else { return -1 }
         if items.count == 1 { return write(items[0], store: store, pasteboard: pb) }
+        guard let objects = objects(items, store: store) else { return -1 }
+        pb.clearContents()
+        return finish(pb, pb.writeObjects(objects))
+    }
+
+    /// 复制和拖出去给的是同一份东西（本人 2026-11-27 定）：几条文字并成一段，文件是文件本身，图片是原图。
+    /// `forDrag` 时图片另带一个临时文件（名字是卡片上的标题），拖进访达是一张图片文件、拖进微信是图；单条文字也是一个对象。
+    static func objects(_ items: [ClipItem], store: ClipStore, forDrag: Bool = false) -> [NSPasteboardWriting]? {
+        guard !items.isEmpty else { return nil }
+        if items.count == 1, let one = single(items[0], store: store, forDrag: forDrag) { return one }
         let text = items.filter { $0.kind != .file && $0.kind != .image }.map(\.text).joined(separator: "\n\n")
         var objects: [NSPasteboardWriting] = []
         var wroteText = false
@@ -53,9 +63,8 @@ enum Paster {
             case .file:
                 objects += item.filePaths.map { URL(fileURLWithPath: $0) as NSURL }
             case .image:
-                if let url = store.blobURL(item), let data = try? Data(contentsOf: url) {
-                    let entry = NSPasteboardItem(); entry.setData(data, forType: .png); objects.append(entry)
-                } else { return -1 }
+                guard let entry = image(item, store: store, forDrag: forDrag) else { return nil }
+                objects.append(entry)
             default:
                 if !wroteText {
                     let entry = NSPasteboardItem(); entry.setString(text, forType: .string)
@@ -63,9 +72,52 @@ enum Paster {
                 }
             }
         }
-        guard !objects.isEmpty else { return -1 }
-        pb.clearContents()
-        return finish(pb, pb.writeObjects(objects))
+        return objects.isEmpty ? nil : objects
+    }
+
+    private static func single(_ item: ClipItem, store: ClipStore, forDrag: Bool) -> [NSPasteboardWriting]? {
+        switch item.kind {
+        case .file:
+            let urls = item.filePaths.map { URL(fileURLWithPath: $0) as NSURL }
+            return urls.isEmpty ? nil : urls
+        case .image:
+            return image(item, store: store, forDrag: forDrag).map { [$0] }
+        case .richText:
+            let entry = NSPasteboardItem()
+            if let url = store.rtfURL(item), let rtf = try? Data(contentsOf: url) { entry.setData(rtf, forType: .rtf) }
+            entry.setString(item.text, forType: .string)
+            return [entry]
+        case .link:
+            let entry = NSPasteboardItem()
+            let url = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            entry.setString(url, forType: .string)
+            if URL(string: url)?.scheme != nil { entry.setString(url, forType: .URL) }
+            return [entry]
+        case .text, .code, .color:
+            let entry = NSPasteboardItem(); entry.setString(item.text, forType: .string)
+            return [entry]
+        }
+    }
+
+    private static func image(_ item: ClipItem, store: ClipStore, forDrag: Bool) -> NSPasteboardItem? {
+        guard let url = store.blobURL(item), let data = try? Data(contentsOf: url) else { return nil }
+        let entry = NSPasteboardItem()
+        entry.setData(data, forType: .png)
+        if forDrag, let file = dragFile(item, data: data) { entry.setString(file.absoluteString, forType: .fileURL) }
+        return entry
+    }
+
+    static var dragDirectory: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("cyou.tianli.clipbook-drag", isDirectory: true)
+    }
+
+    /// 拖出去的图片落成一个有名字的文件（“图片 506×296.png”，有标题用标题），放在每条自己的临时目录里，同名不打架。
+    static func dragFile(_ item: ClipItem, data: Data) -> URL? {
+        let dir = dragDirectory.appendingPathComponent(String(item.id), isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let base = item.displayTitle.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        let url = dir.appendingPathComponent(String(base.prefix(80)) + ".png")
+        return (try? data.write(to: url, options: .atomic)) == nil ? nil : url
     }
 
     static var accessibilityTrusted: Bool {
