@@ -210,10 +210,10 @@ final class ClipStore {
     }
 
     /// 存量迁移：规则改之前被记成路径的「图片替身」（`PasteboardWatcher.standInImage`，如微信复制的图片），
-    /// 文件还在的原地改成图片；id、时间、来源、置顶、标题、收藏夹不变。文件已不在的救不回来，原样留着。只跑一次。
+    /// 文件还在的原地改成图片；id、时间、来源、置顶、标题、收藏夹不变。文件已不在的救不回来，原样留着；同一张图库里已有的并进那一条。只跑一次。
     @discardableResult
     func adoptStandInImages() throws -> Int {
-        guard try meta("standin_images_adopted") == nil else { return 0 }
+        guard try meta("standin_images_adopted.v2") == nil else { return 0 }
         var adopted = 0
         for it in try query("SELECT \(Self.columns) FROM items WHERE kind = 'file'", []) {
             let paths = it.filePaths
@@ -221,14 +221,23 @@ final class ClipStore {
                   let c = PasteboardWatcher.standInImage([URL(fileURLWithPath: paths[0])], appName: it.appName, appBundle: it.appBundle),
                   let png = c.imagePNG else { continue }
             let hash = Self.hash(of: c)
-            guard try first("SELECT \(Self.columns) FROM items WHERE hash = ? AND id != ?", [hash, it.id]) == nil else { continue }
+            if let same = try first("SELECT \(Self.columns) FROM items WHERE hash = ? AND id != ?", [hash, it.id]) {
+                // 同一张图库里已经有了：与再复制一次相同——顶上那一条，不留两份；置顶和收藏夹跟过去。
+                try run("UPDATE items SET created_at = ?, pinned = ? WHERE id = ?",
+                        [max(same.createdAt.timeIntervalSince1970, it.createdAt.timeIntervalSince1970), (same.pinned || it.pinned) ? 1 : 0, same.id])
+                try run("UPDATE OR IGNORE item_collections SET item_id = ? WHERE item_id = ?", [same.id, it.id])
+                try run("DELETE FROM item_collections WHERE item_id = ?", [it.id])
+                try delete(it.id)
+                adopted += 1
+                continue
+            }
             let blob = "\(hash.prefix(24)).png"
             try png.write(to: blobDir.appendingPathComponent(blob), options: .atomic)
             try run("UPDATE items SET kind = 'image', text = ?, blob = ?, hash = ?, bytes = ?, width = ?, height = ? WHERE id = ?",
                     [c.text, blob, hash, png.count, c.width, c.height, it.id])
             adopted += 1
         }
-        try setMeta("standin_images_adopted", String(adopted))
+        try setMeta("standin_images_adopted.v2", String(adopted))
         return adopted
     }
 

@@ -267,6 +267,16 @@ enum SelfTest {
                   "存量迁移：文件还在的路径记录原地变图片（id、时间、来源、置顶不变，原图字节）")
             check(try old.item(id: gone.id)?.kind == .file && old.item(id: plain.id)?.kind == .file, "存量迁移：文件不在的、不是图片的原样留着")
             check(try old.adoptStandInImages() == 0 && old.count() == 3, "存量迁移只跑一次")
+            let merged = try ClipStore(home: standIn.appendingPathComponent("home2"))
+            let image = try merged.ingest(ClipRules.imageCapture(png(7, 5), appName: "Shot", appBundle: "s")!, at: Date(timeIntervalSince1970: 1_700_000_000))
+            let path = try merged.ingest(Capture(kind: .file, text: shot.path, appName: "WeChat", appBundle: "com.tencent.xinWeChat"), at: Date(timeIntervalSince1970: 1_700_000_100))
+            try merged.setPinned(path.id, true)
+            let folder = try merged.createCollection(name: "c"); try merged.add([path.id], to: folder.id)
+            let m = try merged.adoptStandInImages(), survivor = try merged.item(id: image.id)
+            check(m == 1 && (try merged.count()) == 1 && survivor?.kind == .image && survivor?.pinned == true
+                  && survivor?.createdAt == Date(timeIntervalSince1970: 1_700_000_100) && (try merged.collectionIDs(of: image.id)) == [folder.id]
+                  && (survivor.flatMap { merged.blobURL($0) }.map { FileManager.default.fileExists(atPath: $0.path) }) == true,
+                  "存量迁移：同一张图已在库里 → 并进那一条（顶上、置顶和收藏夹跟过去、原图还在），不留两份")
         } catch { check(false, "存量迁移：\(error)") }
         try? FileManager.default.removeItem(at: standIn)
         check(PasteboardWatcher.isAppPrivate(path: "/Users/u/Library/Containers/com.tencent.xinWeChat/Data/Documents/xwechat_files/x/temp/RWTemp/2026-11/a.png")
