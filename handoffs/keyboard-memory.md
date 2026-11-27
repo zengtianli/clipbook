@@ -2,7 +2,7 @@
 
 用户要求：自建 app 都要键盘友好；本轮直接修 Clip 的方向键，并减轻运行内存。
 
-卡片原来拿到 first responder 后只处理鼠标，导致方向键无动作。现由稳定的 GridKeyboard responder 接收导航，点击卡片把焦点交给它；方向键遵循实际列数，Shift 扩选，Home/End、Page Up/Down、Return 复制、Esc 清除、Tab 切换控件，选中项滚入视野。没有新增默认全局绑定。收藏夹图标/颜色改为可访问按钮。
+卡片原来拿到 first responder 后只处理鼠标，导致方向键无动作。现由稳定的 GridKeyboard responder 接收导航，点击卡片把焦点交给它；方向键遵循实际列数，Shift 扩选，Home/End、Page Up/Down、Return 复制（2026-11-27 起 Return、双击改成贴回前一个 App，⌘C 复制；见 CLAUDE.md“照苹果的直觉来”）、Esc 清除、Tab 切换控件，选中项滚入视野。没有新增默认全局绑定。收藏夹图标/颜色改为可访问按钮。
 
 隐藏主窗卸载 HostingView、清理图标与图片缓存、停止界面查询，只保留当前草稿和选中记录供已配置的全局复制使用。后台仍然记录；菜单计数打开时单独查询；恢复时重载。设置窗关闭时释放。ImageIO 按目标尺寸解码（卡片 512px / 详情 1600px），NSCache 设置 12 MiB 成本限制和 48 条数量限制；复制、导出仍读原件。
 

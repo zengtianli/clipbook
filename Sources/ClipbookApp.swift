@@ -476,13 +476,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func hideWindow() {
         guard window.attachedSheet == nil else { return }
+        QuickPreview.shared.close()  // 不然面板跟着 App 藏起来，下次开窗又弹回旧的那条
         window.orderOut(nil)
         window.contentView = nil
         AppModel.shared.suspendInterface()
     }
 
     func toggleWindow() {
-        if window.isVisible && window.isKeyWindow { hideWindow() } else { showWindow() }
+        // 快速查看面板开着时钥匙窗口是面板，这时按开关键也是收起 Clip。
+        if window.isVisible && (window.isKeyWindow || QuickPreview.shared.isVisible) { hideWindow() } else { showWindow() }
     }
 
     private func makeSettingsWindow(opening: SettingsView.Pane = .general, settings: AppSettings = .shared) -> NSWindow {
@@ -552,7 +554,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         a.informativeText = String(localized: "置顶的和收藏夹里的会保留，其余全部删除，不可恢复。")
         a.addButton(withTitle: String(localized: "取消"))
         a.addButton(withTitle: String(localized: "清空"))
-        a.buttons.forEach { $0.keyEquivalent = "" }
+        // Esc 取消（系统对话框都这样，本人 2026-11-27 第 6 条）；“清空”不可恢复，只能点，不给回车。
+        a.buttons[0].keyEquivalent = "\u{1b}"
+        a.buttons[1].keyEquivalent = ""
+        a.buttons[1].hasDestructiveAction = true
         a.alertStyle = .warning
         NSApp.activate(ignoringOtherApps: true)
         if a.runModal() == .alertSecondButtonReturn {

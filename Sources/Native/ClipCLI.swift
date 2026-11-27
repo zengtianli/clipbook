@@ -1041,7 +1041,7 @@ enum ClipCLI {
     @MainActor static func delete(_ args: [String], _ c: Context) throws {
         let p = try parse(args, flags: ["yes", "dry-run"], positionals: 1...Int.max)
         let dry = p.has("dry-run")
-        guard dry || p.has("yes") else { throw Failure.confirm("删除不可撤销：确认请加 --yes（或先用 --dry-run 查看）") }
+        guard dry || p.has("yes") else { throw Failure.confirm("删除要确认：请加 --yes（删掉的先进废纸篓，下次 Clip 启动前能用 clip undelete 撤回；或先用 --dry-run 查看）") }
         let store = try (dry ? readStore(c) : writeStore(c))
         let list = try items(store, p.positionals)
         let before = try store.count()

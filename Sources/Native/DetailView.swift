@@ -20,7 +20,7 @@ struct DetailPane: View {
             } else if model.selection.count > 1 {
                 ContentUnavailableView("已选 \(model.selection.count) 条", systemImage: "square.stack.3d.up", description: Text("按 ⌘C 或点击上方「复制」可复制全部所选内容，也可删除、加入收藏夹或合并"))
             } else {
-                ContentUnavailableView("选一条看看", systemImage: "cursorarrow.click", description: Text("单击选中，双击复制，右键更多"))
+                ContentUnavailableView("选一条看看", systemImage: "cursorarrow.click", description: Text("单击选中，空格预览，双击贴回，右键更多"))
             }
         }
         .frame(minWidth: 320)

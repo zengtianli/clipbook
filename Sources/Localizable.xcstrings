@@ -8,6 +8,12 @@
             "state": "new",
             "value": "%1$@ · %2$@ · %3$@"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@"
+          }
         }
       }
     },
@@ -60,7 +66,14 @@
       }
     },
     "%lld": {
-      "localizations": {}
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
     },
     "%lld / %lld": {
       "localizations": {
@@ -68,6 +81,12 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$lld / %2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld"
           }
         }
       }
@@ -243,7 +262,14 @@
       }
     },
     "%lld%%": {
-      "localizations": {}
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%"
+          }
+        }
+      }
     },
     "30 天": {
       "localizations": {
@@ -390,7 +416,14 @@
       }
     },
     "iCloud": {
-      "localizations": {}
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud"
+          }
+        }
+      }
     },
     "iCloud Drive 当前不可用": {
       "localizations": {
@@ -553,7 +586,14 @@
       }
     },
     "iPhone / iPad": {
-      "localizations": {}
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone / iPad"
+          }
+        }
+      }
     },
     "· 有未保存的修改": {
       "localizations": {
@@ -604,7 +644,14 @@
       }
     },
     "⌘Z": {
-      "localizations": {}
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘Z"
+          }
+        }
+      }
     },
     "⌘⇧V 已用于你的 Keyboard Maestro 操作，请换一个组合。": {
       "localizations": {
@@ -1334,6 +1381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "单击选中，双击复制，右键更多"
+          }
+        }
+      }
+    },
+    "单击选中，空格预览，双击贴回，右键更多": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单击选中，空格预览，双击贴回，右键更多"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to select, Space to preview, double-click to paste back, right-click for more"
           }
         }
       }

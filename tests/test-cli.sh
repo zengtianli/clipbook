@@ -52,7 +52,8 @@ before_pb = general()
 t0 = time.monotonic(); code, _, p = run("--help"); dt = time.monotonic() - t0
 check(code == 0 and "usage: clip" in p.stdout and dt < 5, f"clip --help 退出 0（{dt*1000:.0f} ms，无界面）")
 code, v, _ = run("--version", "--json")
-check(code == 0 and v["ok"] and v["name"] == "Clip" and v["build"] not in ("", "unknown"), f"经链接重入真实可执行：{v and v['name']} {v and v['version']} ({v and v['build']})")
+# name is the bundle display name, bilingual since 2026-11-24 ("Clip · 剪贴板", Spotlight finds both); the English half is the product.
+check(code == 0 and v["ok"] and v["name"].split(" · ")[0] == "Clip" and v["build"] not in ("", "unknown"), f"经链接重入真实可执行：{v and v['name']} {v and v['version']} ({v and v['build']})")
 code, _, p = run("frobnicate"); check(code == 2 and "未知命令" in p.stderr, "未知命令退出 2")
 code, bad, _ = run("version", "--definitely-not-a-flag", "--json")
 check(code == 2 and bad["ok"] is False and bad["error"] == "usage" and bad["command"] == "version", "version 多余的参数退出 2")

@@ -1,7 +1,7 @@
 // QuickPreview · 空格快速查看（共享原版：~/Dev/tools/dev/lib/tools/macapp/swift-shared/QuickPreview.swift，
 // 由 vendor-lifecycle.py --preview 分发到各产品；不要在产品里改副本）。
 //
-// 本人 2026-11-27：“clip 没有加上苹果的直觉引用，例如 space 就是预览，预览图片啥的”（~/Apps/docs/owner-standard.md 第 6 条）。
+// 本人 2026-11-27：“例如clip 没有加上 苹果的直觉引用，例如 space就是预览，预览图片啥的”（~/Apps/docs/owner-standard.md 第 6 条）。
 // 选中能看的东西按空格，弹出系统自己的快速查看面板（和访达同一个）；再按空格或 Esc 关；面板开着时方向键换下一条。
 // 抽自 Sift 的结果列表（SearchWindowController 的 toggleQuickLook / QLPreviewPanel 数据源），Clip 第一个接。
 //
@@ -11,6 +11,8 @@
 //                              current: { 光标所在那条在 items 里的下标 }, onKey: { event in 挪选择…; return 处理了没有 })
 //   // 选择变了（方向键、点了别的行）：
 //   QuickPreview.shared.refresh()
+//   // 窗口藏起来、关掉：
+//   QuickPreview.shared.close()
 // 面板只认本机文件。文字、链接这类没有文件的，用 `scratchFile` 写一个临时文件（`textPage` / `cardPage` 出大字的 HTML），
 // 面板关掉时这些临时文件一并清掉。产品 `--self-test` 里并入 `QuickPreview.selfTest()`。
 // 不要在单款里再手写一份 QLPreviewPanel 的数据源和响应链。
@@ -42,6 +44,7 @@ final class QuickPreview: NSResponder {
     func toggle(in window: NSWindow?, items: @escaping () -> [Item], current: (() -> Int)? = nil,
                 onKey: ((NSEvent) -> Bool)? = nil) -> Bool {
         if isVisible { close(); return false }
+        Self.clearScratch()  // 上一回面板是被自己关掉的（Esc、关闭钮）就没经过 close()，临时页在这里清
         let now = items()
         guard !now.isEmpty, let window else { return false }
         source = items; self.current = current; self.onKey = onKey; self.items = now
@@ -54,18 +57,23 @@ final class QuickPreview: NSResponder {
     }
 
     /// 选择变了：面板开着就换成新的那几项；没有可看的了就关掉。
+    /// 还是原来那几个文件（后台结果更新、新到一页）就不重载：多选时翻到第几项留着，只刷新当前这项的内容。
     func refresh() {
         guard isVisible, let source else { return }
+        let before = items.map(\.url)
         items = source()
         guard !items.isEmpty else { close(); return }
         let panel = QLPreviewPanel.shared()!
+        if items.map(\.url) == before { panel.refreshCurrentPreviewItem(); return }
         panel.reloadData()
         panel.currentPreviewItemIndex = startIndex
     }
 
+    /// 关面板并忘掉这一回（窗口藏起来、关掉时也调它，不然面板会跟着 App 藏起来、下次唤出又弹回旧文件）。
     func close() {
-        guard isVisible else { return }
-        QLPreviewPanel.shared().orderOut(nil)
+        if isVisible { QLPreviewPanel.shared().orderOut(nil) }
+        items = []; source = nil; current = nil; onKey = nil
+        Self.clearScratch()
     }
 
     private var startIndex: Int { min(max(current?() ?? 0, 0), max(items.count - 1, 0)) }
@@ -85,12 +93,16 @@ final class QuickPreview: NSResponder {
     }
 
     override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
-    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { panel.dataSource = self; panel.delegate = self }
-    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
-        panel.dataSource = nil; panel.delegate = nil
-        items = []; source = nil; current = nil; onKey = nil
-        Self.clearScratch()
+    // 面板开着时钥匙窗口换成别的窗口（设置、另一个窗口、弹出的表单），系统先 end 再在回来时 begin：
+    // end 不丢“要看什么”（面板还开着，临时页也还在用），begin 按现在的选择重取，回来时不是一个空面板。
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = self; panel.delegate = self
+        guard let source else { return }
+        items = source()
+        panel.reloadData()
+        panel.currentPreviewItemIndex = startIndex
     }
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { panel.dataSource = nil; panel.delegate = nil }
 
     // MARK: - 没有文件的内容：临时文件
 
@@ -147,7 +159,7 @@ final class QuickPreview: NSResponder {
         self.items = items; self.source = { items }; self.current = { current }; self.onKey = onKey
     }
 
-    /// 产品自检里并入：数据源、标题、按键转交、临时文件与转义（不弹面板、不碰屏幕）。
+    /// 产品自检里并入：数据源、标题、按键转交、关掉就忘、临时文件与转义（不弹面板、不碰屏幕）。
     static func selfTest() -> [String: Bool] {
         var checks: [String: Bool] = [:]
         let probe = QuickPreview()
@@ -163,9 +175,12 @@ final class QuickPreview: NSResponder {
                                    characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)
         checks["quickPreview.keys"] = key.map { probe.previewPanel(nil, handle: $0) } == true && forwarded == 1
         checks["quickPreview.emptyNoPanel"] = probe.toggle(in: nil, items: { [] }) == false
+        probe.load([Item(a)], onKey: { _ in true })
+        probe.close()
+        checks["quickPreview.closeForgets"] = probe.numberOfPreviewItems(in: nil) == 0 && key.map { probe.previewPanel(nil, handle: $0) } == false
         let page = String(decoding: textPage("<script>x</script> & 中文"), as: UTF8.self)
         checks["quickPreview.escape"] = page.contains("&lt;script&gt;") && !page.contains("<script>") && page.contains("中文") && page.contains("20px")
-        let card = String(decoding: cardPage(title: "标题\"", subtitle: "https://a.b/?c=<d>", hint: "回车打开", swatch: "#AABBCC"), as: UTF8.self)
+        let card = String(decoding: cardPage(title: "标题\"", subtitle: "a.b/?c=<d>", hint: "回车打开", swatch: "#AABBCC"), as: UTF8.self)
         checks["quickPreview.card"] = card.contains("标题&quot;") && card.contains("&lt;d&gt;") && card.contains("#AABBCC")
         let file = scratchFile(named: "selftest/1.html", contents: Data("x".utf8))
         checks["quickPreview.scratch"] = file.map { FileManager.default.fileExists(atPath: $0.path) && $0.path.hasPrefix(scratchDirectory.path) } == true

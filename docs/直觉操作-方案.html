@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="lumen:date" content="2026-11-27">
-<meta name="lumen:note" content="空格快速查看、⌫ 删了能撤、⌘A/⌘F/⌘Z、拖进拖出：和访达逐个对照，用真实剪贴板记录搭的能按的样板，五件要本人定">
-<meta name="lumen:title" content="Clip · 照苹果的直觉来（方案样板）">
+<meta name="lumen:note" content="空格快速查看、⌫ 删了能撤、⌘A/⌘F/⌘Z、拖进拖出：和访达逐个对照的能按样板；五件 2026-11-27 本人定为都按推荐，已做进 Clip 1.2.1（build 190 起）">
+<meta name="lumen:title" content="Clip · 照苹果的直觉来（已定，已做进 Clip）">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clip · 照苹果的直觉来（方案样板）</title>
 <style>
@@ -158,14 +158,14 @@ table.h td:last-child{font:11.5px/1.5 ui-monospace,Menlo,monospace;color:#57534e
 </head>
 <body>
 <main>
-<h1>Clip · 照苹果的直觉来（方案样板，能直接按）</h1>
-<p class="lead">Clip 里空格、⌫、⌘A、⌘F、⌘Z 现在要么没反应、要么不做访达里那件事，卡片也拖不出去、东西拖不进来。方案是把这些都做成和访达一样：<b>选中一条按空格就是快速查看</b>，删了能撤，拖进拖出就是原样的图片、文件、文字。下面的窗口是用你剪贴板里最近的真实记录搭的，键盘和鼠标都能直接试；最下面 5 件要你定，点哪个选项，窗口马上按它来。</p>
+<h1>Clip · 照苹果的直觉来（已定，已做进 Clip）</h1>
+<p class="lead"><b>2026-11-27 你定：五件都按推荐。已做进 Clip 1.2.1（build 190 起），装在本机。</b>原来 Clip 里空格、⌫、⌘A、⌘Z 要么没反应、要么不做访达里那件事，卡片拖不出去、东西拖不进来；现在都照访达：<b>选中一条按空格就是快速查看</b>，⌫ 删了能撤（⌘Z），回车、双击直接贴进前一个 App，拖进拖出就是原样的图片、文件、文字。下面的窗口还是当时用你剪贴板里真实记录搭的样板，可以拿来和真 Clip 对着按；右表就是你在真 Clip 里要按一遍的清单。</p>
 <div class="stamp" id="stamp"></div>
 
 <div class="top3">
-  <div class="block b-blue"><b>这页要你定什么</b>下面 ①–⑤ 五件（右边表里紫色那几行）。别的“要加”的照访达做，不另问。</div>
+  <div class="block b-blue"><b>定下的</b>①–⑤ 都按推荐（你 2026-11-27：“都按照 推荐做”）。下面选项默认就是定下的那项；点别的只是看看那样会怎样，不改 App。</div>
   <div class="block b-teal"><b>一次多少条</b><span id="q2"></span></div>
-  <div class="block b-sand"><b>一眼分清什么</b>右表：<span class="pill st-have">已有</span> <span class="pill st-add">要加</span> <span class="pill st-decide">要你定</span>；按过的行会打勾。卡片左上角的色块是类型（和左栏一致）。</div>
+  <div class="block b-sand"><b>一眼分清什么</b>右表：<span class="pill st-have">原来就有</span> <span class="pill st-add">已加</span> <span class="pill st-decide">已定（按推荐）</span>；按过的行会打勾。卡片左上角的色块是类型（和左栏一致）。</div>
 </div>
 
 <section id="try">
@@ -189,30 +189,30 @@ table.h td:last-child{font:11.5px/1.5 ui-monospace,Menlo,monospace;color:#57534e
   </div>
   <div class="side-col">
     <div><h2>刚才按了什么</h2><div class="log" id="log"></div></div>
-    <div><h2>和访达逐个对照</h2><table class="g" id="gtable"></table><div class="stamp" style="margin-top:6px">“Clip 现在”一列是照源码查的（键盘分派、主菜单、右键菜单、有没有拖放），没在你开着的 Clip 里去按，免得抢你的键盘。</div></div>
+    <div><h2>和访达逐个对照</h2><table class="g" id="gtable"></table><div class="stamp" style="margin-top:6px">“Clip 原来”是定之前照源码查的（键盘分派、主菜单、右键菜单、有没有拖放）；“现在”是 build 190 起装在本机的做法，自检里逐个键核对过。你在自己的 Clip 里照这张表按一遍，哪行不对直接说。</div></div>
   </div>
 </section>
 
 <section id="decide">
-  <h2>要你定的五件（点选项，上面的窗口马上照它来）</h2>
+  <h2>定下的五件（2026-11-27 都按推荐；点别的选项上面的窗口照它来，只是看看）</h2>
   <div class="decs" id="decs"></div>
 </section>
 
 <section id="how">
   <div>
-    <h2>定了以后怎么做</h2>
+    <h2>怎么做的（build 190 起）</h2>
     <table class="h">
       <tr><th>环节</th><th>做法</th><th>代码</th></tr>
       <tr><td>空格快速查看</td><td>用系统自己的快速查看面板（和访达同一个）。从 Sift 现成那段抽成共享模块：空格开关、开着时方向键换下一条、Esc 关；Clip 第一个用，Sift、CaseSift 换过来，以后有图片和文件列表的款直接接。</td><td>swift-shared/QuickPreview.swift（新）← sift/Sources/SearchWindowController.swift 1218–1260</td></tr>
-      <tr><td>预览什么</td><td>图片：库里的原图。文件：文件本身（不在了就说“已经不在了”）。文字、代码、富文本：写一个临时文件给面板，大字全文。链接：看 ③。颜色：一块色。</td><td>AppModel.previewItems；Store.blobURL / rtfURL</td></tr>
-      <tr><td>系统标配的键</td><td>主菜单加「快速查看 空格」「删除 ⌫」「全选 ⌘A」「查找 ⌘F」「撤销 ⌘Z」，网格有焦点时生效；在文本框里照旧是打字、编辑。不进“自定义快捷键”，不注册全局键（看 ⑤）。</td><td>ClipbookApp.installMainMenu；GridKeyboard.Responder；AppModel.navigate</td></tr>
-      <tr><td>回车、双击</td><td>看 ①。贴到前一个 App 用现在右键里“粘贴到 X”那一段，不另写。</td><td>AppModel.paste；ClickCatcher（count == 2）</td></tr>
-      <tr><td>删了能撤</td><td>引擎先行：库里先标记删除，图片文件晚点再清；撤销就是去掉标记。命令先有：<code>clip delete</code> 的结果带上能撤回的编号，加 <code>clip undelete &lt;id&gt;…</code>；界面的撤销调同一段。置顶、加入收藏夹也进撤销。</td><td>Store.delete → 标记删除；ClipCLI undelete；NSUndoManager</td></tr>
-      <tr><td>拖出去</td><td>卡片拖到微信、访达、备忘录，给的东西和复制同一份：图片是原图，文件是文件本身，文字是文字；多选一起拖。</td><td>Paster 的写法改成 NSItemProvider；CardView .onDrag</td></tr>
-      <tr><td>拖进来</td><td>文件、图片、文字拖进窗口记一条，和 <code>clip add</code> 同一条路；命令加 <code>clip add --file</code>。</td><td>ClipRules.imageCapture / Classifier；.onDrop</td></tr>
-      <tr><td>照片里的图</td><td>看 ④。</td><td>CardView 文件卡；DetailView</td></tr>
+      <tr><td>预览什么</td><td>图片：库里的原图。文件：文件本身（不在了就说“已经不在了”）。文字、代码、富文本：写一个临时文件给面板，大字全文。链接：看 ③。颜色：一块色。</td><td>AppModel.previewItems；QuickPreview.textPage / cardPage / scratchFile</td></tr>
+      <tr><td>系统标配的键</td><td>空格、⌫、回车在网格有焦点时生效；主菜单「编辑」里加了「快速查看 ⌘Y」「查找… ⌘F」，全选 ⌘A、撤销 ⌘Z 走系统的全选、撤销菜单项；在文本框里照旧是打字、编辑。不进“自定义快捷键”，不注册全局键（⑤）。</td><td>ClipbookApp 编辑菜单；GridKeyboard.Responder（selectAll: / undo: / toggleQuickLook:）；AppModel.gridKey</td></tr>
+      <tr><td>回车、双击</td><td>①：贴进开 Clip 之前那个 App，用右键里“粘贴到 X”同一段；⌘C 只复制。</td><td>AppModel.pasteSelection / switchBackAndPaste；GridView 双击</td></tr>
+      <tr><td>删了能撤</td><td>引擎先行：库里先标记删除，图片文件晚点再清；撤销就是去掉标记。命令先有：<code>clip delete</code> 的结果带上能撤回的编号，加 <code>clip undelete &lt;id&gt;…</code>；界面的撤销调同一段。置顶、加入收藏夹也进撤销。</td><td>Store.moveToTrash / restoreFromTrash（trash 表，下次启动清）；clip delete / trash / undelete；AppModel 撤销栈（删除、置顶、加入收藏夹）</td></tr>
+      <tr><td>拖出去</td><td>卡片拖到微信、访达、备忘录，给的东西和复制同一份：图片是原图，文件是文件本身，文字是文字；多选一起拖。</td><td>Paster.objects(forDrag:)（和复制同一份）；ClickCatcher 拖出（NSDraggingSource）</td></tr>
+      <tr><td>拖进来</td><td>文件、图片、文字拖进窗口记一条，和 <code>clip add</code> 同一条路；命令加 <code>clip add --file</code>。</td><td>PasteboardWatcher.capture → extract（和自动记录同一条路）；GridView ClipDrop；clip add --file</td></tr>
+      <tr><td>照片里的图</td><td>看 ④。</td><td>AppModel.imageFile / fileThumbnail；GridView 文件卡；DetailView</td></tr>
       <tr><td>命令对照</td><td>快速查看、拖进拖出登记为“只在窗口里”；撤回删除、拖进来那件事都有命令。</td><td>project.yaml sop.agent_cli</td></tr>
-      <tr><td>验收</td><td>自检里把每个键喂给同一个分派函数逐个断言（空格开预览、⌫ 删且能撤、⌘A 全选……）；快速查看在隔离实例里核对面板拿到的是哪几个文件；装到本机后你在自己的 Clip 里按一遍这张表。</td><td>SelfTest / UISelfTest；tests/test-runtime.sh</td></tr>
+      <tr><td>验收</td><td>自检里把每个键喂给同一个分派函数逐个断言（空格开预览、⌫ 删且能撤、⌘A 全选……）；快速查看在隔离实例里核对面板拿到的是哪几个文件；装到本机后你在自己的 Clip 里按一遍这张表。</td><td>GestureSelfTest（47 项，喂同一个分派函数）；UISelfTest；CLISelfTest；tests/test-cli.sh、test-runtime.sh</td></tr>
     </table>
   </div>
   <div class="notes">
@@ -251,7 +251,7 @@ const OPT = {ret:'paste', del:'undo', link:'card', photo:'thumb', keys:'std'};
 const DECS = [
   {id:'ret', title:'① 回车和双击做什么', ask:'你开 Clip 多半是为了把一条贴进别的 App。',
    opts:[['copy','复制（现在这样）','回车或双击只放进剪贴板，再自己切回去按 ⌘V。'],
-         ['paste','贴到前一个 App','回车或双击直接贴进你开 Clip 之前那个 App（就是右键里“粘贴到 X”，辅助功能你已经授权过）；⌘C 仍只复制。',true]],
+         ['paste','贴到前一个 App','回车或双击直接贴进你开 Clip 之前那个 App（就是右键里“粘贴到 X”；要在系统设置 → 隐私与安全性 → 辅助功能里给 Clip 打开，本机 11-27 查是没开的，没开时是复制并切回、再按 ⌘V）；⌘C 仍只复制。',true]],
    why:'现在要“回车 → 切回去 → ⌘V”三步，选“贴”是一步。Paste、Raycast 的剪贴板都是回车就贴。', tryKey:'回车'},
   {id:'del', title:'② ⌫ 删除怎么删', ask:'现在只能右键或按钮删，先弹框，删了撤不回。',
    opts:[['confirm','按键也先弹框确认','⌫ 弹“删除 N 条？不能撤销”。'],
@@ -283,7 +283,7 @@ const G = [
   {k:'cmda', key:'⌘A', finder:'全选', now:'网格里没反应（菜单的全选只给文本框）', plan:'全选本页', st:'add'},
   {k:'del', key:'⌫ ⌘⌫', finder:'⌘⌫ 移到废纸篓，⌘Z 能撤', now:'没反应；右键删先弹框，撤不回', plan:'看 ②', st:'decide'},
   {k:'undo', key:'⌘Z', finder:'撤销上一步', now:'只撤销文本框里的打字', plan:'撤销刚才的删除、置顶', st:'add'},
-  {k:'find', key:'⌘F', finder:'在当前窗口里找', now:'没反应（“聚焦搜索”默认没绑）', plan:'光标进搜索框；Esc 清空退出', st:'add'},
+  {k:'find', key:'⌘F', finder:'在当前窗口里找', now:'出厂没绑（你自己在设置里把“聚焦搜索”绑成了 ⌘F，能用）', plan:'出厂就在「编辑 → 查找…」；Esc 清空回网格', st:'add'},
   {k:'esc', key:'Esc', finder:'取消、关预览', now:'已有：清掉选择', plan:'预览开着时先关预览', st:'have'},
   {k:'right', key:'右键', finder:'快捷菜单', now:'已有', plan:'第一项加“快速查看”', st:'have'},
   {k:'dragout', key:'拖出去', finder:'拖到别处就是把它给过去', now:'拖不动', plan:'图片是原图、文件是文件、文字是文字；多选一起拖', st:'add'},
@@ -291,9 +291,9 @@ const G = [
   {k:'keyset', key:'自定义键', finder:'—', now:'已有：默认不绑定，设置里录', plan:'不变（⑤ 只管上面几个系统标配）', st:'have'},
 ];
 const tried = new Set();
-const STLABEL = {have:'已有', add:'要加', decide:'要你定'};
+const STLABEL = {have:'原来就有', add:'已加', decide:'已定（按推荐）'};
 function renderG(){
-  $('gtable').innerHTML = '<tr><th></th><th>键 / 手势</th><th>访达和系统 App</th><th>Clip 现在 → 方案</th><th>状态</th></tr>' + G.map(g =>
+  $('gtable').innerHTML = '<tr><th></th><th>键 / 手势</th><th>访达和系统 App</th><th>Clip 原来 → 现在</th><th>状态</th></tr>' + G.map(g =>
     `<tr class="${tried.has(g.k)?'tried':''}"><td class="ok">${tried.has(g.k)?'✓':''}</td><td class="key">${esc(g.key)}</td><td>${esc(g.finder)}</td><td><span class="now">${esc(g.now)}</span> → ${esc(g.plan)}</td><td><span class="pill st-${g.st}">${STLABEL[g.st]}</span></td></tr>`).join('');
 }
 function log(key, msg, off){
