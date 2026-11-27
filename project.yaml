@@ -20,7 +20,7 @@ sop:
   local_install: direct  # 本人 2026-10-19 补充：本机直接装本地构建；brew/TF 归 appship，本人开口才走
   # 本机迭代：原 CloudKit/Developer ID 构建 + 来源回执 + --install-local；不公证或发布。
   install: ~/Dev/.venv/bin/python scripts/install-local.py
-  # 只构建（chapter l10n run 的 TestFlight 路径）：不签名、不装机，产物 .dd-cloud/Build/Products/Release/Clipbook.app 即 localization.shots 读取处。
+  # 只构建（chapter l10n run 只在不直装时走这条）：不签名、不装机，产物在 .dd-cloud/Build/Products/Release/Clipbook.app。
   build: bash build.sh --compile-only
   # 验收候选包（PRD-foundation R1）：原 CloudKit/Developer ID 流水线 --build-only（签名 + 生产 --selftest 门，不公证、不装机），
   # 独立 DerivedData；产物用 ditto 重新放到 build/candidate/，每次都是新的可执行文件。回执由 Chapter 写。
@@ -31,12 +31,14 @@ sop:
     source_globs: ['Sources/**/*.swift', 'Sources/*.xcstrings', cloud-project.yml, Cloud.entitlements, icon/AppIcon.icns, build.sh, build-cloud.sh, scripts/developer-id-profile.py]
   test: bash tests/test-link-title.sh
   # 英文 + 简体中文界面（chapter l10n）：`--l10n-self-test` 在隔离 home / 偏好 / 后台模式下离屏出图
-  #（activation policy prohibited，不上屏、不进 Dock、不碰通用剪贴板）；先 `./build.sh --compile-only` 出包。
+  #（activation policy prohibited，不上屏、不进 Dock、不碰通用剪贴板）。截图读 sop.install（install-local.py）装进去的那份构建
+  #（build/local-install），l10n run 先装机再出图，截图与本机装的是同一个包；原来读 .dd-cloud（./build.sh 的产物），
+  # 流水线不会重建它，2026-11-27 两次拍到旧包里没译的文字（“删除所选记录”“单击选中，空格预览…”）。
   localization:
     languages: [en, zh-Hans]
     development: en
     shots:
-      executable: .dd-cloud/Build/Products/Release/Clipbook.app/Contents/MacOS/Clipbook
+      executable: build/local-install/Build/Products/Release/Clipbook.app/Contents/MacOS/Clipbook
       args: ["--l10n-self-test", "{out}"]
       env:
         CLIPBOOK_HOME: /Users/tianli/Apps/clip/mac/build/l10n-home/{lang}
