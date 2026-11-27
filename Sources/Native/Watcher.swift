@@ -1,11 +1,13 @@
 import AppKit
+import UniformTypeIdentifiers
 
 /// 轮询 NSPasteboard.general.changeCount（macOS 没有剪贴板变更通知，Maccy/Deck/PastePal 都是轮询）。
 ///
 /// 抓取优先级 **文件 > 文本（富文本随带）> 图片**：
 ///   · Finder 复制文件时同时带文件名文本 → 要文件不要文本；
 ///   · Word/Excel 复制一段字时同时带 TIFF 渲染图 → 要文本不要图；
-///   · 只有纯图片（截图/浏览器拷图）才落图片。
+///   · 只有纯图片（截图/浏览器拷图）才落图片；
+///   · 例外：只给了一个 app 私有目录里的图片文件（微信复制图片）→ 是图片不是文件，见 `standInImage`。
 /// 跳过：密码管理器标记的 ConcealedType / TransientType；忽略名单里的 app；自己刚写进去的那一次。
 final class PasteboardWatcher {
     static let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
@@ -62,6 +64,7 @@ final class PasteboardWatcher {
         // ① 文件
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
            !urls.isEmpty {
+            if let image = standInImage(urls, appName: appName, appBundle: appBundle) { return image }
             let text = urls.map(\.path).joined(separator: "\n")
             return Capture(kind: .file, text: text, appName: appName, appBundle: appBundle)
         }
@@ -79,5 +82,39 @@ final class PasteboardWatcher {
             return ClipRules.imageCapture(data, appName: appName, appBundle: appBundle)
         }
         return nil
+    }
+
+    // MARK: - 「复制图片」却只给了一个文件地址
+
+    /// 微信、钉钉、照片这类 app 复制图片时，剪贴板里只有一个指向它自己临时目录的图片文件。
+    /// 用户复制的是图片不是文件：按图片入库（那个路径过后就失效，文件路径也不进 iCloud 归档）。
+    /// 在访达里复制的、放在用户自己目录里的、多个文件、动图、超过 50 MB 的，仍按文件记。
+    static func standInImage(_ urls: [URL], appName: String, appBundle: String) -> Capture? {
+        guard urls.count == 1, appBundle != "com.apple.finder" else { return nil }
+        let url = urls[0].standardizedFileURL
+        guard isAppPrivate(path: url.path),
+              let values = try? url.resourceValues(forKeys: [.contentTypeKey, .fileSizeKey, .isRegularFileKey]),
+              values.isRegularFile == true, values.contentType?.conforms(to: .image) == true,
+              let size = values.fileSize, size > 0, size <= 50 * 1024 * 1024,
+              let data = try? Data(contentsOf: url),
+              let rep = NSBitmapImageRep(data: data),
+              (rep.value(forProperty: .frameCount) as? Int ?? 1) <= 1 else { return nil }
+        return ClipRules.imageCapture(data, appName: appName, appBundle: appBundle)
+    }
+
+    /// 路径是不是落在 app 自己的地盘里（用户不会在文件管理器里去选它）：
+    /// ~/Library（iCloud 云盘与第三方网盘除外）、临时目录、任何文件包内部（如照片图库）。
+    static func isAppPrivate(path: String, isPackage: (String) -> Bool = { NSWorkspace.shared.isFilePackage(atPath: $0) }) -> Bool {
+        let parts = (path as NSString).pathComponents
+        if parts.count > 4, parts[1] == "Users", parts[3] == "Library" {
+            return !["Mobile Documents", "CloudStorage"].contains(parts[4])
+        }
+        for root in ["/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/"] where path.hasPrefix(root) { return true }
+        var dir = (path as NSString).deletingLastPathComponent
+        while dir.count > 1 {
+            if !(dir as NSString).pathExtension.isEmpty, isPackage(dir) { return true }
+            dir = (dir as NSString).deletingLastPathComponent
+        }
+        return false
     }
 }

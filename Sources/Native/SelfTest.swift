@@ -238,6 +238,32 @@ enum SelfTest {
         check(i?.kind == .image && i?.width == 5 && i?.height == 3, "只有图 → image 5×3")
         reset(); pb.setString("secret", forType: .string); pb.setData(Data(), forType: PasteboardWatcher.concealed)
         check(PasteboardWatcher.extract(from: pb, appName: "1P", appBundle: "p") == nil, "ConcealedType → 不记")
+        // 微信复制图片：剪贴板里只有一个指向 app 临时目录的图片文件
+        let standIn = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("clip-selftest-standin-\(ProcessInfo.processInfo.processIdentifier)")
+        try? FileManager.default.createDirectory(at: standIn, withIntermediateDirectories: true)
+        let shot = standIn.appendingPathComponent("a.png"), shot2 = standIn.appendingPathComponent("b.png"), note = standIn.appendingPathComponent("a.txt")
+        try? png(7, 5).write(to: shot); try? png(6, 6).write(to: shot2); try? Data("x".utf8).write(to: note)
+        reset(); pb.writeObjects([shot as NSURL])
+        let w = PasteboardWatcher.extract(from: pb, appName: "WeChat", appBundle: "com.tencent.xinWeChat")
+        check(w?.kind == .image && w?.width == 7 && w?.height == 5 && w?.imagePNG == png(7, 5) && w?.appBundle == "com.tencent.xinWeChat",
+              "只有一个 app 临时目录里的图片文件 → image 7×5（原图字节、来源不变）")
+        check(PasteboardWatcher.extract(from: pb, appName: "Finder", appBundle: "com.apple.finder")?.kind == .file, "同一个文件在访达里复制 → 仍是 file")
+        reset(); pb.writeObjects([shot as NSURL, shot2 as NSURL])
+        check(PasteboardWatcher.extract(from: pb, appName: "WeChat", appBundle: "com.tencent.xinWeChat")?.kind == .file, "两个图片文件 → 仍是 file")
+        reset(); pb.writeObjects([note as NSURL])
+        check(PasteboardWatcher.extract(from: pb, appName: "WeChat", appBundle: "com.tencent.xinWeChat")?.kind == .file, "临时目录里的非图片文件 → 仍是 file")
+        try? FileManager.default.removeItem(at: standIn)
+        let never: (String) -> Bool = { _ in false }
+        check(PasteboardWatcher.isAppPrivate(path: "/Users/u/Library/Containers/com.tencent.xinWeChat/Data/Documents/xwechat_files/x/temp/RWTemp/2026-11/a.png", isPackage: never)
+              && PasteboardWatcher.isAppPrivate(path: "/private/var/folders/ab/T/a.png", isPackage: never)
+              && PasteboardWatcher.isAppPrivate(path: "/Users/u/Pictures/Photos Library.photoslibrary/resources/renders/3/a.heic", isPackage: { $0.hasSuffix(".photoslibrary") }),
+              "app 容器、临时目录、照片图库内部 → app 私有")
+        check(!PasteboardWatcher.isAppPrivate(path: "/Users/u/Desktop/a.png", isPackage: never)
+              && !PasteboardWatcher.isAppPrivate(path: "/Users/u/Downloads/v1.2/a.png", isPackage: never)
+              && !PasteboardWatcher.isAppPrivate(path: "/Users/u/Library/Mobile Documents/com~apple~CloudDocs/a.png", isPackage: never)
+              && !PasteboardWatcher.isAppPrivate(path: "/Users/u/Library/CloudStorage/Dropbox/a.png", isPackage: never)
+              && !PasteboardWatcher.isAppPrivate(path: "/Volumes/HIKVISION/a.png", isPackage: never),
+              "桌面、下载、iCloud 云盘、网盘、外接盘 → 用户自己的文件")
         pb.releaseGlobally()
 
         print("· LinkTitle.parseTitle")
