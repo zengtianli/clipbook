@@ -337,6 +337,7 @@ sop:
     product_id: clipbook
     primary: true
     public_summary: 把复制过的文字、链接和图片整理成可搜索、可编辑、可再次取用的本地资料库。
+    public_summary_en: "Turns copied text, links and images into a local library you can search, edit and reuse."
     public_features:
     - title: 搜索记录
       text: 按内容、标题和来源查找历史，并筛选记录类型。
