@@ -119,14 +119,14 @@ def main():
                     f'width="1920" height="1080" aria-label="Clip 完整使用演示：搜索、编辑保存、收藏复制" '
                     f'poster="media/{guide_files["poster.jpg"]}">'
                     f'<source src="media/{guide_files["sample.mp4"]}" type="video/mp4">'
-                    f'<track kind="subtitles" src="media/{guide_files["sample.vtt"]}" srclang="zh" label="中文">'
+                    f'<track kind="subtitles" src="media/{guide_files["sample.vtt"]}" srclang="zh" label="中文" default>'
                     '你的浏览器不支持视频，请下载观看。</video>'
                     '<h3>39 秒，了解 Clip 的三个常用操作</h3>'
                     '<p>搜索记录 → 编辑保存 → 收藏复制。静音中文字幕，关键操作局部放大。</p>'
                     f'<p>原片为 Clip {html.escape(guide["source_version"])} 本地版实录；当前版沿用相同的搜索、编辑和收藏界面。云同步与自动粘贴不在本演示范围。</p></article>')
     videos = []
     for name, title, description in SCENES:
-        player = (f'<video controls playsinline preload="metadata" poster="media/{name}.png"><source src="media/{name}.mp4" type="video/mp4"><track kind="subtitles" src="media/{name}.vtt" srclang="zh" label="中文">你的浏览器不支持视频，请下载观看。</video>'
+        player = (f'<video controls playsinline preload="metadata" poster="media/{name}.png"><source src="media/{name}.mp4" type="video/mp4"><track kind="subtitles" src="media/{name}.vtt" srclang="zh" label="中文" default>你的浏览器不支持视频，请下载观看。</video>'
                   if (media / f"{name}.mp4").is_file() else '<div class="preview-placeholder">真实片段录制准备中</div>')
         videos.append(f'<article>{player}<h3>{title}</h3><p>{description}</p><a href="media/{name}.mp4" download>下载这一段 ↗</a></article>')
     values = {"DOWNLOAD": download, "VERSION": release["version"],
