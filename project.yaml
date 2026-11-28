@@ -8,6 +8,13 @@ lifecycle: active
 bundle_id: cyou.tianli.clipbook
 origin: own
 sop:
+  # 第 6 条“照苹果系统 App 的直觉来”的登记（格式见 ~/Dev/tools/dev/lib/tools/macapp/swift-shared/README.md 的 lint-gestures.py 一条；chapter sop 的 gestures 一行和验收 gestures 读它）
+  gestures:
+    handoff: handoffs/apple-gestures-20261127.md
+    keys: CLAUDE.md#照苹果的直觉来
+    dispatch:
+    - Sources/Native/AppModel.swift:gridKey,previewKey
+    self_test: build/candidate/Clipbook.app/Contents/MacOS/Clipbook --selftest
   shareable:
     data: 剪贴板库存本机 ~/Library/Application Support/Clipbook/，别人从空库开始（装过 Deck 会自动导入它的历史）；设置能导出导入；本人这台另有 iCloud 历史归档，只在 CloudKit 版
     runtime: 原生 Swift，包里就是全部，不装别的
