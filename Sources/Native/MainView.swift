@@ -20,8 +20,12 @@ struct MainView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .task { LaneSignal.applyWindowFrame() }
-        .onChange(of: !model.items.isEmpty, initial: true) { _, hasItems in
-            if hasItems { LaneSignal.ready("library") }
+        .task(id: model.items.isEmpty) {
+            guard !model.items.isEmpty else { return }
+            // Exposing the window to AX can trigger layout. Finish SwiftUI's first pass before ordering it.
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            LaneSignal.ready("library")
         }
         .toolbar {
             ToolbarItem(placement: .automatic) {
