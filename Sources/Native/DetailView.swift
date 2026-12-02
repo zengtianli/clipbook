@@ -60,6 +60,7 @@ struct DetailPane: View {
             Divider()
             VStack(alignment: .leading, spacing: 10) {
                 TextField("标题（留空用正文首行）", text: $titleDraft)
+                    .accessibilityIdentifier("detail.title")
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { model.setTitle(item, titleDraft) }
                 body(item)
@@ -150,6 +151,7 @@ struct DetailPane: View {
     private func editor(_ item: ClipItem) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             TextEditor(text: $draft)
+                .accessibilityIdentifier("detail.body")
                 .font(.system(size: 13, design: item.kind == .code ? .monospaced : .default))
                 .scrollContentBackground(.hidden)
                 .padding(6)
@@ -198,6 +200,7 @@ struct DetailPane: View {
                 Divider()
                 Button("删除", role: .destructive) { model.delete([item.id]) }
             } label: { Image(systemName: "ellipsis.circle") }
+            .accessibilityIdentifier("detail.moreActions")
             .menuStyle(.borderlessButton).fixedSize()
         }
         .controlSize(.regular)

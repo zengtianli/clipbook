@@ -19,6 +19,10 @@ struct MainView: View {
                 .navigationSplitViewColumnWidth(min: 320, ideal: 400)
         }
         .navigationSplitViewStyle(.balanced)
+        .task { LaneSignal.applyWindowFrame() }
+        .onChange(of: !model.items.isEmpty, initial: true) { _, hasItems in
+            if hasItems { LaneSignal.ready("library") }
+        }
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 if ProductIdentity.backgroundPreview { Text("演示数据").font(.caption).foregroundStyle(.secondary) }

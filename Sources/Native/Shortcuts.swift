@@ -394,6 +394,7 @@ private struct ShortcutRow: View {
                         Text("仅 Clip 内").tag(ClipBinding.Scope.application)
                         Text("全局").tag(ClipBinding.Scope.global)
                     }.labelsHidden().frame(width: 105)
+                    .accessibilityIdentifier("shortcut.scope." + action.rawValue)
                     .onChange(of: scope) { _, value in
                         if let binding = center.binding(action), binding.scope != value {
                             if !center.set(action, to: ClipBinding(chord: binding.chord, scope: value)) { scope = binding.scope }
@@ -406,6 +407,7 @@ private struct ShortcutRow: View {
                     .background(KeyCapture(active: capturing, captured: stop).frame(width: 1, height: 1))
                 Button { _ = center.set(action, to: nil); if capturing { stop(nil) } } label: { Image(systemName: "xmark.circle") }
                     .buttonStyle(.plain).help("清除绑定").disabled(center.binding(action) == nil)
+                    .accessibilityIdentifier("shortcut.clear." + action.rawValue)
             }
             Text(L10n.display(center.status(action))).font(.caption)
                 .foregroundStyle(center.errors[action.rawValue] == nil ? Color.secondary : .red)

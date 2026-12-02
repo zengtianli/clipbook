@@ -21,6 +21,30 @@ enum L10nShots {
         func unregister(_ id: UInt32) {}
     }
 
+    /// Clipboard samples shared by the isolated Mac lane and the localization screenshots.
+    @discardableResult
+    static func populatePreview(_ store: ClipStore) throws -> Int {
+        let zh = L10n.chinese
+        let t0 = Date().addingTimeInterval(-7200)
+        var n = 0
+        func add(_ c: Capture) throws -> ClipItem { n += 1; return try store.ingest(c, at: t0.addingTimeInterval(Double(n) * 300)) }
+        func cap(_ text: String, app: String = "TextEdit", bundle: String = "com.apple.TextEdit") -> Capture {
+            Capture(kind: Classifier.kind(of: text), text: text, appName: app, appBundle: bundle)
+        }
+        let texts = zh
+            ? ["会议纪要：周三下午评审发布计划", "今天的待办：整理剪贴板历史", "收件地址：杭州市西湖区文三路 100 号", "多行文本\n第二行\n第三行"]
+            : ["Meeting notes: release review on Wednesday", "Today: tidy up the clipboard history", "Ship to: 100 Market Street, San Francisco", "Several lines\nsecond line\nthird line"]
+        for t in texts { _ = try add(cap(t)) }
+        for l in ["https://www.apple.com/macos/", "https://example.com/docs?q=1"] { _ = try add(cap(l, app: "Safari", bundle: "com.apple.Safari")) }
+        for c in ["#2563EB", "rgb(16, 185, 129)"] { _ = try add(cap(c, app: "Figma", bundle: "com.figma.Desktop")) }
+        _ = try add(cap("func add(a: Int) -> Int {\n    return a + 1\n}", app: "Xcode", bundle: "com.apple.dt.Xcode"))
+        _ = try add(Capture(kind: .image, text: zh ? "图片 96×48" : "Image 96×48", imagePNG: AcceptanceReport.png(96, 48, .systemTeal), width: 96, height: 48,
+                            appName: "Preview", appBundle: "com.apple.Preview"))
+        let rich = zh ? "富文本段落" : "A rich text paragraph"
+        _ = try add(Capture(kind: .richText, text: rich, rtf: AcceptanceReport.rtf(rich), appName: "Notes", appBundle: "com.apple.Notes"))
+        return n
+    }
+
     static func run(outdir: String?) -> Int32 {
         let report = AcceptanceReport()
         guard let isolated = AcceptanceReport.isolatedRoot("--l10n-self-test") else { return 2 }
@@ -70,23 +94,7 @@ enum L10nShots {
             shot(stack, "menus", NSSize(width: 540, height: CGFloat(titles.count) * 22 + 60))
             report.check(!titles.isEmpty, "menus_listed", "\(titles.count)")
             let store = try ClipStore(home: root)
-            let t0 = Date().addingTimeInterval(-7200)
-            var n = 0
-            func add(_ c: Capture) throws -> ClipItem { n += 1; return try store.ingest(c, at: t0.addingTimeInterval(Double(n) * 300)) }
-            func cap(_ text: String, app: String = "TextEdit", bundle: String = "com.apple.TextEdit") -> Capture {
-                Capture(kind: Classifier.kind(of: text), text: text, appName: app, appBundle: bundle)
-            }
-            let texts = zh
-                ? ["会议纪要：周三下午评审发布计划", "今天的待办：整理剪贴板历史", "收件地址：杭州市西湖区文三路 100 号", "多行文本\n第二行\n第三行"]
-                : ["Meeting notes: release review on Wednesday", "Today: tidy up the clipboard history", "Ship to: 100 Market Street, San Francisco", "Several lines\nsecond line\nthird line"]
-            for t in texts { _ = try add(cap(t)) }
-            for l in ["https://www.apple.com/macos/", "https://example.com/docs?q=1"] { _ = try add(cap(l, app: "Safari", bundle: "com.apple.Safari")) }
-            for c in ["#2563EB", "rgb(16, 185, 129)"] { _ = try add(cap(c, app: "Figma", bundle: "com.figma.Desktop")) }
-            _ = try add(cap("func add(a: Int) -> Int {\n    return a + 1\n}", app: "Xcode", bundle: "com.apple.dt.Xcode"))
-            _ = try add(Capture(kind: .image, text: zh ? "图片 96×48" : "Image 96×48", imagePNG: AcceptanceReport.png(96, 48, .systemTeal), width: 96, height: 48,
-                                appName: "Preview", appBundle: "com.apple.Preview"))
-            let rich = zh ? "富文本段落" : "A rich text paragraph"
-            _ = try add(Capture(kind: .richText, text: rich, rtf: AcceptanceReport.rtf(rich), appName: "Notes", appBundle: "com.apple.Notes"))
+            let n = try populatePreview(store)
             let model = try AppModel(home: root)
             AppModel.shared = model
             model.watcher.stop()

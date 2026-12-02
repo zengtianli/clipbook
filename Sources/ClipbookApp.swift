@@ -32,6 +32,7 @@ extension ProductIdentity {
 /// 快捷键可自定义，默认不绑定、不注册。
 @main
 enum Boot {
+    @MainActor private(set) static var laneHome: URL?
     static func main() {
         #if APP_STORE
         if CommandLine.arguments.contains("--store-self-test") {
@@ -111,8 +112,18 @@ enum Boot {
             exit(SelfTest.run())
         }
         MainActor.assumeIsolated {
+            if LaneSignal.quiet {
+                // The bundle ID alone does not isolate Clip's library or its pasteboard.
+                let suite = "clipbook.lane." + UUID().uuidString
+                let home = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+                guard setenv("CLIPBOOK_HOME", home.path, 1) == 0,
+                      setenv("CLIPBOOK_PREFERENCES_SUITE", suite, 1) == 0,
+                      setenv("CLIPBOOK_BACKGROUND", "1", 1) == 0,
+                      ProductIdentity.backgroundPreview else { exit(2) }
+                laneHome = home
+            }
             let app = NSApplication.shared
-            app.setActivationPolicy(ProductIdentity.unattended ? .accessory : .regular)
+            app.setActivationPolicy(LaneSignal.quiet || ProductIdentity.unattended ? .accessory : .regular)
             let delegate = AppDelegate()
             app.delegate = delegate
             app.run()
@@ -139,10 +150,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         MainActor.assumeIsolated {
             do {
                 AppModel.shared = try AppModel()
+                if LaneSignal.quiet {
+                    let model = AppModel.shared!
+                    try L10nShots.populatePreview(model.store)
+                    model.reload()
+                    if let text = model.items.first(where: { $0.kind == .text }) { model.click(text.id, modifiers: []) }
+                }
                 shortcuts = ClipShortcuts { [weak self] action in
                     self?.perform(action, globally: self?.shortcuts?.binding(action)?.scope == .global)
                 }
             } catch {
+                if LaneSignal.quiet {
+                    FileHandle.standardError.write(Data("Clip lane startup: \(error)\n".utf8))
+                    exit(2)
+                }
                 let a = NSAlert()
                 a.messageText = String(localized: "\(ProductIdentity.name) 启动失败")
                 a.informativeText = "\(error)"
@@ -153,7 +174,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { installMainMenu() }
+        MainActor.assumeIsolated {
+            LaneSignal.enterQuietIfAsked()
+            installMainMenu()
+        }
     }
 
     /// 标准主菜单。没有它，文本框里的 ⌘C / ⌘V / ⌘A / ⌘Z 这类**系统编辑命令**不工作
@@ -220,6 +244,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        if LaneSignal.quiet {
+            _ = prepareOpenWindow()
+            window.displayIfNeeded()
+            return
+        }
         MainActor.assumeIsolated {
             if !ProductIdentity.backgroundPreview {
                 installLifecycle()
@@ -424,7 +453,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return true
     }
 
-    func applicationWillTerminate(_ notification: Notification) { shortcuts.suspend() }
+    func applicationWillTerminate(_ notification: Notification) {
+        shortcuts.suspend()
+        if let home = Boot.laneHome {
+            try? FileManager.default.removeItem(at: home)
+            AppPreferences.defaults.removePersistentDomain(forName: AppPreferences.domain)
+        }
+    }
 
     /// 常驻菜单栏：关掉最后一个窗口不退出，真退出只走菜单栏菜单里的「退出 Clip」。
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -432,7 +467,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: 主窗口
 
     private func buildWindow() {
-        window = ProductIdentity.backgroundPreview
+        window = ProductIdentity.backgroundPreview && !LaneSignal.quiet
             ? ClipPreviewPanel(contentRect: NSRect(x: 0, y: 0, width: 1380, height: 760),
                                styleMask: [.titled, .closable, .resizable, .nonactivatingPanel],
                                backing: .buffered, defer: false)
@@ -446,7 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.delegate = self
         // An unattended instance never shows this window, and AppKit keeps window frames in the app's own standard
         // domain whatever preferences suite the instance was given: saving one here would move the user's window.
-        if !ProductIdentity.unattended { window.setFrameAutosaveName("ClipbookMain") }
+        if !ProductIdentity.unattended && !LaneSignal.quiet { window.setFrameAutosaveName("ClipbookMain") }
         window.contentView = nil
         window.center()
     }
@@ -460,6 +495,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func showWindow() {
         installInterface()
+        if LaneSignal.quiet { return }
         if ProductIdentity.backgroundPreview {
             window.orderBack(nil)
         } else {
@@ -501,6 +537,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func showSettings() {
         if settingsWindow == nil { settingsWindow = makeSettingsWindow() }
+        if LaneSignal.quiet { return }
         if ProductIdentity.backgroundPreview {
             settingsWindow?.orderBack(nil)
         } else {

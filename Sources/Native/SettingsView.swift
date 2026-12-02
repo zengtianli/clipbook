@@ -56,6 +56,7 @@ struct SettingsView: View {
                         Text(b).font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         Button { settings.ignoredBundles.removeAll { $0 == b } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain)
+                            .accessibilityIdentifier("settings.removeIgnoredApp." + b)
                     }
                 }
                 HStack {

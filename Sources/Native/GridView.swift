@@ -121,6 +121,7 @@ struct GridPane: View {
                     }
                 if !model.search.isEmpty {
                     Button { model.search = "" } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("search.clear")
                 }
             }
             .padding(.horizontal, 8).padding(.vertical, 5)
@@ -131,8 +132,10 @@ struct GridPane: View {
             if model.pageCount > 1 {
                 HStack(spacing: 4) {
                     Button { model.setPage(model.page - 1) } label: { Image(systemName: "chevron.left") }.disabled(model.page == 0)
+                        .accessibilityIdentifier("grid.previousPage")
                     Text("\(model.page + 1) / \(model.pageCount)").font(.callout).monospacedDigit()
                     Button { model.setPage(model.page + 1) } label: { Image(systemName: "chevron.right") }.disabled(model.page >= model.pageCount - 1)
+                        .accessibilityIdentifier("grid.nextPage")
                 }
                 .buttonStyle(.plain)
             }
