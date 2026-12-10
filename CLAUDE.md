@@ -15,7 +15,7 @@
 ## 照苹果的直觉来（本人 2026-11-27 定，五件都按推荐）
 
 依据 `~/Apps/docs/owner-standard.md` 第 6 条；样板 `docs/直觉操作-方案.html`。网格有焦点时的按键只走 `AppModel.gridKey`（自检 `GestureSelfTest` 也驱动它）。
-- **空格**快速查看：共享 `Sources/Shared/QuickPreview.swift`（`vendor-lifecycle.py --preview`）；看什么在 `AppModel.previewItems(for:)`，面板开着时的键在 `previewKey`。链接不联网加载。
+- **空格**快速查看：共享 `Sources/Shared/QuickPreview.swift`（`chapter copies lifecycle --preview`）；看什么在 `AppModel.previewItems(for:)`，面板开着时的键在 `previewKey`。链接不联网加载。
 - **回车、双击**贴到前一个 App（`pasteSelection`）；⌘C 只复制。
 - **⌫ / ⌘⌫ / 向前删除**直接删、不弹框，各入口一样：`ClipStore.moveToTrash` 挪进 `trash` 表；底栏「撤销」和 ⌘Z 都撤（置顶、加入收藏夹也进撤销栈）；下次启动 `purgeTrash()` 清空。`clip delete` 同样进废纸篓（`clip trash` / `clip undelete`）。淘汰、`clear`、合并仍直接删；「清空历史」仍先弹确认框（“清空”只能点、不给回车）。
 - **⌘A / ⌘Z / ⌘Y** 是编辑菜单标准动作，由 `GridKeyboard.Responder` 接，文本框有焦点时归文本框；**⌘F** 是「查找…」。空格、⌫、回车**不能**放进菜单的按键（会盖过文本框里打字），只在网格 keyDown 里接。用户录的组合键优先。
@@ -70,7 +70,7 @@ open -a "Clip"
 - 退出码 0/1/2/3/4/5（成功/运行错误/参数或缺 --yes/不存在/需运行中或已安装的 App/被占用）；删除、清空、删收藏夹要 `--yes`。`copy` 改写用户剪贴板，验证只在 `CLIPBOOK_BACKGROUND=1` + 隔离 home/suite 的命名剪贴板上做。
 - `clip shortcut list|set|scope|clear`：只有明确给出动作和组合键才写入，没有任何命令替用户挑键；写明 `--scope global` 才是全局键。「弹出菜单栏面板」全局键是 `ClipPanelKey`（默认 ⌃⌥V，名字 `menuBarPanel`），不属于 `ClipAction`，默认不绑定与 `clear --all` 都不涉及它。
 - 辅助功能是否授权、全局键是否注册成功、iCloud 实时状态由运行中的 App 写进数据目录 `runtime-state.json`（`ClipRuntimePublisher`），命令只读它，不要改成在命令里直接查（查到的是终端的授权）。窗口控件不要用只在 `onAppear` 读一次的 `@State` 存设置值。
-- `Sources/Shared/` 是 `swift-shared` 的逐字节副本（`vendor-lifecycle.py --platform mac --target-source-dir Sources/Shared [--check]`），不手改。更新渠道只有 `ClipUpdates.source`，配置键清单只有 `ClipPortableConfiguration.keys`；`clip config` 保留自己的实现。
+- `Sources/Shared/` 是 `swift-shared` 的逐字节副本（`chapter copies lifecycle --platform mac --target-source-dir Sources/Shared [--check]`），不手改。更新渠道只有 `ClipUpdates.source`，配置键清单只有 `ClipPortableConfiguration.keys`；`clip config` 保留自己的实现。
 - `clip start` 后台启动（不出窗、不抢焦点）；`clip quit` 只退用这个数据目录的实例。隔离后台实例不进 Dock、不上屏。
 
 ## 怎么验
