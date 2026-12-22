@@ -24,7 +24,7 @@ enum GestureSelfTest {
             try png(9, 4).write(to: picture); try Data("x".utf8).write(to: note)
             let image = try store.ingest(ClipRules.imageCapture(png(7, 5), appName: "WeChat", appBundle: "com.tencent.xinWeChat")!, at: Date(timeIntervalSince1970: 1_700_000_001))
             let text = try store.ingest(Capture(kind: .text, text: "第一行 <b>不是标签</b>\n第二行", appName: "Notes", appBundle: "n"), at: Date(timeIntervalSince1970: 1_700_000_002))
-            let link = try store.ingest(Capture(kind: .link, text: "https://zcps.rlsbt.zj.gov.cn/", appName: "Dia", appBundle: "d",
+            let link = try store.ingest(Capture(kind: .link, text: "https://talent.example/", appName: "Dia", appBundle: "d",
                                                 extra: "浙江省专业技术人才管理服务平台"), at: Date(timeIntervalSince1970: 1_700_000_003))
             let photo = try store.ingest(Capture(kind: .file, text: picture.path, appName: "Photos", appBundle: "com.apple.Photos"), at: Date(timeIntervalSince1970: 1_700_000_004))
             let gone = try store.ingest(Capture(kind: .file, text: root.appendingPathComponent("不在了.pdf").path, appName: "Finder", appBundle: "com.apple.finder"), at: Date(timeIntervalSince1970: 1_700_000_005))
@@ -39,7 +39,7 @@ enum GestureSelfTest {
             func page(_ items: [QuickPreview.Item]) -> String { items.first.flatMap { try? String(contentsOf: $0.url, encoding: .utf8) } ?? "" }
             check(pImage.count == 1 && pImage[0].url == store.blobURL(image) && pImage[0].previewItemTitle == "图片 7×5", "空格 · 图片：库里的原图，标题是卡片上的名字")
             check(page(pText).contains("&lt;b&gt;不是标签") && page(pText).contains("20px") && pText[0].url.pathExtension == "html", "空格 · 文字：大字全文，照原样转义")
-            check(page(pLink).contains("浙江省专业技术人才管理服务平台") && page(pLink).contains("https://zcps.rlsbt.zj.gov.cn/") && !page(pLink).contains("<iframe"),
+            check(page(pLink).contains("浙江省专业技术人才管理服务平台") && page(pLink).contains("https://talent.example/") && !page(pLink).contains("<iframe"),
                   "空格 · 链接：页面标题和地址，不加载网页")
             check(pPhoto.count == 1 && pPhoto[0].url.path == picture.path, "空格 · 图片文件（照片里复制的）：看原片本身")
             check(pGone.count == 1 && page(pGone).contains("不在了.pdf"), "空格 · 文件已经不在：说它不在了")
@@ -118,7 +118,7 @@ enum GestureSelfTest {
             check(copyImage?.data(forType: .png) == png(6, 3) && copyImage?.string(forType: .fileURL) == nil, "复制 · 图片：只有原图（不多出文件）")
             let linkItem = try store.item(id: link.id)!
             let dragLink = Paster.objects([linkItem], store: store, forDrag: true)?.first as? NSPasteboardItem
-            check(dragLink?.string(forType: .string) == "https://zcps.rlsbt.zj.gov.cn/" && dragLink?.string(forType: .URL) == "https://zcps.rlsbt.zj.gov.cn/", "拖出去 · 链接：文字和网址")
+            check(dragLink?.string(forType: .string) == "https://talent.example/" && dragLink?.string(forType: .URL) == "https://talent.example/", "拖出去 · 链接：文字和网址")
             check((Paster.objects([photo], store: store, forDrag: true)?.first as? NSURL)?.path == picture.path, "拖出去 · 文件：文件本身")
             let many = Paster.objects([try store.item(id: again.id)!, linkItem, photo], store: store, forDrag: true) ?? []
             check(many.count == 2 && (many[0] as? NSPasteboardItem)?.string(forType: .string) == target.text + "\n\n" + linkItem.text && many[1] is NSURL,

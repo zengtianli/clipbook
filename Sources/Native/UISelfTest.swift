@@ -285,15 +285,16 @@ enum UISelfTest {
             report.check(model.selection.count == 1 && merged?.text == a.text + "\n\n" + b.text && model.totalAll == beforeMerge + 1,
                          "merge_selection", "\(merged?.text.replacingOccurrences(of: "\n", with: "⏎") ?? "nil")")
 
-            // Delete an image: row and blob gone.
+            // Delete an image: the row leaves the list at once; the file waits in the trash (⌘Z) and goes when the trash is purged at the next start.
             let doomed = model.items.first { $0.kind == .image }!
             let blob = model.store.blobURL(doomed)!
             let beforeDelete = model.totalAll
             model.selection = [doomed.id]
             model.delete(model.selection)
             report.check(try model.store.item(id: doomed.id) == nil && !model.items.contains { $0.id == doomed.id }
-                         && model.totalAll == beforeDelete - 1 && !fm.fileExists(atPath: blob.path) && model.selection.isEmpty,
-                         "delete_removes_row_and_blob")
+                         && model.totalAll == beforeDelete - 1 && fm.fileExists(atPath: blob.path) && model.selection.isEmpty,
+                         "delete_removes_row_keeps_blob_for_undo")
+            report.check(try model.store.purgeTrash() >= 1 && !fm.fileExists(atPath: blob.path), "purge_removes_blob")
 
             // Hide/show the interface the way AppDelegate.hideWindow/showWindow do, minus ordering.
             let keep = Set(model.items.prefix(2).map(\.id))
