@@ -67,7 +67,7 @@ enum ClipCLI {
 
     static let commandNames: [String] = ["status", "stats", "list", "search", "show", "copy", "export", "add", "edit", "transform",
                                          "pin", "unpin", "delete", "trash", "undelete", "merge", "clear", "collections", "collection", "settings", "ignore",
-                                         "pause", "resume", "import-deck", "cloud", "shortcut", "config", "update", "start", "quit", "help", "version"]
+                                         "pause", "resume", "import-deck", "cloud", "shortcut", "config", "update", "start", "quit", "index-images", "help", "version"]
 
     /// True when the process was started as `clip` (the in-bundle link) or with a CLI verb / --help / --version.
     /// LaunchServices launches (-psn_…, -NS…) and the test flags never match.
@@ -168,6 +168,7 @@ enum ClipCLI {
             case "update": try update(args, c)
             case "start": try start(args, c)
             case "quit": try quit(args, c)
+            case "index-images": try indexImages(args, c)
             default: throw Failure.usage("未知命令 \(verb)；用 clip --help 查看")
             }
             return Exit.ok.rawValue
@@ -287,7 +288,7 @@ enum ClipCLI {
         #if APP_STORE
         ""
         #else
-        "  import-deck [--deck-home <dir>]"
+        "  import-deck [--deck-home <dir>]\n  index-images [--limit <N>]                 认出图片里的字，之后 search 搜得到（运行中的 Clip 会自己做）"
         #endif
     }
     private static var updateErrors: String {
@@ -420,6 +421,7 @@ enum ClipCLI {
         "unpin": "usage: clip unpin <id> [--json]\n取消置顶。",
         "version": "usage: clip version [--json]\n版本、构建号与版本类型（icloud / local）。只读，不接受其他参数。",
         "delete": "usage: clip delete <id>... --yes [--dry-run] [--json]\n删除记录，与窗口里 ⌫ 相同：先放进废纸篓（图片/RTF 文件留着），clip undelete <id> 能撤回，下次启动 Clip 时才真删；必须带 --yes。--dry-run 只报告将删除的条数。不删除 iCloud 归档（与 App 相同）。JSON 的 trashed 是删掉的 id，undo 是撤回用的命令。",
+        "index-images": "usage: clip index-images [--limit <N>] [--json]\n把库里还没认过的图片在本机认一遍字，存进库里，之后窗口和 clip search 按图里的字搜得到，clip show 给出 image_text。不联网、不进 iCloud。运行中的 Clip 复制到新图后会自己跑它；JSON：indexed、with_text、left。",
         "trash": "usage: clip trash [--json]\n删了还能撤回的记录（新删的在前）：id、类型、标题、来源、删除时间。下次启动 Clip 时清空。只读。",
         "undelete": "usage: clip undelete <id>... [--json]\n撤回删除，与窗口里的「撤销」/ ⌘Z 相同：回到原 id、原时间与位置，置顶、标题、收藏夹照旧。删掉以后又复制了同样内容的，并进库里那一条（与再复制一次相同）。不在废纸篓里的 id 退出码 3。",
         "merge": "usage: clip merge <id> <id> [<id>...] [--json]\n按给出的顺序以空行合并成一条新文本（原条目保留）。至少两条；图片、文件不能合并。",
@@ -850,6 +852,7 @@ enum ClipCLI {
         r["collection_names"] = text ? cols.map(\.name) : []
         if text {
             r["text"] = it.kind == .image ? "" : it.text
+            if it.kind == .image, let found = try store.imageText(of: it.id) { r["image_text"] = found }
             if it.kind == .file { r["files"] = it.filePaths.map { ["path": $0, "exists": FileManager.default.fileExists(atPath: $0)] } }
             if it.kind == .link { r["url"] = it.text.trimmingCharacters(in: .whitespacesAndNewlines) }
         }
@@ -862,7 +865,22 @@ enum ClipCLI {
         if !cols.isEmpty { lines.append("收藏夹：" + cols.map { text ? "\($0.name)[\($0.id)]" : "[\($0.id)]" }.joined(separator: " ")) }
         if let blob = store.blobURL(it) { lines.append("原图：\(blob.path)") }
         if text && it.kind != .image { lines.append(""); lines.append(it.text) }
+        if text && it.kind == .image, let found = try store.imageText(of: it.id), !found.isEmpty { lines.append(""); lines.append("图中文字："); lines.append(found) }
         c.out(lines.joined(separator: "\n"))
+    }
+
+    /// 运行中的 Clip 自己会起它（ImageTextIndexer）；手动跑也行，两边同时跑只是各认各的下一张。
+    @MainActor static func indexImages(_ args: [String], _ c: Context) throws {
+        let p = try parse(args, options: ["limit"], positionals: 0...0)
+        var limit = Int.max
+        if let raw = p.options["limit"] {
+            guard let n = Int(raw), n > 0 else { throw Failure.usage("--limit 应为正整数") }
+            limit = n
+        }
+        _ = try readStore(c)   // 没有库就报“还没有”，不建一个空的
+        let result = try ImageText.index(try writeStore(c), limit: limit)
+        if p.json { emitJSON(c, ["indexed": result.done, "with_text": result.withText, "left": result.left]); return }
+        c.out("认了 \(result.done) 张图，\(result.withText) 张里有字" + (result.left > 0 ? "，还剩 \(result.left) 张" : ""))
     }
 
     @MainActor static func export(_ args: [String], _ c: Context) throws {

@@ -42,10 +42,12 @@ final class ClipStore {
     let blobDir: URL
     /// Opened with `readOnly: true`: never creates, migrates or writes (used by `clip` read commands).
     let readOnly: Bool
-    var maxItems = 5000
+    var maxItems = RecordingLimits.defaultMaxItems
     /// 0 = 不按时长淘汰
     var retentionDays = 0
     private var db: OpaquePointer?
+    /// 只读打开、还没被这一版 Clip 迁移过的库没有 image_text 表。
+    private lazy var hasImageText = ((try? scalarInt("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'image_text'", [])) ?? 0) > 0
 
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
     private static let columns = "id, kind, text, blob, rtf, hash, app_name, app_bundle, created_at, pinned, bytes, width, height, title, extra"
@@ -133,6 +135,7 @@ final class ClipStore {
           PRIMARY KEY(item_id, collection_id)
         )
         """)
+        try exec("CREATE TABLE IF NOT EXISTS image_text(hash TEXT PRIMARY KEY, text TEXT NOT NULL, at REAL NOT NULL)")
         try exec("CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         // 删了能撤（本人 2026-11-27 定：⌫ 直接删、能撤，像访达的废纸篓）：删掉的整行先挪到这里，图片与 RTF 文件留着；
         // 撤销就挪回原 id。下次启动 Clip 时清空（见 purgeTrash），那时才真删文件。
@@ -363,12 +366,13 @@ final class ClipStore {
             removeBlob(entry.item.blob)
             removeBlob(entry.item.rtf)
         }
+        try dropOrphanImageText()
         return old.count
     }
 
     func delete(_ ids: [Int64]) throws {
         try exec("BEGIN")
-        do { for id in ids { try delete(id) }; try exec("COMMIT") } catch { try? exec("ROLLBACK"); throw error }
+        do { for id in ids { try delete(id) }; try dropOrphanImageText(); try exec("COMMIT") } catch { try? exec("ROLLBACK"); throw error }
     }
 
     /// 清空会删掉的条数（不含置顶与收藏夹里的）
@@ -412,6 +416,38 @@ final class ClipStore {
         let users = (try? scalarInt("SELECT (SELECT COUNT(*) FROM items WHERE blob = ?1 OR rtf = ?1) + (SELECT COUNT(*) FROM trash WHERE blob = ?1 OR rtf = ?1)", [name])) ?? 1
         guard users == 0 else { return }
         try? FileManager.default.removeItem(at: blobDir.appendingPathComponent(name))
+    }
+
+    // MARK: - 图片里的字（ImageText）
+
+    /// 还没认过字的图，最近复制的在前。
+    func nextUnreadImage() throws -> (hash: String, blob: String)? {
+        var stmt: OpaquePointer?
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_prepare_v2(db, "SELECT hash, blob FROM items WHERE \(Self.unreadImage) ORDER BY created_at DESC LIMIT 1", -1, &stmt, nil) == SQLITE_OK else { throw err() }
+        let rc = sqlite3_step(stmt)
+        if rc == SQLITE_DONE { return nil }
+        guard rc == SQLITE_ROW else { throw err() }
+        return (String(cString: sqlite3_column_text(stmt, 0)), String(cString: sqlite3_column_text(stmt, 1)))
+    }
+
+    func unreadImageCount() throws -> Int { try scalarInt("SELECT COUNT(*) FROM items WHERE \(Self.unreadImage)", []) }
+
+    private static let unreadImage = "kind = 'image' AND blob IS NOT NULL AND hash NOT IN (SELECT hash FROM image_text)"
+
+    func setImageText(hash: String, _ text: String) throws {
+        try run("INSERT OR REPLACE INTO image_text(hash, text, at) VALUES(?, ?, ?)", [hash, text, Date().timeIntervalSince1970])
+    }
+
+    /// nil = 还没认过；空串 = 认过，没有字。
+    func imageText(of id: Int64) throws -> String? {
+        guard hasImageText else { return nil }
+        return try scalarText("SELECT t.text FROM image_text t JOIN items i ON i.hash = t.hash WHERE i.id = ?", [id])
+    }
+
+    /// 图真的删掉了（不在库里也不在废纸篓里），认出来的字一起删。
+    private func dropOrphanImageText() throws {
+        try run("DELETE FROM image_text WHERE hash NOT IN (SELECT hash FROM items) AND hash NOT IN (SELECT hash FROM trash)", [])
     }
 
     // MARK: - 收藏夹
@@ -484,16 +520,31 @@ final class ClipStore {
 
     // MARK: - 读
 
+    static func terms(_ text: String) -> [String] {
+        var out: [String] = [], word = "", quoted = false
+        func push() { if !word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { out.append(word) }; word = "" }
+        // 只有成对的引号才当引号；落单的就是要找的那个字符。
+        var quotes = text.filter { $0 == "\"" }.count / 2 * 2
+        for c in text {
+            if c == "\"", quotes > 0 { quotes -= 1; quoted.toggle(); push() }
+            else if c.isWhitespace, !quoted { push() }
+            else { word.append(c) }
+        }
+        push()
+        return out
+    }
+
     private func whereClause(_ f: Filter) -> (String, [Any]) {
         var conds: [String] = []
         var args: [Any] = []
-        let q = f.text.trimmingCharacters(in: .whitespaces)
-        if !q.isEmpty {
+        // 几个词都要有，不要求挨着、不管先后；引号里的当一整段。
+        for q in Self.terms(f.text) {
             let pat = "%" + q.replacingOccurrences(of: "\\", with: "\\\\")
                               .replacingOccurrences(of: "%", with: "\\%")
                               .replacingOccurrences(of: "_", with: "\\_") + "%"
-            conds.append("(text LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' OR extra LIKE ? ESCAPE '\\' OR app_name LIKE ? ESCAPE '\\')")
-            args += [pat, pat, pat, pat]
+            conds.append("(text LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' OR extra LIKE ? ESCAPE '\\' OR app_name LIKE ? ESCAPE '\\'"
+                         + (hasImageText ? " OR (kind = 'image' AND hash IN (SELECT hash FROM image_text WHERE text LIKE ? ESCAPE '\\')))" : ")"))
+            args += [pat, pat, pat, pat] + (hasImageText ? [pat] : [])
         }
         if let k = f.kind { conds.append("kind = ?"); args.append(k.rawValue) }
         if let a = f.appBundle { conds.append("app_bundle = ?"); args.append(a) }

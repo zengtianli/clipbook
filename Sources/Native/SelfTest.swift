@@ -45,6 +45,18 @@ enum SelfTest {
         }
     }
 
+    /// 一张写着字的图。
+    private static func textPNG(_ text: String) -> Data {
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 900, pixelsHigh: 200, bitsPerSample: 8, samplesPerPixel: 4,
+                                   hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor.white.setFill(); NSRect(x: 0, y: 0, width: 900, height: 200).fill()
+        (text as NSString).draw(at: NSPoint(x: 40, y: 70), withAttributes: [.font: NSFont.systemFont(ofSize: 56), .foregroundColor: NSColor.black])
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])!
+    }
+
     static func run() -> Int32 {
         failures = []
         print("Clipbook --selftest")
@@ -139,6 +151,21 @@ enum SelfTest {
             try store.deleteCollection(c2.id)
             let nCols = try store.collections().count; let aStill = try store.item(id: a.id)
             check(nCols == 1 && aStill != nil, "删收藏夹不删条目")
+
+            print("· 几个词一起搜 / 图里的字")
+            let both = try store.ingest(cap(.text, "水库调度方案 第二稿 final"), at: t0.addingTimeInterval(900))
+            func hits(_ q: String) throws -> [Int64] { try store.list(ClipStore.Filter(text: q)).map(\.id) }
+            check(try hits("final 水库") == [both.id] && hits("水库 初稿").isEmpty, "两个词不挨着、顺序反过来也搜得到；缺一个就没有")
+            check(try hits("\"第二稿 final\"") == [both.id] && hits("\"final 第二稿\"").isEmpty, "引号里的当一整段")
+            check(ClipStore.terms("a\"b c") == ["a\"b", "c"] && ClipStore.terms("  ").isEmpty, "落单的引号是要找的字符")
+            try store.delete(both.id)
+            let picture = try store.ingest(Capture(kind: .image, text: "", imagePNG: textPNG("水位 128.50 Reservoir"), width: 900, height: 200, appName: "", appBundle: ""), at: t0.addingTimeInterval(901))
+            check(try hits("Reservoir").isEmpty && store.unreadImageCount() == 1, "没认过的图：搜不到，记着还没认")
+            let read = try ImageText.index(store)
+            check(read.done == 1 && read.withText == 1 && read.left == 0, "本机认字：一张，有字")
+            check(try hits("reservoir 水位") == [picture.id] && hits("128.50") == [picture.id], "按图里的字搜到那张图（中英、数字）")
+            try store.delete([picture.id])
+            check(try store.imageText(of: picture.id) == nil && hits("Reservoir").isEmpty, "图删了，认出来的字跟着没了")
 
             print("· 合并 / 置顶 / 留存 / 清空")
             let m = try store.merge([a.id, b.id])

@@ -1737,6 +1737,22 @@
         }
       }
     },
+    "图中文字": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text in Image"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图中文字"
+          }
+        }
+      }
+    },
     "图标 %@": {
       "localizations": {
         "en": {
@@ -1893,6 +1909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制所选记录"
+          }
+        }
+      }
+    },
+    "复制文字": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制文字"
           }
         }
       }

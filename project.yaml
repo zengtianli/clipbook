@@ -134,6 +134,10 @@ sop:
       command: clip transform
     - name: 导出…（图片）
       command: clip export
+    - name: 图中文字（认出来的字，看与复制）
+      command: clip show
+    - name: 图片认字（自动，认过才搜得到）
+      command: clip index-images
     - name: 复制
       command: clip copy
     - name: 加入收藏夹（详情菜单）

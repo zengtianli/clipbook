@@ -21,6 +21,8 @@ enum AppPreferences {
 /// Ranges the Settings window offers (最多保留 N 条 Stepper, 保留时长 Picker); `clip settings set` uses the same.
 enum RecordingLimits {
     static let maxItemsRange = 100...100000
+    /// 原来是 5,000：本人的库 2026-12-22 正好到顶，从那天起每复制一条就悄悄丢掉最早的一条。五万条约三年。
+    static let defaultMaxItems = 50000
     static let retentionChoices = [0, 7, 30, 90, 365]
     static func clampMaxItems(_ n: Int) -> Int { min(maxItemsRange.upperBound, max(maxItemsRange.lowerBound, n)) }
 }
@@ -70,7 +72,7 @@ final class AppSettings: ObservableObject {
         init(_ d: UserDefaults) {
             paused = d.bool(forKey: "paused")
             ignoredBundles = d.stringArray(forKey: "ignoredBundles") ?? []
-            maxItems = RecordingLimits.clampMaxItems(d.object(forKey: "maxItems") as? Int ?? 5000)
+            maxItems = RecordingLimits.clampMaxItems(d.object(forKey: "maxItems") as? Int ?? RecordingLimits.defaultMaxItems)
             retentionDays = max(0, d.object(forKey: "retentionDays") as? Int ?? 0)
             plainTextOnly = d.bool(forKey: "plainTextOnly")
             fetchLinkTitles = d.object(forKey: "fetchLinkTitles") as? Bool ?? true

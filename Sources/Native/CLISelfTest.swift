@@ -225,7 +225,7 @@ enum CLISelfTest {
                                       "ignore remove", "shortcut set", "shortcut scope", "shortcut clear", "config import", "import-deck", "copy", "cloud push",
                                       "cloud favorite", "cloud unfavorite", "cloud delete", "config sync", "update install", "start", "quit"]
         #if !APP_STORE
-        let sharedCommands: [String] = ["config language", "config language set", "update options", "shortcut set menuBarPanel", "shortcut clear menuBarPanel"]
+        let sharedCommands: [String] = ["config language", "config language set", "update options", "shortcut set menuBarPanel", "shortcut clear menuBarPanel", "index-images"]
         #else
         let sharedCommands: [String] = []
         #endif

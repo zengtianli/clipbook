@@ -101,6 +101,19 @@ struct DetailPane: View {
                 Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                if !model.detailImageText.isEmpty {
+                    HStack {
+                        Text("图中文字").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("复制文字") { model.copyImageText(model.detailImageText) }.controlSize(.small).accessibilityIdentifier("detail.copyImageText")
+                    }
+                    ScrollView {
+                        Text(model.detailImageText).font(.callout).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 140).padding(6)
+                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                    .accessibilityIdentifier("detail.imageText")
+                }
             } else {
                 ContentUnavailableView("图片文件不见了", systemImage: "photo.badge.exclamationmark")
             }

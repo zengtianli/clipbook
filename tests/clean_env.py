@@ -50,7 +50,7 @@ CLI = "{bin}/clip"
 TEXT = "她的第一条：周五会议纪要"
 LINK = "https://example.com/handbook"
 MULTI = "多行笔记\n第二行\n"
-DEFAULTS = {"maxItems": 5000, "retentionDays": 0, "paused": False, "plainTextOnly": False, "fetchLinkTitles": True,
+DEFAULTS = {"maxItems": 50000, "retentionDays": 0, "paused": False, "plainTextOnly": False, "fetchLinkTitles": True,
             "copySound": True, "ignoredBundles": [], "shortcuts": [], "cloudEnabled": False, "launchAtLogin": False}
 
 
@@ -173,7 +173,7 @@ def prefs_phase(ce):
     base = str(ce.vars["test_domain"])
     dom = {k: {"CLIPBOOK_PREFERENCES_SUITE": f"{base}.{k}"} for k in ("max", "ignore", "keys", "refuse", "moved", "bad")}
     ce.run(clip("prefs.max_items.set", "settings", "set", "maxItems", "200", env=dom["max"],
-                expect={"ok": True, "previous": 5000, "value": 200}))
+                expect={"ok": True, "previous": 50000, "value": 200}))
     ce.run(clip("prefs.max_items.persisted", "settings", env=dom["max"], expect={"settings.maxItems": 200, "settings.paused": False}))
     ce.run(clip("prefs.ignore.add", "ignore", "add", "com.example.passwords", env=dom["ignore"],
                 expect={"ok": True, "ignored": ["com.example.passwords"]}))
@@ -205,7 +205,7 @@ def prefs_phase(ce):
     bad.write_text("{not json", encoding="utf-8")
     ce.run(clip("config.import_bad_refused", "config", "import", str(bad), "--yes", env=dom["bad"], exit=2,
                 expect={"ok": False, "error": "invalid", "message": {"$contains": "原配置不变"}}))
-    ce.run(clip("config.bad_left_defaults", "settings", env=dom["bad"], expect={"settings.maxItems": 5000}))
+    ce.run(clip("config.bad_left_defaults", "settings", env=dom["bad"], expect={"settings.maxItems": 50000}))
     ce.run(clip("config.import", "config", "import", str(out), "--yes", env=dom["moved"],
                 expect={"ok": True, "imported": True, "settings.maxItems": 200, "settings.ignoredBundles": {"$eq": []},
                         "settings.shortcuts": {"$eq": []}, "app_running": False}))

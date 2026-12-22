@@ -51,6 +51,8 @@ final class AppModel: ObservableObject {
     /// 单选时的详情条目（独立查一次，编辑保存后立即刷新）
     @Published private(set) var detail: ClipItem?
     @Published private(set) var detailCollections: Set<Int64> = []
+    /// 所选那张图里认出来的字；没有字、还没认过都是空串。
+    @Published private(set) var detailImageText = ""
 
     @Published private(set) var kindCounts: [ClipItem.Kind: Int] = [:]
     @Published private(set) var appCounts: [ClipStore.AppCount] = []
@@ -80,6 +82,10 @@ final class AppModel: ObservableObject {
         get { UserDefaults.standard.bool(forKey: "promptedAccessibility") }
         set { UserDefaults.standard.set(newValue, forKey: "promptedAccessibility") }
     }
+
+    #if !APP_STORE
+    private var imageText: ImageTextIndexer?
+    #endif
 
     private let thumbs = NSCache<NSString, NSImage>()
     private var iconCache: [String: NSImage] = [:]
@@ -125,6 +131,12 @@ final class AppModel: ObservableObject {
 
     func startWatching() {
         if ((try? store.adoptStandInImages()) ?? 0) > 0 { reload() }
+        #if !APP_STORE
+        if !ProductIdentity.backgroundPreview {
+            imageText = ImageTextIndexer(store: store) { [weak self] in self?.reload() }
+            imageText?.wake(after: 30)   // 登录后先让别的先跑
+        }
+        #endif
         // 上次运行删掉、没撤销的，这次启动才真删（文件一并清掉）。
         try? store.purgeTrash()
         watcher.start()
@@ -151,6 +163,7 @@ final class AppModel: ObservableObject {
             let it = try store.ingest(cap)
             if ProductIdentity.cloudSupported && AppPreferences.defaults.bool(forKey: "cloudEnabled") { cloud.captured(it) }
             reload()
+            if it.kind == .image { readImages() }
             if it.kind == .link, it.extra.isEmpty, settings.fetchLinkTitles {
                 Task { [weak self] in
                     guard let title = await LinkTitle.fetch(it.text) else { return }
@@ -184,9 +197,10 @@ final class AppModel: ObservableObject {
     }
 
     private func refreshDetail() {
-        guard selection.count == 1, let id = selection.first else { detail = nil; detailCollections = []; return }
+        guard selection.count == 1, let id = selection.first else { detail = nil; detailCollections = []; detailImageText = ""; return }
         detail = try? store.item(id: id)
         detailCollections = (try? store.collectionIDs(of: id)) ?? []
+        detailImageText = detail?.kind == .image ? ((try? store.imageText(of: id)) ?? nil) ?? "" : ""
     }
 
     func setPage(_ p: Int) {
@@ -405,7 +419,14 @@ final class AppModel: ObservableObject {
         iconCache.removeAll()
     }
 
-    func resumeInterface() { interfaceActive = true; reload() }
+    func resumeInterface() { interfaceActive = true; reload(); readImages() }
+
+    /// 有没认过字的图就认（iCloud 收下来的、`clip add` 加的，打开窗口时补上）。
+    func readImages() {
+        #if !APP_STORE
+        imageText?.wake()
+        #endif
+    }
 
     // MARK: - 动作
 
@@ -434,6 +455,14 @@ final class AppModel: ObservableObject {
         reload()
         notice = "已复制到剪贴板"
         return true
+    }
+
+    /// 图里认出来的字，当一段文字复制（也进历史，和在别处复制一段字一样）。
+    func copyImageText(_ text: String) {
+        let pasteboard = ProductIdentity.pasteboard
+        pasteboard.clearContents()
+        guard pasteboard.setString(text, forType: .string) else { notice = "复制失败：无法写入剪贴板或原文件不可读"; return }
+        notice = "已复制到剪贴板"
     }
 
     /// 粘贴到打开窗口前的那个 app。返回 false = 只复制了（没辅助功能授权）
