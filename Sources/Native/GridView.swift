@@ -112,7 +112,7 @@ struct GridPane: View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("搜索正文、标题、来源", text: $model.search).textFieldStyle(.plain)
+                TextField("搜索正文、标题、来源、图中文字", text: $model.search).textFieldStyle(.plain)
                     .focused($searchFocused).accessibilityIdentifier("search")
                     // Esc：清空搜索、回到网格（照访达的搜索框）
                     .onExitCommand {

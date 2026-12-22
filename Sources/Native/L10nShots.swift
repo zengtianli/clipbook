@@ -38,8 +38,10 @@ enum L10nShots {
         for l in ["https://www.apple.com/macos/", "https://example.com/docs?q=1"] { _ = try add(cap(l, app: "Safari", bundle: "com.apple.Safari")) }
         for c in ["#2563EB", "rgb(16, 185, 129)"] { _ = try add(cap(c, app: "Figma", bundle: "com.figma.Desktop")) }
         _ = try add(cap("func add(a: Int) -> Int {\n    return a + 1\n}", app: "Xcode", bundle: "com.apple.dt.Xcode"))
-        _ = try add(Capture(kind: .image, text: zh ? "图片 96×48" : "Image 96×48", imagePNG: AcceptanceReport.png(96, 48, .systemTeal), width: 96, height: 48,
-                            appName: "Preview", appBundle: "com.apple.Preview"))
+        let picture = Capture(kind: .image, text: zh ? "图片 96×48" : "Image 96×48", imagePNG: AcceptanceReport.png(96, 48, .systemTeal), width: 96, height: 48,
+                            appName: "Preview", appBundle: "com.apple.Preview")
+        _ = try add(picture)
+        try store.setImageText(hash: ClipStore.hash(of: picture), zh ? "水位 128.50 m\n入库流量 36.2 m³/s" : "Level 128.50 m\nInflow 36.2 m³/s")
         let rich = zh ? "富文本段落" : "A rich text paragraph"
         _ = try add(Capture(kind: .richText, text: rich, rtf: AcceptanceReport.rtf(rich), appName: "Notes", appBundle: "com.apple.Notes"))
         return n

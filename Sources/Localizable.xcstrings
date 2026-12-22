@@ -2809,18 +2809,18 @@
         }
       }
     },
-    "搜索正文、标题、来源": {
+    "搜索正文、标题、来源、图中文字": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search text, titles, sources"
+            "value": "Search text, titles, sources, text in images"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "搜索正文、标题、来源"
+            "value": "搜索正文、标题、来源、图中文字"
           }
         }
       }

@@ -21,6 +21,7 @@
 - **⌘A / ⌘Z / ⌘Y** 是编辑菜单标准动作，由 `GridKeyboard.Responder` 接，文本框有焦点时归文本框；**⌘F** 是「查找…」。空格、⌫、回车**不能**放进菜单的按键（会盖过文本框里打字），只在网格 keyDown 里接。用户录的组合键优先。
 - **拖出去 / 拖进来**：拖动源 `ClickCatcher.CatcherView`，带的与复制同一份；拖进与 `clip add --file` 都走 `PasteboardWatcher.capture`。
 - 只含一个图片文件的记录显示图，仍记文件、不转存。
+- 图里的字（2026-12-22）：`ImageText.swift` 在后台子进程 `clip index-images` 里认，常驻进程不加载 Vision；结果在 `image_text` 表，不上传。搜索按空格拆词、都要有。
 
 ## 构建 / 装机
 
