@@ -107,10 +107,16 @@ struct DetailPane: View {
                         Spacer()
                         Button("复制文字") { model.copyImageText(model.detailImageText) }.controlSize(.small).accessibilityIdentifier("detail.copyImageText")
                     }
-                    ScrollView {
-                        Text(model.detailImageText).font(.callout).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    let words = Text(model.detailImageText).font(.callout).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    Group {
+                        // 字少就只占几行，余下的高度给图。
+                        if model.detailImageText.count <= 120, model.detailImageText.filter(\.isNewline).count < 6 {
+                            words.fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            ScrollView { words }.frame(height: 140)
+                        }
                     }
-                    .frame(maxHeight: 140).padding(6)
+                    .padding(6)
                     .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
                     .accessibilityIdentifier("detail.imageText")
                 }
