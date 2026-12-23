@@ -458,7 +458,7 @@ enum ClipCLI {
         "manifest": "usage: clip manifest [--json]\n列出共享 AppCommands 登记的命令。",
         "copy": "usage: clip copy <id>... [--dry-run] [--json]\n把记录写入系统剪贴板（改写用户当前剪贴板，仅在用户明确要求时使用）。和窗口里的「复制」一样保留记录顺序。多条：按给出的顺序，文本以空行连接，文件和图片保留原生载荷。--dry-run 只检查不写入。\nClip 的写入带 org.nspasteboard.source 标记，运行中的 Clip 不会把它当成新复制再记录一次。",
         "add": "usage: clip add (--text <s> | --stdin | --image <file> | --file <path> [<path>...]) [--title <t>] [--from <id>] [--no-fetch-title] [--json]\n--file 与把文件拖进 Clip 窗口相同：几个文件记成一条文件记录；只给一个、放在 App 临时目录里的图片（微信、钉钉复制的那种）记成图片。\n新增一条记录（与复制入库同一路径：自动识别类型；同内容已存在时顶到最上，来源也像再次复制一样改记为这次的来源，JSON 的 previous_source 给出原来源）。来源记为 Clip CLI（cyou.tianli.clipbook.cli）；--from <id> 与「另存」相同，沿用那条记录的来源和标题。链接会按设置抓取页面标题（--no-fetch-title 跳过）。不受「暂停记录」影响（与「另存」一致）。按「最多保留 / 保留时长」淘汰旧的无保护记录。",
-        "edit": "usage: clip edit <id> [--text <s> | --stdin] [--title <t>] [--json]\n与右栏「保存」相同，只写有变化的部分：改标题；正文与原来不同时才重写——重新识别类型、富文本降为纯文本（RTF 删除）、与另一条重复时删掉另一条；正文相同则保持原样（富文本不降级）。先校验全部参数再写，被拒绝时记录不变。图片、文件只能改标题。",
+        "edit": "usage: clip edit <id> [--text <s> | --stdin] [--title <t>] [--json]\n与右栏「保存」相同，只写有变化的部分：改标题；正文与原来不同时才重写——重新识别类型、富文本降为纯文本（RTF 删除）、与另一条重复时删掉另一条（它的置顶、收藏夹并过来，本条没有标题时沿用它的）；正文相同则保持原样（富文本不降级）。先校验全部参数再写，被拒绝时记录不变。图片、文件只能改标题。",
         "transform": "usage: clip transform <id> <plain|trim|upper|lower|capitalize|one-line|json> [--copy] [--json]\n「转换」菜单：结果保存到这条记录。plain 只用于富文本；图片、文件不能转换；正文不是有效 JSON 时 json 退出码 2、不改记录。默认不动剪贴板，--copy 同时写入剪贴板（窗口里的行为）。",
         "pin": "usage: clip pin <id> [--json]\n置顶（置顶的不会被淘汰或清空）。",
         "unpin": "usage: clip unpin <id> [--json]\n取消置顶。",
@@ -1001,7 +1001,7 @@ enum ClipCLI {
         var fetched: String?
         if it.kind == .link, it.extra.isEmpty, AppSettings.Stored(c.defaults).fetchLinkTitles, !p.flag("no-fetch-title") {
             fetched = fetchTitle(it.text)
-            if let fetched { try store.setExtra(it.id, fetched) }
+            if let fetched { try store.setLinkTitle(it.id, fetched, url: it.text) }
         }
         changed(c)
         if p.json {

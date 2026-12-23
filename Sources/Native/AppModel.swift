@@ -209,7 +209,7 @@ final class AppModel: ObservableObject {
             if it.kind == .link, it.extra.isEmpty, settings.fetchLinkTitles {
                 Task { [weak self] in
                     guard let title = await LinkTitle.fetch(it.text) else { return }
-                    try? self?.store.setExtra(it.id, title)
+                    try? self?.store.setLinkTitle(it.id, title, url: it.text)
                     self?.reload()
                 }
             }

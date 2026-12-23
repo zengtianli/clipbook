@@ -192,13 +192,20 @@ final class ClipStore {
 
     // MARK: - 写
 
-    /// 入库。返回落库后的条目（去重命中时是被顶上来的旧条目）。
+    /// 入库。返回落库后的条目（去重命中时是被顶上来的旧条目）。`now` 早于保留时长、或排在条数上限之外的，
+    /// 默认入库后随即淘汰，返回的是淘汰前的样子；要先置顶或写标记的用 `trim: false`，整批写完再 `trim()`。
     @discardableResult
     func ingest(_ c: Capture, at now: Date = Date(), trim: Bool = true) throws -> ClipItem {
         let hash = Self.hash(of: c)
         if let existing = try first("SELECT \(Self.columns) FROM items WHERE hash = ?", [hash]) {
             try run("UPDATE items SET created_at = ?, app_name = ?, app_bundle = ? WHERE id = ?",
                     [max(now.timeIntervalSince1970, existing.createdAt.timeIntervalSince1970), c.appName, c.appBundle, existing.id])
+            // 同一段文字换了格式再复制：贴出来要是最近这次的样式。更早的（导入场景）不覆盖。
+            if existing.kind == .richText, let rtf = c.rtf, now >= existing.createdAt {
+                let name = existing.rtf ?? "\(hash.prefix(24)).rtf"
+                try rtf.write(to: blobDir.appendingPathComponent(name), options: .atomic)
+                if existing.rtf == nil { try run("UPDATE items SET rtf = ? WHERE id = ?", [name, existing.id]) }
+            }
             return try item(id: existing.id)!
         }
         var blobName: String?
@@ -218,25 +225,39 @@ final class ClipStore {
         VALUES(?,?,?,?,?,?,?,?,0,?,?,?,?,?)
         """, [c.kind.rawValue, c.text, blobName as Any, rtfName as Any, hash, c.appName, c.appBundle,
               now.timeIntervalSince1970, bytes, c.width, c.height, c.title, c.extra])
-        let id = sqlite3_last_insert_rowid(db)
+        let added = try item(id: sqlite3_last_insert_rowid(db))!
         if trim { try self.trim() }
-        return try item(id: id)!
+        return added
     }
 
     /// 编辑正文后保存（覆盖原条目）。文本家族按新内容重新识别类型；富文本保存后降为纯文本（RTF 删掉）。
-    /// 新内容与另一条重复 → 删掉另一条（库里不留两份一样的）。
+    /// 新内容与另一条重复 → 删掉另一条（库里不留两份一样的），它的置顶、收藏夹并过来，本条没有标题的沿用它的。
     @discardableResult
     func updateText(_ id: Int64, text: String) throws -> ClipItem {
+        let oldRTF = try writeTransaction { try replaceText(id, text: text) }
+        removeBlob(oldRTF)
+        return try item(id: id)!
+    }
+
+    /// `updateText` 写库的部分，在事务里调用。返回原来的 RTF 文件名：本条不再引用、事务提交之后才能删。
+    private func replaceText(_ id: Int64, text: String) throws -> String? {
         guard let old = try item(id: id) else { throw StoreError.sql("条目 \(id) 不存在") }
         let newKind: ClipItem.Kind = old.kind.isTextFamily || old.kind == .richText ? Classifier.kind(of: text) : old.kind
         let hash = Self.hash(of: Capture(kind: newKind, text: text, appName: "", appBundle: ""))
-        if let dup = try first("SELECT \(Self.columns) FROM items WHERE hash = ? AND id != ?", [hash, id]) {
-            try delete(dup.id)
-        }
-        if old.kind == .richText { removeBlob(old.rtf) }
-        try run("UPDATE items SET kind = ?, text = ?, rtf = NULL, hash = ?, bytes = ? WHERE id = ?",
-                [newKind.rawValue, text, hash, text.utf8.count, id])
-        return try item(id: id)!
+        let dup = try first("SELECT \(Self.columns) FROM items WHERE hash = ? AND id != ?", [hash, id])
+        if let dup { try absorb(dup, into: id) }
+        // extra 是原网址的页面标题，正文变了就不再对得上。
+        let extra = text == old.text ? old.extra : dup?.extra ?? ""
+        try run("UPDATE items SET kind = ?, text = ?, rtf = NULL, hash = ?, bytes = ?, pinned = ?, title = ?, extra = ? WHERE id = ?",
+                [newKind.rawValue, text, hash, text.utf8.count, (old.pinned || dup?.pinned == true) ? 1 : 0,
+                 old.title.isEmpty ? dup?.title ?? "" : old.title, extra, id])
+        return old.rtf
+    }
+
+    /// 内容相同的另一条并进来：收藏夹跟过来，再删掉它（置顶、标题由调用方合）。
+    private func absorb(_ dup: ClipItem, into id: Int64) throws {
+        try run("UPDATE OR IGNORE item_collections SET item_id = ? WHERE item_id = ?", [id, dup.id])
+        try delete(dup.id)
     }
 
     /// 存量迁移：规则改之前被记成路径的「图片替身」（`PasteboardWatcher.standInImage`，如微信复制的图片），
@@ -277,6 +298,11 @@ final class ClipStore {
 
     func setExtra(_ id: Int64, _ extra: String) throws {
         try run("UPDATE items SET extra = ? WHERE id = ?", [extra, id])
+    }
+
+    /// 抓到的页面标题：抓的这段时间里网址已改成别的，就不写。
+    func setLinkTitle(_ id: Int64, _ title: String, url: String) throws {
+        try run("UPDATE items SET extra = ? WHERE id = ? AND text = ?", [title, id, url])
     }
 
     func setPinned(_ id: Int64, _ pinned: Bool) throws {
@@ -440,19 +466,22 @@ final class ClipStore {
             }
             let capture = Capture(kind: original.kind, text: original.text, appName: "", appBundle: "")
             let hash = Self.hash(of: capture)
-            if let dup = try existing(capture), dup.id != original.id { try delete(dup.id) }
+            let dup = try existing(capture).flatMap { $0.id == original.id ? nil : $0 }
+            if let dup { try absorb(dup, into: original.id) }
             var rtfName: String?
             if original.kind == .richText, let rtf {
                 rtfName = "\(hash.prefix(24)).rtf"
                 try rtf.write(to: blobDir.appendingPathComponent(rtfName!), options: .atomic)
             }
-            try run("UPDATE items SET kind = ?, text = ?, rtf = ?, hash = ?, bytes = ? WHERE id = ?",
-                    [original.kind.rawValue, original.text, rtfName as Any, hash, original.text.utf8.count, original.id])
+            try run("UPDATE items SET kind = ?, text = ?, rtf = ?, hash = ?, bytes = ?, pinned = ?, extra = ? WHERE id = ?",
+                    [original.kind.rawValue, original.text, rtfName as Any, hash, original.text.utf8.count,
+                     (current.pinned || dup?.pinned == true) ? 1 : 0, original.extra, original.id])
         }
     }
 
     func saveDraft(_ original: ClipItem, text: String?, title: String?, automatically: Bool) throws {
-        try writeTransaction {
+        let oldRTF = try writeTransaction { () -> String? in
+            var oldRTF: String?
             guard let current = try item(id: original.id) else { throw StoreError.missing("条目 \(original.id)") }
             if let text {
                 if automatically {
@@ -462,7 +491,7 @@ final class ClipStore {
                         throw StoreError.sql(String(localized: "正文已变化或与已有记录重复，草稿已保留。"))
                     }
                 }
-                try updateText(original.id, text: text)
+                oldRTF = try replaceText(original.id, text: text)
             }
             if let title {
                 if automatically && current.title != original.title {
@@ -470,7 +499,9 @@ final class ClipStore {
                 }
                 try setTitle(original.id, title)
             }
+            return oldRTF
         }
+        removeBlob(oldRTF)
     }
 
     private func writeTransaction<T>(_ operation: () throws -> T) throws -> T {
@@ -485,7 +516,8 @@ final class ClipStore {
         }
     }
 
-    private func trim() throws {
+    /// 按条数上限与保留时长淘汰（置顶、收藏夹里的不动）。
+    func trim() throws {
         let protectedSQL = "pinned = 0 AND id NOT IN (SELECT item_id FROM item_collections)"
         let over = try query("SELECT \(Self.columns) FROM items WHERE \(protectedSQL) ORDER BY created_at DESC LIMIT -1 OFFSET ?", [maxItems])
         var victims = over.map(\.id)
@@ -740,6 +772,16 @@ final class ClipStore {
         guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else { throw err() }
     }
 
+    // 正文可以带 NUL（`find -print0`、`git ls-files -z` 的输出）：写和读都按字节数，不按 C 字符串。
+    private func bindText(_ stmt: OpaquePointer?, _ idx: Int32, _ v: String) -> Int32 {
+        sqlite3_bind_text(stmt, idx, v, Int32(clamping: v.utf8.count), Self.transient)
+    }
+
+    private static func columnText(_ stmt: OpaquePointer?, _ i: Int32) -> String? {
+        guard let p = sqlite3_column_text(stmt, i) else { return nil }
+        return String(decoding: UnsafeBufferPointer(start: p, count: Int(sqlite3_column_bytes(stmt, i))), as: UTF8.self)
+    }
+
     private func bind(_ stmt: OpaquePointer?, _ args: [Any]) throws {
         for (i, a) in args.enumerated() {
             let idx = Int32(i + 1)
@@ -748,8 +790,8 @@ final class ClipStore {
             case let v as Int64:  rc = sqlite3_bind_int64(stmt, idx, v)
             case let v as Int:    rc = sqlite3_bind_int64(stmt, idx, Int64(v))
             case let v as Double: rc = sqlite3_bind_double(stmt, idx, v)
-            case let v as String: rc = sqlite3_bind_text(stmt, idx, v, -1, Self.transient)
-            case let v as String?: rc = v.map { sqlite3_bind_text(stmt, idx, $0, -1, Self.transient) } ?? sqlite3_bind_null(stmt, idx)
+            case let v as String: rc = bindText(stmt, idx, v)
+            case let v as String?: rc = v.map { bindText(stmt, idx, $0) } ?? sqlite3_bind_null(stmt, idx)
             default:
                 if a is NSNull { rc = sqlite3_bind_null(stmt, idx) } else { throw StoreError.sql("不认识的绑定类型 \(type(of: a))") }
             }
@@ -782,7 +824,7 @@ final class ClipStore {
         let rc = sqlite3_step(stmt)
         if rc == SQLITE_DONE { return nil }
         guard rc == SQLITE_ROW else { throw err() }
-        return sqlite3_column_text(stmt, 0).map { String(cString: $0) }
+        return Self.columnText(stmt, 0)
     }
 
     private func first(_ sql: String, _ args: [Any]) throws -> ClipItem? { try query(sql, args).first }
@@ -803,7 +845,7 @@ final class ClipStore {
     }
 
     private func row(_ s: OpaquePointer?) -> ClipItem {
-        func str(_ i: Int32) -> String { sqlite3_column_text(s, i).map { String(cString: $0) } ?? "" }
+        func str(_ i: Int32) -> String { Self.columnText(s, i) ?? "" }
         func optStr(_ i: Int32) -> String? { sqlite3_column_type(s, i) == SQLITE_NULL ? nil : str(i) }
         return ClipItem(
             id: sqlite3_column_int64(s, 0),

@@ -186,6 +186,18 @@ enum PrivacySelfTest {
             watching.cancel()
             report.check(quiet == 0 && mapModel.items.contains { $0.text == "手机上新记的一条" },
                          "cloud_receive_reloads_only_for_new_records", "无新内容时刷新 \(quiet) 次")
+
+            // Receiving records older than this Mac's retention: no crash, the marker is written, a favorite stays.
+            mapModel.store.retentionDays = 30
+            let past = Date().addingTimeInterval(-60 * 86400)
+            let staleKey = try sync.library.save(text: "手机上两个月前的记录", at: past)
+            let favoriteKey = try sync.library.save(text: "手机上两个月前收藏的记录", at: past)
+            try sync.library.mutate(favoriteKey, favorite: true)
+            sync.receive()
+            let markers = try [staleKey, favoriteKey].map { try mapModel.store.meta("cloudReceived.\(MacClipSync.markerScope).\($0)") }
+            let received = try mapModel.store.list().filter { $0.createdAt < Date().addingTimeInterval(-30 * 86400) }
+            report.check(!markers.contains(nil) && received.map(\.text) == ["手机上两个月前收藏的记录"] && received.first?.pinned == true,
+                         "cloud_receive_older_than_retention", sync.status)
             report.check(NSPasteboard.general.changeCount == generalBefore, "general_pasteboard_untouched")
         } catch {
             report.check(false, "privacy_test_error", "\(error)")

@@ -139,7 +139,9 @@ final class MacClipSync: ObservableObject {
         while !library.ready && polls < 100 { try? await Task.sleep(nanoseconds: 50_000_000); polls += 1 }
         for change in changes { change.answer(Self.apply(change, to: library), home: home) }
     }
-    private func receive() {
+    /// Records the phone or another Mac archived. They keep their own date, which may already be past this Mac's
+    /// retention: the pin and the marker are written first, then the limits apply once to the whole batch.
+    func receive() {
         guard library.ready, !importing else { return }
         importing = true; defer { importing = false }
         var received = 0
@@ -159,13 +161,15 @@ final class MacClipSync: ObservableObject {
                 let capture = Capture(kind: image == nil ? Classifier.kind(of: item.text) : .image,
                     text: image == nil ? item.text : "图片 \(width)×\(height)", imagePNG: image, width: width, height: height,
                     appName: "Clip iCloud", appBundle: "cyou.tianli.clipmobile", title: item.title)
-                let imported = try model.store.ingest(capture, at: item.date)
+                let imported = try model.store.ingest(capture, at: item.date, trim: false)
                 received += 1
                 if item.favorite { try model.store.setPinned(imported.id, true) }
                 try model.store.setMeta(marker, String(imported.id))
             }
         } catch { status = "接收未完成：\(error.localizedDescription)" }
-        if received > 0 { model.reload() }
+        guard received > 0 else { return }
+        do { try model.store.trim() } catch { status = "接收未完成：\(error.localizedDescription)" }
+        model.reload()
     }
 }
 

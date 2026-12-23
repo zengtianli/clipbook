@@ -60,7 +60,7 @@ iOS 客户端在 `/Users/tianli/Apps/clip/ios`。容器 `iCloud.cyou.tianli.clip
    例外（2026-11-27，本人：“微信里复制的是一个路径，不是图片”）：剪贴板里只有一个图片文件、且落在 app 自己的临时地盘（~/Library 除云盘、临时目录），那是 app 拿文件当图片递过来（微信、钉钉、CleanShot），按图片入库——`PasteboardWatcher.standInImage` / `isAppPrivate`。访达复制的、用户目录里的、多个文件、动图、超过 50 MB 的仍是文件；照片图库不算（原片一直在，转 PNG 一张 40 多 MB）。存量由 `ClipStore.adoptStandInImages()` 在启动时迁一次（文件还在的原地改成图片）。
 → `Classifier.kind(of:)`（link / color / code / text，**三处共用的唯一判据**：抓取、编辑保存、Deck 导入）
 → `ClipStore.ingest`（SHA256 去重：命中 = 顶上不新增；PNG/RTF 落 blobs/）→ `AppModel.reload` → 三栏。
-编辑保存 `updateText`：覆盖原条目、按新内容重识别类型、富文本降纯文本、撞重删另一条。
+编辑保存 `updateText`：覆盖原条目、按新内容重识别类型、富文本降纯文本、撞重删另一条（置顶、收藏夹并过来，本条没有标题时沿用它的）；正文变了清掉旧网址的页面标题。
 粘贴：写剪贴板 → 收窗口 → `yieldActivation` + `activate(from:)` 切回「上一个前台 app」（workspace 通知持续跟踪，不依赖开窗那一刻）→ 授权了辅助功能才 CGEvent ⌘V。
 
 ## 硬约束 / 踩过的坑
