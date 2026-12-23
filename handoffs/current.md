@@ -1,9 +1,9 @@
 # Clip（Mac）· 交接
-更新：2026-12-22
+更新：2026-12-23
 
 ## 现状
 
-本机装的是 1.2.1 (210)，没有对外发版；仓是公开的，本次提交只在本地、没有推送。2026-12-22 改了三处（Sources/Native）：
+本机回读是 **1.2.1 (211)**，与现有装机回执的源码 `782388c` 和可执行 SHA-256 `ffa6c54ae7c2…` 一致。本轮源代码已本地提交，未推送。2026-12-22 改了三处（Sources/Native）：
 
 1. **历史上限 5,000 → 50,000**（`RecordingLimits.defaultMaxItems`）。原默认当天正好到顶（5,005 条、其中 5 条置顶），之后每复制一条就悄悄丢最早一条。没存过这个键的偏好跟随新默认；设置里仍可调，步长改为 1,000。合成 4.3 万条时搜索 0.04–0.06 秒。
 2. **图里的字搜得到**（`ImageText.swift`，表 `image_text`，按图片 hash 记）。760 张图里 735 张有字。运行中的 Clip 复制新图、开窗口、启动 30 秒后，起后台子进程 `clip index-images --limit 25`，认完就退（每批约 6 秒、占用峰值约 310 MB，不留在常驻进程里）。右栏图片下面显示字，能选能复制；`clip show` 给 `image_text`。图删掉字跟着删；不进 iCloud。
@@ -21,33 +21,57 @@
 
 ## 按本人标准还没做的（11-27 盘点，12-23 从 owner-standard-20261127.md 并入）
 
-标题里没标“已做”的才列在这；之后有没有顺手做掉没逐条核，动手前先看代码。每条的现状、改法、行号：`git -C ~/Apps/clip/mac show dc90aa4:handoffs/owner-standard-20261127.md`
+原盘点和行号用 `git show dc90aa4:handoffs/owner-standard-20261127.md`。本轮源码提交 `830f4b9`、`75990ec`。下列划线表示代码已核或已补。最终的新包验收和装机见下。
 
-- 1. ~~空格快速查看（高）~~ 12-23 对代码：已做
-- 2. 回车、双击 = 贴回原 App：12-23 对代码主体已做（`pasteSelection`）；卡片悬停小按钮那处要先出样板（低）
-- 3. ⌫ 删除不弹框、⌘Z 能撤：12-23 对代码主体已做（`deleteSelection`、`clip undelete`）；置顶、合并、加收藏夹进没进撤销没核（低）
-- 4. 开窗后第一下回车拿到的不是最新那条（新增）（中）
-- 5. 自动粘贴没授权时，“粘贴”只是复制 + 切回，而且看不出来（新增）（中）
-- 6. ⌘A 在网格里全选（在途）（中）
-- 7. ⌘F 默认就有；⌘S 还没说（⌘F 在途）（中）
-- 8. 搜索：打字进不去，进去了出不来（中）
-- 9. 拖出去、拖进来（在途）（中）
-- 10. 右栏改了没存，点别的卡片就没了（中）
-- 11. 复制会把卡片顶到最前，而且只有一部分入口这样（新增）（中）
-- 12. 分栏宽度和收起记不住，左栏最宽 280（中）
-- 13. 整页卡片一个底色，颜色不说“这是哪一组”（中）
-- 15. 右键菜单不跟多选（低）
-- 16. “来源”只列前 12 个（低）
-- 17. 批量条顶动网格，加入收藏夹办完不说结果（低）
-- 18. 翻页清选择，跨页选不了（低）
-- 19. 这一轮新加的命令走 AppCommands（低）
+- ~~1. 空格快速查看~~：早已有，走 `AppModel.toggleQuickLook` 和共享 `QuickPreview`。
+- ~~2. 回车、双击贴回原 App~~：早已有 `pasteSelection`。补卡片悬停的贴、复制、置顶；原样板也增加三按钮，Chrome 无头点验通过。
+- ~~3. 直接删除和撤销~~：`deleteSelection`、`togglePin`、`add` 已有；补 `mergeForUndo` / `undoMerge`。新合并能撤，撞到已有同内容时沿用该条，撤销不会删除已有内容。收藏夹撤销只移除本次新增成员。
+- ~~4. 开窗选择~~：`selectOnOpen` 选当前筛选下最新非置顶项，即使它落在后面的页。置顶仍排在前；“置顶”筛选选最新置顶项，保留已有搜索时沿用结果选择。
+- ~~5. 无权限时明说~~：网格底部提示回车后需手动 ⌘V，详情和右键用“复制并切回”，带“去授权…”。应用自行刷新读数，授权由本人在系统设置操作。
+- ~~6. ⌘A 全选~~：早已有，`GridKeyboard.Responder` 接到网格的全选本页，文本框走系统编辑。
+- ~~7. ⌘F、⌘S~~：⌘F 早已有；按任务书采用菜单内建 ⌘S 保存，自定义绑定仍为空，已录的键优先。
+- ~~8. 搜索键盘~~：保留底部搜索框，输入首键送给 AppKit 输入法。↓ 选首条并回网格，回车贴首条，Esc 清搜索并回网格。
+- ~~9. 拖放~~：原有拖出和拖进网格保留，补多选拖到左侧收藏夹和撤销。图片拖出按进程放临时目录，正常退出清理。
+- ~~10. 换卡草稿~~：文本类自动存正文和标题；富文本、与存量冲突或失败的修改留在对应条目，并在卡片显示草稿标记。
+- ~~11. 复制排序~~：窗口复制、粘贴和 `clip copy` 保留顺序、原时间；外部再次复制仍按原有去重规则更新入库时间。
+- ~~12. 分栏记忆~~：主窗接共享 `SplitPane`，双击折叠，保存两侧宽度与收起状态，移除左侧 280 pt 上限。
+- ~~13. 卡片颜色~~：只给图片、文件、链接、代码用淡底色，和左侧对应类型同色。
+- ~~15. 右键多选~~：点已选卡作用于已有多选，点未选卡先单选。复制、粘贴、收藏、合并和删除按同一组选择执行。
+- ~~16. 来源全量~~：左侧“来源”列全部应用。
+- ~~17. 批量条~~：浮在网格底部，出现时不推动网格。加入收藏夹反馈实际新增数量。
+- ~~18. 跨页选择~~：采用任务书允许的分页方案，⌥←／⌥→ 翻页保留选择，跨页可一起复制、收藏、合并、删除。
+- ~~19. 命令登记~~：`add`（含 `--file`）、`trash`、`undelete` 用共享 `AppCommands.Command` 声明，`clip manifest --json` 可查看。旧命令及既有 JSON、退出码沿用原分发。
 
-要本人定的：
+### 验证与接续
 
-- **给 Clip 开辅助功能**（只有本人能点）：系统设置 → 隐私与安全性 → 辅助功能 → 打开 Clip。现在运行中的 Clip 报没授权，回车 / “粘贴”只会复制并切回原 App，还要自己按 ⌘V。
-- 开窗时选中哪条：最新一条非置顶的（开窗直接回车就贴它），还是保留上次的选择；5 条置顶要不要一直排在“全部”最前（第 4 条）。
-- 复制 / 贴过的要不要顶到最前；顶的话卡片上显示原复制时间还是用过的时间（第 11 条）。
-- 卡片颜色：按类型淡色 / 按天分段 / 只给少数类型上色 / 不变（第 13 条）。
-- 搜索框留在中栏底部还是挪到工具栏右上（第 8 条）。
-- 卡片悬停出“贴 / 复制 / 置顶”小按钮要不要（第 2 条）。
-- ⌘S 保存是不是和 ⌘F 一样算系统标配、默认就有（第 7 条）；`CLAUDE.md` 第 7–9 行“默认不绑定”照此补一句。
+- `/Users/tianli/Dev/.venv/bin/python -m pytest -n auto -q tests` 共 54 通过、6 跳过（需单独的 Store 测试包）。HTML 样板用无头 Chrome 验了隐藏、悬停、复制、粘贴、置顶，5/5，页面错误 0。
+- 前置未签名构建中过离屏 `--keyboard-window-test` 9/9。该次 `--selftest` 有 1 条废纸篓断言失败，原因是新增草稿测试复用了废纸篓夹具并改变了它的分类。已改成独立夹具；最终签名包尚未复验。
+- Developer ID 确认本机有匹配证书和现有描述文件。签名构建在共享 `BuildSlot` 等模拟器开机 / 测量的安静窗口 120 秒，退出 **75**，无新包也无本轮构建回执。原队列按 `next_attempt_at` 接续。不要覆盖其他会话在 `perf/acceptance/` 和 `perf/build-receipt.json` 的修改。
+- 带权限粘贴到真实前台 App 需要实际授权与切换焦点，不在本轮离屏验证内。系统授权保持本人掌控。
+
+在仓库里从以下步骤接续，构建命令单独接收退出码。需要绑定独立回执时，使用 Chapter 引擎的 `build_receipt(..., output_path=Path("build/accept/ui-improvements.json"))`，让 `BuildCommandError.returncode` 原样返回 75，并将本段的构建命令交给它。避免覆盖默认装机回执。
+
+```bash
+cd /Users/tianli/Apps/clip/mac
+export CLIP_DERIVED_DATA="$PWD/build/ui-improvements-signed"
+export CLIP_CLOUD_BUILD_LOG="$PWD/build/ui-improvements-signed-xcodebuild.log"
+./build.sh --build-only
+```
+
+构建成功后，用该候选包跑验收，确认通过再装机：
+
+```bash
+export SOP_INSTALLED_APP="$CLIP_DERIVED_DATA/Build/Products/Release/Clipbook.app"
+export SOP_OUT_DIR="$PWD/build/ui-improvements-evidence"
+mkdir -p "$SOP_OUT_DIR"
+bash scripts/accept/functionality.sh
+bash scripts/accept/native_ui.sh
+bash scripts/accept/recovery.sh
+bash scripts/accept/privacy.sh
+./build.sh --install-only
+chapter sop verify-build-receipt --app clipbook --artifact /Applications/Clip.app --receipt-in build/accept/ui-improvements.json --json
+bash tests/test-runtime.sh /Applications/Clip.app
+/Applications/Clip.app/Contents/Resources/bin/clip version --json
+```
+
+再对新签名包跑一遍隔离的 `--keyboard-window-test`（设置 `CLIPBOOK_HOME`、`CLIPBOOK_PREFERENCES_SUITE` 和 `CLIPBOOK_BACKGROUND=1`），并记录装机包版本、独立回执源码、测试计数与未覆盖项。`test-start.sh` 在本人 Clip 已运行时会退出 75，保留该实例。

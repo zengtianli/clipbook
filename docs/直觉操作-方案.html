@@ -56,6 +56,10 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(0,0,0
 .btn:hover{background:rgba(0,0,0,.1)}.btn.red{color:#c0392f}
 .grid{flex:1;min-height:0;overflow:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;align-content:start}
 .card{background:#fff;border-radius:10px;box-shadow:0 0 0 .5px rgba(0,0,0,.14);padding:8px 9px;height:150px;display:flex;flex-direction:column;gap:5px;overflow:hidden;cursor:default;user-select:none;position:relative}
+.card-actions{position:absolute;right:5px;top:5px;display:flex;gap:3px;padding:3px;border-radius:7px;background:rgba(255,255,255,.94);opacity:0;pointer-events:none}
+.card:hover .card-actions,.card:focus-within .card-actions{opacity:1;pointer-events:auto}
+.card-actions button{border:0;border-radius:4px;padding:3px 6px;color:#444;background:transparent;cursor:pointer}
+.card-actions button:hover,.card-actions button:focus-visible{background:#dbeafe;color:#1d4ed8}
 .card.sel{box-shadow:0 0 0 2.5px var(--sel)}
 .card.new{animation:pop .5s}
 @keyframes pop{from{transform:scale(.9);opacity:.2}}
@@ -348,7 +352,7 @@ function cardKind(x){ return (x.kind === 'file' && x.is_image_file && OPT.photo 
 
 function renderGrid(){
   shown = visible();
-  $('grid').innerHTML = shown.map(x => `<div class="card ${sel.has(x.id)?'sel':''} ${x._new?'new':''}" data-id="${x.id}" draggable="true"><div class="meta">${kindChip(cardKind(x))}<span class="app">${esc(x.app)}</span><span class="t">${fmt(x.at)}</span></div><div class="body">${cardBody(x)}</div>${x.pinned?'<span class="pin">置顶</span>':''}</div>`).join('');
+  $('grid').innerHTML = shown.map(x => `<div class="card ${sel.has(x.id)?'sel':''} ${x._new?'new':''}" data-id="${x.id}" draggable="true"><div class="meta">${kindChip(cardKind(x))}<span class="app">${esc(x.app)}</span><span class="t">${fmt(x.at)}</span></div><div class="body">${cardBody(x)}</div>${x.pinned?'<span class="pin">置顶</span>':''}<div class="card-actions"><button data-card-action="paste" title="粘贴到前一个 App">贴</button><button data-card-action="copy">复制</button><button data-card-action="pin">${x.pinned?'取消置顶':'置顶'}</button></div></div>`).join('');
   $('count').textContent = `${shown.length} 条` + (query ? `（搜「${query}」）` : '');
   items.forEach(x => delete x._new);
   renderSel();
@@ -477,7 +481,7 @@ function returnKey(dbl){
   else { toast(`已复制 ${list.length} 条（样板里不动你的剪贴板）`); log(k, `复制了 ${list.length} 条，还要自己切回去 ⌘V（① 选的“复制”）`); }
 }
 function keysOff(k, name){ if(OPT.keys !== 'off') return false; log(name, '⑤ 选的是“默认不绑”：没反应（真 App 里会嘟一声）', true); mark(k); return true; }
-function togglePin(x){ undo.push({type:'pin', id:x.id, was:x.pinned}); x.pinned = !x.pinned; renderGrid(); log('右键', `${x.pinned?'置顶':'取消置顶'}；⌘Z 能撤`); }
+function togglePin(x, source = '右键'){ undo.push({type:'pin', id:x.id, was:x.pinned}); x.pinned = !x.pinned; renderGrid(); log(source, `${x.pinned?'置顶':'取消置顶'}；⌘Z 能撤`); }
 
 /* ---------- 事件 ---------- */
 $('side').addEventListener('click', e => {
@@ -488,11 +492,19 @@ $('side').addEventListener('click', e => {
   sel.clear(); renderSide(); renderGrid(); $('win').focus();
 });
 $('grid').addEventListener('mousedown', e => {
-  const c = e.target.closest('.card'); if(!c || e.button !== 0) return;
+  const c = e.target.closest('.card'); if(!c || e.button !== 0 || e.target.closest('.card-actions')) return;
   clickCard(+c.dataset.id, e); $('win').focus();
   if(!tried.has('arrows')) $('hint').textContent = '按空格快速查看；方向键换；⌫ 删；⌘Z 撤';
 });
-$('grid').addEventListener('dblclick', e => { if(e.target.closest('.card')) returnKey(true); });
+$('grid').addEventListener('click', e => {
+  const action = e.target.closest('[data-card-action]'); if(!action) return;
+  const x = items.find(y => y.id === +action.closest('.card').dataset.id);
+  if(!x) return;
+  if(action.dataset.cardAction === 'pin') { togglePin(x, '卡片'); return; }
+  const label = action.dataset.cardAction === 'paste' ? '粘贴到前一个 App' : '复制';
+  toast(`${label} 1 条（样板）`); log('卡片', label);
+});
+$('grid').addEventListener('dblclick', e => { if(e.target.closest('.card') && !e.target.closest('.card-actions')) returnKey(true); });
 $('grid').addEventListener('contextmenu', e => {
   const c = e.target.closest('.card'); if(!c) return; e.preventDefault();
   const id = +c.dataset.id; if(!sel.has(id)) clickCard(id, null);

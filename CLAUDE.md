@@ -6,7 +6,7 @@
 
 ## 快捷键必须可配置，默认不绑定（本人纠正）
 
-- `ClipShortcuts.defaultBindings` 必须为空（“不要默认设置”不等于没有快捷键功能）；设置页可录制、清除，每一项都能选应用内/全局。只有用户明确保存的全局绑定才注册，失败不自动换键。
+- `ClipShortcuts.defaultBindings` 必须为空（“不要默认设置”不等于没有快捷键功能）；设置页可录制、清除，每一项都能选应用内/全局。只有用户明确保存的全局绑定才注册，失败不自动换键。系统应用内菜单自带 ⌘F 查找、⌘S 保存，用户录下的组合优先。
 - **⌘⇧V 是用户 Keyboard Maestro 的宏，永远别在测试里按。** 主菜单的 ⌘C/⌘V/⌘A/⌘Z 属于系统文本编辑，不注册全局键。
 - ⌘C 在 Clip 内复制多条所选（`ClipCopy`：文本选区优先，否则按显示顺序写入全部所选）；可录应用内 ⌘C，不进默认全局绑定。
 - 测试用独立 UserDefaults suite 和数据目录，绝不往用户偏好写测试组合。
@@ -16,10 +16,10 @@
 
 依据 `~/Apps/docs/owner-standard.md` 第 6 条；样板 `docs/直觉操作-方案.html`。网格有焦点时的按键只走 `AppModel.gridKey`（自检 `GestureSelfTest` 也驱动它）。
 - **空格**快速查看：共享 `Sources/Shared/QuickPreview.swift`（`chapter copies lifecycle --preview`）；看什么在 `AppModel.previewItems(for:)`，面板开着时的键在 `previewKey`。链接不联网加载。
-- **回车、双击**贴到前一个 App（`pasteSelection`）；⌘C 只复制。
-- **⌫ / ⌘⌫ / 向前删除**直接删、不弹框，各入口一样：`ClipStore.moveToTrash` 挪进 `trash` 表；底栏「撤销」和 ⌘Z 都撤（置顶、加入收藏夹也进撤销栈）；下次启动 `purgeTrash()` 清空。`clip delete` 同样进废纸篓（`clip trash` / `clip undelete`）。淘汰、`clear`、合并仍直接删；「清空历史」仍先弹确认框（“清空”只能点、不给回车）。
+- **回车、双击**贴到前一个 App（`pasteSelection`）；⌘C 只复制。无辅助功能授权时按界面提示复制并切回，手动 ⌘V。开窗在当前筛选内选择最新非置顶条目。
+- **⌫ / ⌘⌫ / 向前删除**直接删、不弹框，各入口一样：`ClipStore.moveToTrash` 挪进 `trash` 表；底栏「撤销」和 ⌘Z 都撤（置顶、合并、加入收藏夹也进撤销栈）；下次启动 `purgeTrash()` 清空。`clip delete` 同样进废纸篓（`clip trash` / `clip undelete`）。淘汰、`clear` 直接删；「清空历史」仍先弹确认框（“清空”只能点、不给回车）。
 - **⌘A / ⌘Z / ⌘Y** 是编辑菜单标准动作，由 `GridKeyboard.Responder` 接，文本框有焦点时归文本框；**⌘F** 是「查找…」。空格、⌫、回车**不能**放进菜单的按键（会盖过文本框里打字），只在网格 keyDown 里接。用户录的组合键优先。
-- **拖出去 / 拖进来**：拖动源 `ClickCatcher.CatcherView`，带的与复制同一份；拖进与 `clip add --file` 都走 `PasteboardWatcher.capture`。
+- **拖出去 / 拖进来**：拖动源 `ClickCatcher.CatcherView`，带的与复制同一份；拖进与 `clip add --file` 都走 `PasteboardWatcher.capture`。卡片拖到左栏收藏夹走同一条加入和撤销路径。
 - 只含一个图片文件的记录显示图，仍记文件、不转存。
 - 图里的字（2026-12-22）：`ImageText.swift` 在后台子进程 `clip index-images` 里认，常驻进程不加载 Vision；结果在 `image_text` 表，不上传。搜索按空格拆词、都要有。
 
@@ -71,6 +71,7 @@ open -a "Clip"
 - 退出码 0/1/2/3/4/5（成功/运行错误/参数或缺 --yes/不存在/需运行中或已安装的 App/被占用）；删除、清空、删收藏夹要 `--yes`。`copy` 改写用户剪贴板，验证只在 `CLIPBOOK_BACKGROUND=1` + 隔离 home/suite 的命名剪贴板上做。
 - `clip shortcut list|set|scope|clear`：只有明确给出动作和组合键才写入，没有任何命令替用户挑键；写明 `--scope global` 才是全局键。「弹出菜单栏面板」全局键是 `ClipPanelKey`（默认 ⌃⌥V，名字 `menuBarPanel`），不属于 `ClipAction`，默认不绑定与 `clear --all` 都不涉及它。
 - 辅助功能是否授权、全局键是否注册成功、iCloud 实时状态由运行中的 App 写进数据目录 `runtime-state.json`（`ClipRuntimePublisher`），命令只读它，不要改成在命令里直接查（查到的是终端的授权）。窗口控件不要用只在 `onAppear` 读一次的 `@State` 存设置值。
+- `add`、`trash`、`undelete` 由 `AppCommands` 登记，`clip manifest --json` 可查看，参数和响应继续用 Clip 的现有格式。
 - `Sources/Shared/` 是 `swift-shared` 的逐字节副本（`chapter copies lifecycle --platform mac --target-source-dir Sources/Shared [--check]`），不手改。更新渠道只有 `ClipUpdates.source`，配置键清单只有 `ClipPortableConfiguration.keys`；`clip config` 保留自己的实现。
 - `clip start` 后台启动（不出窗、不抢焦点）；`clip quit` 只退用这个数据目录的实例。隔离后台实例不进 Dock、不上屏。
 
