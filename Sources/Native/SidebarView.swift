@@ -17,7 +17,7 @@ struct SidebarView: View {
                 }
             }
             Section("来源") {
-                ForEach(model.appCounts.prefix(12)) { a in
+                ForEach(model.appCounts) { a in
                     HStack(spacing: 6) {
                         Image(nsImage: model.appIcon(bundle: a.bundle)).resizable().frame(width: 16, height: 16)
                         Text(a.name).lineLimit(1)
@@ -36,6 +36,7 @@ struct SidebarView: View {
                         Text("\(model.collectionCounts[c.id] ?? 0)").foregroundStyle(.secondary).font(.caption).monospacedDigit()
                     }
                     .tag(SidebarSelection.collection(c.id))
+                    .onDrop(of: ClipDrop.types, delegate: CollectionDrop(model: model, collectionID: c.id))
                     .contextMenu {
                         Button("编辑…") { editing = c }
                         Button("上移") { model.moveCollection(c.id, by: -1) }
@@ -67,9 +68,14 @@ struct SidebarView: View {
         .sheet(item: $editing) { c in CollectionEditor(model: model, collection: c) }
     }
 
+    private func kindColor(_ selection: SidebarSelection) -> Color {
+        if case .kind(let kind) = selection, kind.groupColor != .clear { return kind.groupColor }
+        return .primary
+    }
+
     private func row(_ label: String, _ symbol: String, _ count: Int, _ sel: SidebarSelection) -> some View {
         HStack {
-            Label(label, systemImage: symbol)
+            Label { Text(label) } icon: { Image(systemName: symbol).foregroundStyle(kindColor(sel)) }
             Spacer()
             Text("\(count)").foregroundStyle(.secondary).font(.caption).monospacedDigit()
         }
@@ -125,4 +131,13 @@ struct CollectionEditor: View {
         .padding(18).frame(width: 460)
         .onAppear { if let c = collection { name = c.name; icon = c.icon; color = c.color } }
     }
+}
+
+private struct CollectionDrop: DropDelegate {
+    let model: AppModel
+    let collectionID: Int64
+
+    func validateDrop(info: DropInfo) -> Bool { model.draggingOut }
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .copy) }
+    func performDrop(info: DropInfo) -> Bool { model.addDraggedItems(to: collectionID) }
 }

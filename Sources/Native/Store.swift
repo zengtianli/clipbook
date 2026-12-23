@@ -268,11 +268,6 @@ final class ClipStore {
         try run("UPDATE items SET pinned = ? WHERE id = ?", [pinned ? 1 : 0, id])
     }
 
-    /// 粘贴过 / 复制过 = 顶到最上
-    func touch(_ id: Int64, at now: Date = Date()) throws {
-        try run("UPDATE items SET created_at = ? WHERE id = ?", [now.timeIntervalSince1970, id])
-    }
-
     func delete(_ id: Int64) throws {
         guard let it = try item(id: id) else { return }
         try run("DELETE FROM items WHERE id = ?", [id])
@@ -397,6 +392,65 @@ final class ClipStore {
         return try ingest(Capture(kind: Classifier.kind(of: joined), text: joined, appName: appName, appBundle: appBundle))
     }
 
+    /// The Undo operation must never delete a pre-existing clip or an item evicted by trimming.
+    func mergeForUndo(_ ids: [Int64]) throws -> (item: ClipItem, created: Bool) {
+        let parts = try ids.map { id in
+            guard let item = try item(id: id) else { throw StoreError.missing("条目 \(id)") }
+            return item
+        }
+        if let refusal = ClipRules.mergeRefusal(parts) { throw StoreError.sql(refusal) }
+        let joined = parts.map(\.text).joined(separator: "\n\n")
+        let capture = Capture(kind: Classifier.kind(of: joined), text: joined,
+                              appName: ProductIdentity.name, appBundle: "cyou.tianli.clipbook")
+        return try writeTransaction {
+            if let old = try existing(capture) { return (old, false) }
+            return (try ingest(capture, trim: false), true)
+        }
+    }
+
+    func undoMerge(_ merged: ClipItem) throws {
+        try writeTransaction {
+            guard try item(id: merged.id) == merged, try collectionIDs(of: merged.id).isEmpty else {
+                throw StoreError.sql(String(localized: "合并结果已改动，保留该条记录。"))
+            }
+            try delete(merged.id)
+        }
+    }
+
+    func saveDraft(_ original: ClipItem, text: String?, title: String?, automatically: Bool) throws {
+        try writeTransaction {
+            guard let current = try item(id: original.id) else { throw StoreError.missing("条目 \(original.id)") }
+            if let text {
+                if automatically {
+                    let target = Capture(kind: Classifier.kind(of: text), text: text, appName: "", appBundle: "")
+                    guard current.kind == original.kind, current.text == original.text,
+                          try existing(target).map({ $0.id == original.id }) ?? true else {
+                        throw StoreError.sql(String(localized: "正文已变化或与已有记录重复，草稿已保留。"))
+                    }
+                }
+                try updateText(original.id, text: text)
+            }
+            if let title {
+                if automatically && current.title != original.title {
+                    throw StoreError.sql(String(localized: "标题已变化，草稿已保留。"))
+                }
+                try setTitle(original.id, title)
+            }
+        }
+    }
+
+    private func writeTransaction<T>(_ operation: () throws -> T) throws -> T {
+        try exec("BEGIN IMMEDIATE")
+        do {
+            let result = try operation()
+            try exec("COMMIT")
+            return result
+        } catch {
+            try? exec("ROLLBACK")
+            throw error
+        }
+    }
+
     private func trim() throws {
         let protectedSQL = "pinned = 0 AND id NOT IN (SELECT item_id FROM item_collections)"
         let over = try query("SELECT \(Self.columns) FROM items WHERE \(protectedSQL) ORDER BY created_at DESC LIMIT -1 OFFSET ?", [maxItems])
@@ -491,6 +545,20 @@ final class ClipStore {
         for id in itemIDs { try run("INSERT OR IGNORE INTO item_collections(item_id, collection_id) VALUES(?, ?)", [id, collection]) }
     }
 
+    func addForUndo(_ itemIDs: Set<Int64>, to collection: Int64) throws -> [Int64] {
+        try writeTransaction {
+            let added = try itemIDs.sorted().filter { try item(id: $0) != nil && !collectionIDs(of: $0).contains(collection) }
+            try add(added, to: collection)
+            return added
+        }
+    }
+
+    func remove(_ itemIDs: [Int64], from collection: Int64) throws {
+        try writeTransaction {
+            for id in itemIDs { try remove(id, from: collection) }
+        }
+    }
+
     func remove(_ itemID: Int64, from collection: Int64) throws {
         try run("DELETE FROM item_collections WHERE item_id = ? AND collection_id = ?", [itemID, collection])
     }
@@ -556,7 +624,7 @@ final class ClipStore {
     /// 置顶在前，其余按时间倒序；分页。
     func list(_ f: Filter = Filter(), page: Int = 0, pageSize: Int = 200) throws -> [ClipItem] {
         let (w, args) = whereClause(f)
-        return try query("SELECT \(Self.columns) FROM items\(w) ORDER BY pinned DESC, created_at DESC LIMIT ? OFFSET ?", args + [pageSize, page * pageSize])
+        return try query("SELECT \(Self.columns) FROM items\(w) ORDER BY pinned DESC, created_at DESC, id DESC LIMIT ? OFFSET ?", args + [pageSize, page * pageSize])
     }
 
     func count(_ f: Filter = Filter()) throws -> Int {
@@ -606,7 +674,7 @@ final class ClipStore {
         try first("SELECT \(Self.columns) FROM items WHERE hash = ?", [Self.hash(of: c)])
     }
 
-    /// Time of the most recent capture / copy (created_at is bumped when a record is re-copied).
+    /// Time of the most recent capture (including duplicate captures from outside Clip).
     func newestCreatedAt() throws -> Date? {
         var stmt: OpaquePointer?
         defer { sqlite3_finalize(stmt) }

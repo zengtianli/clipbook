@@ -95,6 +95,37 @@ enum GestureSelfTest {
             model.add([text.id], to: folder.id)
             check(try (try store.collectionIDs(of: text.id)) == [folder.id] && model.undoLast() && (try store.collectionIDs(of: text.id)).isEmpty, "加入收藏夹能撤")
 
+            let mergeIDs = [text.id, link.id]
+            let beforeMerge = try store.count()
+            model.merge(mergeIDs)
+            let mergedID = model.selection.first ?? -1
+            check(try (try store.count()) == beforeMerge + 1 && model.undoLast()
+                  && (try store.item(id: mergedID)) == nil && model.selection == Set(mergeIDs), "撤销合并只移除新结果，重新选中原记录")
+            let existingMerge = try store.merge(mergeIDs)
+            let undoCount = model.undoSteps.count
+            model.merge(mergeIDs)
+            check(model.selection == [existingMerge.id] && model.undoSteps.count == undoCount, "合并命中既有结果，保留它且不加入撤销栈")
+
+            let original = try store.ingest(Capture(kind: .text, text: "切换前的正文", appName: "Test", appBundle: "test"))
+            model.reload()
+            model.click(original.id, modifiers: [])
+            model.changeDraft(original) { $0.text = "新的自动保存内容"; $0.title = "草稿标题" }
+            model.click(link.id, modifiers: [])
+            check(try (try store.item(id: original.id))?.text == "新的自动保存内容" && (try store.item(id: original.id))?.title == "草稿标题"
+                  && model.drafts[original.id] == nil, "换卡时自动保存纯文本和标题")
+            let edited = try store.item(id: original.id)!
+            model.click(edited.id, modifiers: [])
+            model.changeDraft(edited) { $0.text = link.text }
+            model.click(link.id, modifiers: [])
+            check(try (try store.item(id: link.id)) != nil && model.drafts[edited.id]?.text == link.text, "自动保存遇到重复内容时保留草稿和既有记录")
+            let rich = try store.ingest(Capture(kind: .richText, text: "不能静默丢样式", rtf: Data("{\\rtf1 example}".utf8),
+                                               appName: "Test", appBundle: "test"))
+            model.click(rich.id, modifiers: [])
+            model.changeDraft(rich) { $0.text = "暂存的富文本"; $0.rich = true }
+            model.click(link.id, modifiers: [])
+            check(try (try store.item(id: rich.id))?.kind == .richText && model.drafts[rich.id]?.text == "暂存的富文本",
+                  "换卡保留富文本草稿，库中原样式不变")
+
             // 废纸篓：收藏夹跟着回来；删后又复制同样内容的并进那一条；启动时清空，文件没人用了才删
             try store.add([text.id], to: folder.id); try store.setPinned(text.id, true)
             try store.moveToTrash([text.id])
@@ -137,9 +168,11 @@ enum GestureSelfTest {
                   && PasteboardWatcher.capture(text: "   ", appName: "Dia", appBundle: "d") == nil, "拖进来 · 文字：照常识别类型，空白不记")
             let dropped = model.ingestDropped(text: "拖进来的一段字：竹口溪 30m 洪水模型")
             check(dropped?.kind == .text && model.selection == [dropped!.id] && model.items.first(where: { !$0.pinned })?.id == dropped?.id, "拖进来 · 记一条并选中它，排在最前")
-            model.draggingOut = true
+            model.draggedIDs = [link.id]
+            check(try model.addDraggedItems(to: folder.id) && (try store.collectionIDs(of: link.id)).contains(folder.id) && model.undoLast(),
+                  "卡片拖到收藏夹后加入所拖记录并可撤销")
             check(!ClipDrop.accepts(model), "从自己卡片拖出去又落回网格：不算拖进来")
-            model.draggingOut = false
+            model.draggedIDs = []
             check(ClipDrop.accepts(model), "别处拖来的：接")
         } catch { check(false, "手势自检异常：\(error)") }
         return results

@@ -4,60 +4,65 @@ import AppKit
 enum KeyboardMemorySelfTest {
     /// Opt-in isolated window test. Sends AppKit events only to this test process.
     static func windowRuntime() -> Int32 {
-        guard ProcessInfo.processInfo.environment["CLIPBOOK_HOME"] != nil,
-              ProcessInfo.processInfo.environment["CLIPBOOK_PREFERENCES_SUITE"] != nil else { return 2 }
+        guard ProductIdentity.backgroundPreview else { return 2 }
         var failed = false
         func check(_ ok: Bool, _ name: String) { print("\(ok ? "PASS" : "FAIL") \(name)"); failed = failed || !ok }
-        func settle() { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.35)) }
+        func settle() { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.18)) }
         do {
             let app = NSApplication.shared
-            app.setActivationPolicy(.regular)
+            app.setActivationPolicy(.prohibited)
             AppSettings.shared.paused = true; AppSettings.shared.copySound = false; AppSettings.shared.fetchLinkTitles = false
             let store = try ClipStore(home: ClipStore.defaultHome())
-            for i in 0..<20 { _ = try store.ingest(Capture(kind: .text, text: "Keyboard window fixture \(i)", appName: "Test", appBundle: "test")) }
+            for i in 0..<20 {
+                _ = try store.ingest(Capture(kind: .text, text: "Keyboard window fixture \(i)", appName: "Test", appBundle: "test"))
+            }
+            let newest = try store.list().first!.id
+            try store.setPinned(store.list().last!.id, true)
             let delegate = AppDelegate(); app.delegate = delegate
             delegate.applicationWillFinishLaunching(Notification(name: NSApplication.willFinishLaunchingNotification))
-            delegate.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
-            AppModel.shared.watcher.stop(); settle()
-            guard let window = app.windows.first(where: { $0.title == ProductIdentity.name }),
-                  let grid = GridKeyboard.Responder.find(in: window.contentView) else { return 1 }
+            let window = delegate.prepareOpenWindow()
+            defer { window.orderOut(nil) }
+            window.displayIfNeeded(); settle()
+            guard let grid = GridKeyboard.Responder.find(in: window.contentView),
+                  let search = GridSearch.Field.find(in: window.contentView) else { return 1 }
             let model = AppModel.shared!
-            check(window.firstResponder === grid, "主窗口打开即聚焦稳定的网格 responder")
-            let tab = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
-                windowNumber: window.windowNumber, context: nil, characters: "\t", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48)!
-            window.sendEvent(tab); settle()
-            check(window.firstResponder !== grid, "Tab 可以离开网格进入下一控件")
-            window.makeFirstResponder(grid)
-            let ids = model.items.map(\.id)
-            func key(_ code: UInt16) {
-                let chars = [UInt16(123): "\u{F702}", 124: "\u{F703}", 125: "\u{F701}", 126: "\u{F700}"][code] ?? ""
+            check(model.selection == [newest] && model.keyboardID == newest, "开窗选最新非置顶条目")
+            var keys = Set<String>()
+            for menu in app.mainMenu?.items.compactMap(\.submenu) ?? [] {
+                keys.formUnion(menu.items.map(\.keyEquivalent))
+            }
+            check(keys.contains("f") && keys.contains("s") && ClipShortcuts.defaultBindings.isEmpty, "菜单自带 ⌘F、⌘S，默认自定义绑定为空")
+            func key(_ code: UInt16, _ chars: String, to responder: NSResponder) {
                 let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
                     windowNumber: window.windowNumber, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)!
-                window.sendEvent(event); settle()
+                responder.keyDown(with: event); settle()
             }
-            key(125); key(124)
-            check(model.selection == [ids[1]], "实际 NSWindow 事件分发：下、右选择第二条")
-            func editor(in view: NSView?) -> NSTextView? {
-                guard let view else { return nil }
-                if let text = view as? NSTextView, text.isEditable, !text.isFieldEditor { return text }
-                return view.subviews.lazy.compactMap { editor(in: $0) }.first
-            }
-            if let text = editor(in: window.contentView) {
-                window.makeFirstResponder(text)
-                text.setSelectedRange(NSRange(location: 0, length: text.string.utf16.count))
-                text.insertText("Unsaved keyboard draft", replacementRange: text.selectedRange()); settle()
-                let selected = model.selection
-                key(123)
-                check(model.selection == selected && text.selectedRange().location == 21, "正文左键只移动光标，网格选择不变")
-                delegate.hideWindow(); settle(); delegate.showWindow(); settle()
-                check(editor(in: window.contentView)?.string == "Unsaved keyboard draft", "卸载并重建主界面后未保存正文仍在")
-            } else { check(false, "实际正文编辑器可访问") }
-            delegate.showSettings(); settle()
-            if let settings = app.windows.first(where: { $0.title == String(localized: "\(ProductIdentity.name) 设置") }) { _ = delegate.windowShouldClose(settings) }
+            window.makeFirstResponder(grid)
+            key(2, "d", to: grid)
+            check(search.currentEditor() != nil && model.search == "d", "网格输入的第一个字进入搜索框")
+            let commands = search.delegate as? GridSearch.Coordinator
+            if let editor = search.currentEditor() as? NSTextView {
+                model.search = "fixture 12"; settle()
+                let result = model.items.first?.id
+                let handled = commands?.control(search, textView: editor, doCommandBy: #selector(NSResponder.moveDown(_:)))
+                check(handled == true && result != nil && window.firstResponder === grid && model.selection == Set([result].compactMap { $0 }), "搜索框 ↓ 选中第一条并回网格")
+            } else { check(false, "搜索框 ↓ 前已取得输入焦点") }
+            window.makeFirstResponder(search)
+            if let editor = search.currentEditor() as? NSTextView {
+                _ = commands?.control(search, textView: editor, doCommandBy: #selector(NSResponder.insertNewline(_:)))
+                check(ProductIdentity.pasteboard.string(forType: .string) == "Keyboard window fixture 12", "搜索框回车走第一条的粘贴入口")
+                window.makeFirstResponder(search)
+                _ = commands?.control(search, textView: editor, doCommandBy: #selector(NSResponder.cancelOperation(_:)))
+                check(model.search.isEmpty && window.firstResponder === grid, "搜索框 Esc 清空并回网格")
+            } else { check(false, "搜索框回车和 Esc 前已取得输入焦点") }
+            let visible = try store.list().first { !$0.pinned }!
+            model.click(visible.id, modifiers: [])
+            model.changeDraft(visible) { $0.text = "Unsaved keyboard draft" }
             delegate.hideWindow(); settle()
-            check(window.contentView == nil && !model.interfaceActive, "关主窗后 HostingView 确实释放且查询暂停")
-            delegate.showWindow(); settle()
-            check(model.selection == [ids[1]] && model.interfaceActive, "重新打开保留选择并恢复查询")
+            check(window.contentView == nil && !model.interfaceActive, "关主窗后 HostingView 释放且查询暂停")
+            _ = delegate.prepareOpenWindow(); window.displayIfNeeded(); settle()
+            check(model.selection == [newest] && model.drafts[visible.id]?.text == "Unsaved keyboard draft", "重新开窗恢复最新选择和同条草稿")
+            check(!window.isVisible && !app.isActive, "合成按键只进离屏窗口，应用未激活")
             delegate.shortcuts.suspend()
         } catch { check(false, String(describing: error)) }
         return failed ? 1 : 0
@@ -91,14 +96,31 @@ enum KeyboardMemorySelfTest {
             check(!model.navigate(code: 123, modifiers: [.command]), "带命令修饰键的系统编辑动作不被网格截获")
             key(53); check(model.selection.isEmpty, "Esc 清除网格选择")
             model.click(ids[2], modifiers: [])
-            model.savedDraft = .init(id: ids[2], text: "unsaved", title: "draft", rich: false)
+            model.changeDraft(model.items[2]) { $0.text = "unsaved"; $0.title = "draft" }
             model.suspendInterface()
-            check(model.items.map(\.id) == [ids[2]] && model.savedDraft?.text == "unsaved", "隐藏界面只保留所选记录与未保存草稿")
+            check(model.items.map(\.id) == [ids[2]] && model.drafts[ids[2]]?.text == "unsaved", "隐藏界面只保留所选记录与未保存草稿")
             _ = try model.store.ingest(Capture(kind: .text, text: "background capture", appName: "Test", appBundle: "test"))
             model.reload()
             check(model.items.count == 1, "后台数据变化不重建整页界面数据")
             model.resumeInterface()
             check(model.items.count == 9 && model.selection == [ids[2]], "恢复界面读取新记录并保留选择")
+            for i in 0...model.pageSize {
+                _ = try model.store.ingest(Capture(kind: .text, text: "page fixture \(i)", appName: "Test \(i)", appBundle: "test.\(i)"))
+            }
+            model.reload()
+            model.selectOnOpen()
+            let first = model.items[0]
+            _ = model.gridKey(124, [.option], window: nil)
+            let next = model.items[0]
+            model.click(next.id, modifiers: [.command])
+            check(model.page == 1 && model.selection == [first.id, next.id]
+                  && model.items.count <= model.pageSize && model.selectedItems.map(\.id) == [first.id, next.id], "⌥→ 翻页保留选择，跨页选中按显示顺序取出")
+            check(model.appCounts.count > 12, "来源列表数据包含第 13 个之后的应用")
+            model.selectForContextMenu(next.id)
+            check(model.selection.count == 2, "右键选中项保留跨页多选")
+            let other = model.items[1]
+            model.selectForContextMenu(other.id)
+            check(model.selection == [other.id], "右键未选项先改为单选")
             let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2400, pixelsHigh: 1200,
                 bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                 colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!

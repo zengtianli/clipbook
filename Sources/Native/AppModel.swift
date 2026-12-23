@@ -33,21 +33,35 @@ final class AppModel: ObservableObject {
     private var settingsSubscriptions: Set<AnyCancellable> = []
     private(set) var watcher: PasteboardWatcher!
 
-    @Published var sidebar: SidebarSelection = .all { didSet { if sidebar != oldValue { page = 0; selection = []; reload() } } }
-    @Published var search = "" { didSet { if search != oldValue { page = 0; reload() } } }
+    @Published var sidebar: SidebarSelection = .all { didSet { if sidebar != oldValue { resetGrid(); reload() } } }
+    @Published var search = "" { didSet { if search != oldValue { resetGrid(preservingSelection: preserveSearchSelection); reload() } } }
+    private var preserveSearchSelection = false
     @Published private(set) var page = 0
     let pageSize = 120
 
     @Published private(set) var items: [ClipItem] = []
     @Published private(set) var total = 0
     @Published private(set) var totalAll = 0
-    @Published var selection: Set<Int64> = [] { didSet { refreshDetail(); if QuickPreview.shared.isVisible { QuickPreview.shared.refresh() } } }
+    @Published var selection: Set<Int64> = [] {
+        didSet {
+            guard selection != oldValue else { return }
+            let saved = detail.map { !selection.contains($0.id) || selection.count != 1
+                ? saveDraft(for: $0.id, automatically: true) : false } ?? false
+            if saved { reload() } else { refreshDetail() }
+            if QuickPreview.shared.isVisible { QuickPreview.shared.refresh() }
+        }
+    }
     private var anchorID: Int64?
     @Published var keyboardID: Int64?
     var gridColumns = 3
     private(set) var interfaceActive = true
-    struct Draft { var id: Int64; var text: String; var title: String; var rich: Bool }
-    var savedDraft: Draft?
+    struct Draft {
+        let original: ClipItem
+        var text: String
+        var title: String
+        var rich = false
+    }
+    @Published private(set) var drafts: [Int64: Draft] = [:]
     /// 单选时的详情条目（独立查一次，编辑保存后立即刷新）
     @Published private(set) var detail: ClipItem?
     @Published private(set) var detailCollections: Set<Int64> = []
@@ -67,7 +81,8 @@ final class AppModel: ObservableObject {
     private(set) var undoSteps: [UndoStep] = []
     struct UndoStep { let title: String; let run: () throws -> Void }
     /// 卡片正被拖出去：拖回 Clip 自己的窗口不算“拖进来”。
-    var draggingOut = false
+    var draggedIDs: Set<Int64> = []
+    var draggingOut: Bool { !draggedIDs.isEmpty }
     /// 收起主窗口（粘贴前要先让开）；AppDelegate 建窗口时接上。
     var hideWindowHandler: () -> Void = {}
     private var fileThumbFailed: Set<String> = []
@@ -77,10 +92,19 @@ final class AppModel: ObservableObject {
     /// 打开窗口前的前台 app —— 「粘贴」要把它拉回来
     /// 最近一个在前台的**别的** app —— 用 workspace 通知持续跟踪，不依赖打开窗口那一刻的前台是谁
     /// （用户若先用 AppleScript 激活本 app 再开窗口，那一刻前台已是本 app，会丢）。
-    private(set) var previousApp: NSRunningApplication?
-    private var promptedAccessibility: Bool {
-        get { UserDefaults.standard.bool(forKey: "promptedAccessibility") }
-        set { UserDefaults.standard.set(newValue, forKey: "promptedAccessibility") }
+    @Published private(set) var previousApp: NSRunningApplication?
+    @Published private(set) var accessibilityTrusted = Paster.accessibilityTrusted
+    func updateAccessibility() { accessibilityTrusted = Paster.accessibilityTrusted }
+
+    var pasteTarget: String { previousApp?.localizedName ?? String(localized: "前一个 app") }
+    var pasteActionTitle: String {
+        guard let app = previousApp, !app.isTerminated else { return String(localized: "复制") }
+        if accessibilityTrusted { return String(localized: "粘贴到 \(pasteTarget)") }
+        #if APP_STORE
+        return String(localized: "复制")
+        #else
+        return String(localized: "复制并切回 \(pasteTarget)")
+        #endif
     }
 
     #if !APP_STORE
@@ -180,8 +204,9 @@ final class AppModel: ObservableObject {
         guard interfaceActive else { return }
         do {
             let f = filter
-            items = try store.list(f, page: page, pageSize: pageSize)
             total = try store.count(f)
+            if page >= pageCount { page = pageCount - 1 }
+            items = try store.list(f, page: page, pageSize: pageSize)
             totalAll = try store.count()
             kindCounts = try store.kindCounts()
             appCounts = try store.appCounts()
@@ -192,8 +217,8 @@ final class AppModel: ObservableObject {
             notice = "读取失败：\(error)"
             items = []
         }
-        selection = selection.filter { id in items.contains { $0.id == id } }
-        refreshDetail()
+        let available = Set(selectedItems.map(\.id))
+        if available != selection { selection = available } else { refreshDetail() }
     }
 
     private func refreshDetail() {
@@ -204,9 +229,45 @@ final class AppModel: ObservableObject {
     }
 
     func setPage(_ p: Int) {
-        page = min(max(p, 0), pageCount - 1)
-        selection = []
+        let next = min(max(p, 0), pageCount - 1)
+        guard page != next else { return }
+        page = next
+        keyboardID = nil
         reload()
+    }
+
+    private func resetGrid(preservingSelection: Bool = false) {
+        page = 0
+        keyboardID = nil
+        anchorID = nil
+        if !preservingSelection { selection = [] }
+    }
+
+    func clearSearch() {
+        preserveSearchSelection = true
+        search = ""
+        preserveSearchSelection = false
+    }
+
+    func selectFirstResult() {
+        if let first = items.first { click(first.id, modifiers: []) }
+    }
+
+    /// A newly opened window starts at the first unpinned record in the current filter.
+    /// Searching keeps the current result selection, and the explicit Pinned filter keeps its first record.
+    func selectOnOpen() {
+        guard search.isEmpty else { return }
+        var pinned = filter
+        pinned.pinnedOnly = true
+        let offset = sidebar == .pinned ? 0 : ((try? store.count(pinned)) ?? 0)
+        page = min(offset / pageSize, pageCount - 1)
+        reload()
+        if items.indices.contains(offset % pageSize) { click(items[offset % pageSize].id, modifiers: []) }
+        else { selection = []; keyboardID = nil; anchorID = nil }
+    }
+
+    func selectForContextMenu(_ id: Int64) {
+        if !selection.contains(id) { click(id, modifiers: []) }
     }
 
     // MARK: - 选择
@@ -225,14 +286,17 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func selectAll() { selection = Set(items.map(\.id)) }
+    func selectAll() { selection.formUnion(items.map(\.id)) }
 
     /// Only called by the grid's native responder, never by text editors or the sidebar.
     @discardableResult
     func navigate(code: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
         guard modifiers.intersection([.command, .control, .option]).isEmpty else { return false }
         guard [123, 124, 125, 126, 115, 119, 116, 121, 53].contains(code) else { return false }
-        if code == 53 { selection = []; keyboardID = nil; return true }
+        if code == 53 {
+            if search.isEmpty { selection = []; keyboardID = nil; anchorID = nil } else { clearSearch() }
+            return true
+        }
         guard !items.isEmpty else { return true }
         let current = items.firstIndex { $0.id == keyboardID } ?? items.firstIndex { selection.contains($0.id) }
         let cols = max(1, gridColumns)
@@ -258,6 +322,8 @@ final class AppModel: ObservableObject {
     func gridKey(_ code: UInt16, _ modifiers: NSEvent.ModifierFlags, window: NSWindow?) -> Bool {
         let mods = modifiers.intersection([.command, .control, .option, .shift])
         switch code {
+        case 123 where mods == [.option], 124 where mods == [.option]:
+            setPage(page + (code == 123 ? -1 : 1)); return true
         case 49 where mods.isEmpty:
             toggleQuickLook(window: window); return true
         case 51 where mods.isEmpty || mods == [.command], 117 where mods.isEmpty:
@@ -387,7 +453,16 @@ final class AppModel: ObservableObject {
     /// 从这张卡片拖出去时带走什么：它在所选里就带走全部所选，否则只带它。和复制同一份（`Paster.objects`）。
     func dragObjects(from id: Int64) -> [NSPasteboardWriting]? {
         let list = selection.contains(id) ? selectedItems : items.filter { $0.id == id }
-        return Paster.objects(list, store: store, forDrag: true)
+        let objects = Paster.objects(list, store: store, forDrag: true)
+        if objects?.isEmpty == false { draggedIDs = Set(list.map(\.id)) }
+        return objects
+    }
+
+    @discardableResult
+    func addDraggedItems(to collection: Int64) -> Bool {
+        guard !draggedIDs.isEmpty else { return false }
+        add(draggedIDs, to: collection)
+        return true
     }
 
     /// 拖进窗口的东西记一条（`PasteboardWatcher.capture`：和复制同一个判断）。来源记为拖动时在前台的那个 App。
@@ -430,30 +505,32 @@ final class AppModel: ObservableObject {
 
     // MARK: - 动作
 
-    var selectedItems: [ClipItem] { items.filter { selection.contains($0.id) } }
-
-    @discardableResult
-    func copySelection(pasteboard: NSPasteboard = ProductIdentity.pasteboard) -> Bool {
-        let selected = selectedItems
-        guard !selected.isEmpty else { return false }
-        let change = Paster.write(selected, store: store, pasteboard: pasteboard)
-        guard change >= 0 else { notice = "复制失败：无法写入剪贴板或原文件不可读"; return false }
-        if pasteboard === NSPasteboard.general { watcher.suppressedChangeCount = change }
-        CopyFeedback.completed(success: pasteboard === NSPasteboard.general, enabled: settings.copySound, changeCount: change)
-        notice = "已复制 \(selected.count) 条记录"
-        return true
+    var selectedItems: [ClipItem] {
+        let visible = items.filter { selection.contains($0.id) }
+        let offPage = selection.subtracting(visible.map(\.id)).compactMap { try? store.item(id: $0) }
+        return (visible + offPage).sorted {
+            if $0.pinned != $1.pinned { return $0.pinned }
+            if $0.createdAt != $1.createdAt { return $0.createdAt > $1.createdAt }
+            return $0.id > $1.id
+        }
     }
 
     @discardableResult
-    func copy(_ item: ClipItem) -> Bool {
-        let pasteboard = ProductIdentity.pasteboard
-        let change = Paster.write(item, store: store, pasteboard: pasteboard)
+    func copySelection(pasteboard: NSPasteboard = ProductIdentity.pasteboard) -> Bool {
+        copy(selectedItems, to: pasteboard)
+    }
+
+    @discardableResult
+    func copy(_ item: ClipItem) -> Bool { copy([item], to: ProductIdentity.pasteboard) }
+
+    @discardableResult
+    private func copy(_ records: [ClipItem], to pasteboard: NSPasteboard) -> Bool {
+        guard !records.isEmpty else { return false }
+        let change = Paster.write(records, store: store, pasteboard: pasteboard)
         guard change >= 0 else { notice = "复制失败：无法写入剪贴板或原文件不可读"; return false }
-        watcher.suppressedChangeCount = change
+        if pasteboard === NSPasteboard.general { watcher.suppressedChangeCount = change }
         CopyFeedback.completed(success: pasteboard === NSPasteboard.general, enabled: settings.copySound, changeCount: change)
-        try? store.touch(item.id)
-        reload()
-        notice = "已复制到剪贴板"
+        notice = String(localized: "已复制 \(records.count) 条记录")
         return true
     }
 
@@ -475,9 +552,6 @@ final class AppModel: ObservableObject {
     /// 回车、双击：把所选贴到打开 Clip 之前那个 App（本人 2026-11-27 定）。一条走「粘贴」，几条先按复制的规矩并好再贴。
     @discardableResult
     func pasteSelection() -> Bool {
-        let list = selectedItems
-        guard !list.isEmpty else { return false }
-        if list.count == 1 { return paste(list[0], hideWindow: hideWindowHandler) }
         guard copySelection() else { return false }
         return switchBackAndPaste(hideWindow: hideWindowHandler)
     }
@@ -487,32 +561,34 @@ final class AppModel: ObservableObject {
             notice = "隔离演示：仅写入演示剪贴板"
             return false
         }
+        updateAccessibility()
         #if APP_STORE
-        guard Paster.accessibilityTrusted else {
-            notice = "已复制到剪贴板，请切回目标应用按 ⌘V；自动粘贴需要授权"
+        guard accessibilityTrusted else {
+            notice = String(localized: "已复制到剪贴板，请切回目标应用按 ⌘V；自动粘贴需要授权")
             return false
         }
         #endif
-        hideWindow()
-        if let app = previousApp {
-            // macOS 14+ 协作式激活：必须用 activate(from:)「把激活权交出去」，裸 activate() 拉不动别的 app（2026-09-05 实测）
-            NSApp.yieldActivation(to: app)
-            app.activate(from: .current, options: [])
-        }
-        guard Paster.accessibilityTrusted else {
-            // 没授权：内容已在剪贴板、原 app 已拉回前台，用户按一下 ⌘V 即可；系统授权提示一辈子只弹一次，之后去设置里点
-            if !promptedAccessibility { promptedAccessibility = true; Paster.promptAccessibility() }
-            notice = "已复制并切回 \(previousApp?.localizedName ?? "原 app")；授权「辅助功能」后才会自动粘贴"
+        guard let app = previousApp, !app.isTerminated else {
+            notice = String(localized: "已复制到剪贴板，请在目标应用按 ⌘V。")
             return false
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { _ = Paster.sendCommandV() }
+        hideWindow()
+        // macOS 14+ 协作式激活：必须用 activate(from:)「把激活权交出去」，裸 activate() 拉不动别的 app（2026-09-05 实测）
+        NSApp.yieldActivation(to: app)
+        app.activate(from: .current, options: [])
+        guard accessibilityTrusted else { return false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier {
+                _ = Paster.sendCommandV()
+            }
+        }
         return true
     }
 
     /// 删除（⌫、右键、批量条、详情里的按钮都走这里）：不弹框，挪进废纸篓，底部说删了几条、能撤（本人 2026-11-27 定）。
     func delete(_ ids: Set<Int64>) {
         guard !ids.isEmpty else { return }
-        let ordered = items.map(\.id).filter(ids.contains) + ids.filter { id in !items.contains { $0.id == id } }
+        let ordered = ids.sorted()
         do {
             let gone = try store.moveToTrash(ordered)
             if !gone.isEmpty {
@@ -537,6 +613,7 @@ final class AppModel: ObservableObject {
     }
 
     private func pushUndo(_ title: String, _ run: @escaping () throws -> Void) {
+        undoOffer = nil
         undoSteps.append(UndoStep(title: title, run: run))
         if undoSteps.count > 50 { undoSteps.removeFirst(undoSteps.count - 50) }
     }
@@ -553,16 +630,36 @@ final class AppModel: ObservableObject {
 
     func togglePin(_ item: ClipItem) {
         let id = item.id, was = item.pinned
-        mutate { try store.setPinned(id, !was) }
-        pushUndo(was ? "取消置顶" : "置顶") { [weak self] in try self?.store.setPinned(id, was) }
+        do {
+            try store.setPinned(id, !was)
+            reload()
+            pushUndo(was ? "取消置顶" : "置顶") { [weak self] in try self?.store.setPinned(id, was) }
+        } catch { notice = "操作失败：\(error)" }
     }
 
-    func saveText(_ item: ClipItem, text: String) {
+    func draft(for item: ClipItem) -> Draft {
+        drafts[item.id] ?? Draft(original: item, text: item.text, title: item.title)
+    }
+
+    func changeDraft(_ item: ClipItem, _ change: (inout Draft) -> Void) {
+        var draft = draft(for: item)
+        change(&draft)
+        drafts[item.id] = draft.text == draft.original.text && draft.title == draft.original.title && !draft.rich ? nil : draft
+    }
+
+    @discardableResult
+    func saveDraft(for id: Int64, automatically: Bool = false) -> Bool {
+        guard let draft = drafts[id] else { return false }
+        if automatically && (!draft.original.kind.isTextFamily || draft.rich) { return false }
+        let text = draft.rich || draft.text != draft.original.text ? draft.text : nil
+        let title = draft.title == draft.original.title ? nil : draft.title
         do {
-            _ = try store.updateText(item.id, text: text)
-            reload()
+            try store.saveDraft(draft.original, text: text, title: title, automatically: automatically)
+            drafts[id] = nil
             notice = "已保存"
-        } catch { notice = "保存失败：\(error)" }
+            if !automatically { reload() }
+            return true
+        } catch { notice = "保存失败：\(error)"; return false }
     }
 
     func saveAsNew(from item: ClipItem, text: String) {
@@ -572,10 +669,6 @@ final class AppModel: ObservableObject {
             selection = [it.id]
             notice = "已另存为新条目"
         } catch { notice = "另存失败：\(error)" }
-    }
-
-    func setTitle(_ item: ClipItem, _ title: String) {
-        mutate { try store.setTitle(item.id, title) }
     }
 
     func apply(_ t: Transform, to item: ClipItem) {
@@ -592,12 +685,18 @@ final class AppModel: ObservableObject {
     }
 
     func merge(_ ids: [Int64]) {
-        if let refusal = ClipRules.mergeRefusal(ids.compactMap { try? store.item(id: $0) }) { notice = "合并失败：\(refusal)"; return }
         do {
-            let it = try store.merge(ids)
+            let result = try store.mergeForUndo(ids)
             reload()
-            selection = [it.id]
-            notice = "已合并成一条"
+            selection = [result.item.id]
+            if result.created {
+                pushUndo("合并") { [weak self] in
+                    guard let self else { return }
+                    try self.store.undoMerge(result.item)
+                    self.selection = Set(ids)
+                }
+            }
+            notice = result.created ? "已合并成一条" : "已存在相同的合并结果"
         } catch { notice = "合并失败：\(error)" }
     }
 
@@ -630,12 +729,14 @@ final class AppModel: ObservableObject {
     }
 
     func add(_ ids: Set<Int64>, to collection: Int64) {
-        let added = ids.filter { !(collectionMap[$0] ?? []).contains(collection) }
-        mutate { try store.add(Array(ids), to: collection) }
-        guard !added.isEmpty else { return }
-        pushUndo("加入收藏夹") { [weak self] in
-            for id in added { try self?.store.remove(id, from: collection) }
-        }
+        do {
+            let added = try store.addForUndo(ids, to: collection)
+            reload()
+            notice = String(localized: "已加入 \(added.count) 条")
+            if !added.isEmpty {
+                pushUndo("加入收藏夹") { [weak self] in try self?.store.remove(added, from: collection) }
+            }
+        } catch { notice = "操作失败：\(error)" }
     }
     func remove(_ id: Int64, from collection: Int64) { mutate { try store.remove(id, from: collection) } }
 
@@ -738,5 +839,17 @@ extension Color {
             return Color(.sRGB, red: nums[0] / 255, green: nums[1] / 255, blue: nums[2] / 255, opacity: nums.count > 3 ? nums[3] : 1)
         }
         return nil
+    }
+}
+
+extension ClipItem.Kind {
+    var groupColor: Color {
+        switch self {
+        case .image: return .purple
+        case .file: return .teal
+        case .link: return .blue
+        case .code: return .orange
+        default: return .clear
+        }
     }
 }

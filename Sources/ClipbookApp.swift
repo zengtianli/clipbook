@@ -221,6 +221,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         edit.addItem(withTitle: String(localized: "快速查看"), action: #selector(GridKeyboard.Responder.toggleQuickLook(_:)), keyEquivalent: "y")
         let find = edit.addItem(withTitle: String(localized: "查找…"), action: #selector(menuFind), keyEquivalent: "f")
         find.target = self
+        let save = edit.addItem(withTitle: String(localized: "保存"), action: #selector(menuSave), keyEquivalent: "s")
+        save.target = self
         editItem.submenu = edit
 
         let actionsItem = NSMenuItem(); main.addItem(actionsItem)
@@ -418,6 +420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
     @objc private func menuFind() { perform(.search) }
+    @objc private func menuSave() { perform(.save) }
     @objc private func menuAction(_ sender: NSMenuItem) {
         if let raw = sender.representedObject as? String, let action = ClipAction(rawValue: raw) { perform(action) }
     }
@@ -438,11 +441,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         default:
             guard NSApp.keyWindow === window else { return }
             switch action {
-            case .paste: if let item = model.detail { model.paste(item, hideWindow: { self.hideWindow() }) }
+            case .paste: _ = model.pasteSelection()
             case .pin: if let item = model.detail { model.togglePin(item) }
             case .delete: model.deleteSelection()
             case .selectAll: model.selectAll()
-            case .save: NotificationCenter.default.post(name: ClipAction.requested, object: action)
+            case .save: if let id = model.detail?.id { model.saveDraft(for: id) }
             default: break
             }
         }
@@ -455,6 +458,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         shortcuts.suspend()
+        try? FileManager.default.removeItem(at: Paster.dragDirectory)
         if let home = Boot.laneHome {
             try? FileManager.default.removeItem(at: home)
             AppPreferences.defaults.removePersistentDomain(forName: AppPreferences.domain)
@@ -489,11 +493,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func installInterface() {
         guard window.contentView == nil else { return }
         AppModel.shared.resumeInterface()
+        AppModel.shared.selectOnOpen()
         window.contentView = NSHostingView(rootView: MainView(model: AppModel.shared, hideWindow: { [weak self] in self?.hideWindow() }))
         AppModel.shared.hideWindowHandler = { [weak self] in self?.hideWindow() }
     }
 
     func showWindow() {
+        AppModel.shared.updateAccessibility()
         installInterface()
         if LaneSignal.quiet { return }
         if ProductIdentity.backgroundPreview {

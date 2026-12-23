@@ -5,52 +5,25 @@ import AppKit
 struct DetailPane: View {
     @ObservedObject var model: AppModel
     let hideWindow: () -> Void
-    @State private var draft = ""
-    @State private var titleDraft = ""
-    @State private var editingRich = false
-    @State private var loadedID: Int64?
-
     var body: some View {
         Group {
-            if let item = model.detail {
-                content(item)
-                    .onAppear { load(item) }
-                    .onChange(of: item.id) { _, _ in load(item) }
-                    .onChange(of: item.text) { _, new in if !dirty(item) { draft = new } }
-            } else if model.selection.count > 1 {
-                ContentUnavailableView("已选 \(model.selection.count) 条", systemImage: "square.stack.3d.up", description: Text("按 ⌘C 或点击上方「复制」可复制全部所选内容，也可删除、加入收藏夹或合并"))
+            if let item = model.detail { content(item).id(item.id) }
+            else if model.selection.count > 1 {
+                ContentUnavailableView("已选 \(model.selection.count) 条", systemImage: "square.stack.3d.up",
+                                       description: Text("按 ⌘C 或使用网格底部的批量操作。"))
             } else {
                 ContentUnavailableView("选一条看看", systemImage: "cursorarrow.click", description: Text("单击选中，空格预览，双击贴回，右键更多"))
             }
         }
         .frame(minWidth: 320)
-        .onDisappear {
-            if let id = loadedID { model.savedDraft = .init(id: id, text: draft, title: titleDraft, rich: editingRich) }
-        }
-        .onChange(of: draft) { _, _ in rememberDraft() }
-        .onChange(of: titleDraft) { _, _ in rememberDraft() }
-        .onChange(of: editingRich) { _, _ in rememberDraft() }
         .onReceive(NotificationCenter.default.publisher(for: ClipAction.requested)) { note in
-            if note.object as? ClipAction == .save, let item = model.detail, item.kind.editable { save(item) }
+            if note.object as? ClipAction == .save, let id = model.detail?.id { model.saveDraft(for: id) }
         }
     }
 
-    private func load(_ item: ClipItem) {
-        if let saved = model.savedDraft, saved.id == item.id {
-            draft = saved.text; titleDraft = saved.title; editingRich = saved.rich; loadedID = item.id
-            model.savedDraft = nil
-            return
-        }
-        draft = item.text
-        titleDraft = item.title
-        editingRich = false
-        loadedID = item.id
-    }
-
-    private func dirty(_ item: ClipItem) -> Bool { draft != item.text }
-
-    private func rememberDraft() {
-        if let id = loadedID { model.savedDraft = .init(id: id, text: draft, title: titleDraft, rich: editingRich) }
+    private func textBinding(_ item: ClipItem, _ key: WritableKeyPath<AppModel.Draft, String>) -> Binding<String> {
+        Binding(get: { model.draft(for: item)[keyPath: key] },
+                set: { value in model.changeDraft(item) { $0[keyPath: key] = value } })
     }
 
     @ViewBuilder
@@ -59,10 +32,10 @@ struct DetailPane: View {
             header(item)
             Divider()
             VStack(alignment: .leading, spacing: 10) {
-                TextField("标题（留空用正文首行）", text: $titleDraft)
+                TextField("标题（留空用正文首行）", text: textBinding(item, \.title))
                     .accessibilityIdentifier("detail.title")
                     .textFieldStyle(.roundedBorder)
-                    .onSubmit { model.setTitle(item, titleDraft) }
+                    .onSubmit { model.saveDraft(for: item.id) }
                 body(item)
             }
             .padding(14)
@@ -140,7 +113,7 @@ struct DetailPane: View {
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-        case .richText where !editingRich:
+        case .richText where !model.draft(for: item).rich:
             VStack(alignment: .leading, spacing: 6) {
                 ScrollView {
                     if let a = model.richText(item) {
@@ -151,11 +124,11 @@ struct DetailPane: View {
                 }
                 .padding(8).background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.1)))
-                Button("编辑（保存后变纯文本）") { editingRich = true }.controlSize(.small)
+                Button("编辑（保存后变纯文本）") { model.changeDraft(item) { $0.rich = true } }.controlSize(.small)
             }
         case .color:
             VStack(alignment: .leading, spacing: 10) {
-                RoundedRectangle(cornerRadius: 8).fill(Color.fromColorString(draft) ?? .gray).frame(height: 80)
+                RoundedRectangle(cornerRadius: 8).fill(Color.fromColorString(model.draft(for: item).text) ?? .gray).frame(height: 80)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.15)))
                 editor(item)
             }
@@ -168,18 +141,19 @@ struct DetailPane: View {
     }
 
     private func editor(_ item: ClipItem) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            TextEditor(text: $draft)
+        let draft = model.draft(for: item).text
+        return VStack(alignment: .leading, spacing: 4) {
+            TextEditor(text: textBinding(item, \.text))
                 .accessibilityIdentifier("detail.body")
                 .font(.system(size: 13, design: item.kind == .code ? .monospaced : .default))
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(dirty(item) ? Color.accentColor : Color.primary.opacity(0.1)))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(model.drafts[item.id] != nil ? Color.accentColor : Color.primary.opacity(0.1)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack {
                 Text("\(draft.count) 字").font(.caption).foregroundStyle(.secondary)
-                if dirty(item) { Text("· 有未保存的修改").font(.caption).foregroundStyle(Color.accentColor) }
+                if model.drafts[item.id] != nil { Text("· 有未保存的修改").font(.caption).foregroundStyle(Color.accentColor) }
                 Spacer()
                 Menu("转换") {
                     ForEach(Transform.options(for: item.kind)) { t in
@@ -192,11 +166,12 @@ struct DetailPane: View {
     }
 
     private func actions(_ item: ClipItem) -> some View {
-        HStack(spacing: 8) {
+        let draft = model.draft(for: item).text
+        return HStack(spacing: 8) {
             if item.kind.editable {
-                Button("保存") { save(item) }
+                Button("保存") { model.saveDraft(for: item.id) }
                     .accessibilityIdentifier("save")
-                    .disabled(!(dirty(item) || titleDraft != item.title || (item.kind == .richText && editingRich)))
+                    .disabled(model.drafts[item.id] == nil)
                 Button("另存") { model.saveAsNew(from: item, text: draft) }.accessibilityIdentifier("saveAsNew").help("保留原条目，把当前内容另存成一条新的").disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             if item.kind == .image { Button("导出…") { model.exportImage(item) } }
@@ -204,7 +179,7 @@ struct DetailPane: View {
             if item.kind == .link { Button("打开") { if let u = URL(string: item.text.trimmingCharacters(in: .whitespacesAndNewlines)) { NSWorkspace.shared.open(u) } } }
             Spacer()
             Button("复制") { model.copy(item) }.accessibilityIdentifier("copy")
-            Button("粘贴") { model.paste(item, hideWindow: hideWindow) }.accessibilityIdentifier("paste")
+            Button(model.accessibilityTrusted ? String(localized: "粘贴") : model.pasteActionTitle) { model.paste(item, hideWindow: hideWindow) }.accessibilityIdentifier("paste")
                 .help("粘贴到打开窗口前的 app：\(model.previousApp?.localizedName ?? String(localized: "无"))；需要「辅助功能」授权")
             Menu {
                 Button(item.pinned ? String(localized: "取消置顶") : String(localized: "置顶")) { model.togglePin(item) }
@@ -226,9 +201,4 @@ struct DetailPane: View {
         .padding(.horizontal, 14).padding(.vertical, 10)
     }
 
-    private func save(_ item: ClipItem) {
-        if titleDraft != item.title { model.setTitle(item, titleDraft) }
-        if dirty(item) || (item.kind == .richText && editingRich) { model.saveText(item, text: draft) }
-        editingRich = false
-    }
 }

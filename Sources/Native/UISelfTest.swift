@@ -273,7 +273,8 @@ enum UISelfTest {
 
             // Edit and save re-classifies.
             let editable = model.items.first { $0.text == "短句" }!
-            model.saveText(editable, text: "https://edited.example/page")
+            model.changeDraft(editable) { $0.text = "https://edited.example/page" }
+            model.saveDraft(for: editable.id)
             let edited = try model.store.item(id: editable.id)
             report.check(edited?.kind == .link && edited?.text == "https://edited.example/page", "save_text_reclassifies")
 
@@ -299,7 +300,8 @@ enum UISelfTest {
             // Hide/show the interface the way AppDelegate.hideWindow/showWindow do, minus ordering.
             let keep = Set(model.items.prefix(2).map(\.id))
             model.selection = keep
-            model.savedDraft = .init(id: keep.first!, text: "未保存的草稿", title: "", rich: false)
+            let draftItem = model.items.first { keep.contains($0.id) }!
+            model.changeDraft(draftItem) { $0.text = "未保存的草稿" }
             main.contentView = nil
             model.suspendInterface()
             let suspended = !model.interfaceActive && Set(model.items.map(\.id)) == keep
@@ -311,7 +313,7 @@ enum UISelfTest {
             AcceptanceReport.settle(0.4)
             report.check(suspended && frozen, "suspend_interface_releases_page", "暂停后仅保留所选 \(keep.count) 条")
             report.check(model.interfaceActive && model.selection == keep && model.items.contains { $0.text == "隐藏期间的新复制" }
-                         && model.savedDraft?.text == "未保存的草稿", "resume_interface_keeps_selection_and_draft")
+                         && model.drafts[draftItem.id]?.text == "未保存的草稿", "resume_interface_keeps_selection_and_draft")
 
             // Settings: production SettingsView with the production ClipShortcuts, backend recorded.
             let backend = RecordingKeyBackend()

@@ -5,20 +5,23 @@ struct MainView: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var settings = AppSettings.shared
     let hideWindow: () -> Void
-    @State private var columns = NavigationSplitViewVisibility.all
-
+    @AppStorage("split.clip.library.detail.collapsed", store: AppPreferences.defaults) private var detailCollapsed = false
     var body: some View {
-        NavigationSplitView(columnVisibility: $columns) {
+        SplitPane(key: "clip.library.sidebar", minWidth: 180, idealWidth: 210,
+                  maxWidth: .greatestFiniteMagnitude, otherMinWidth: detailCollapsed ? 450 : 767) {
             SidebarView(model: model)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
-        } content: {
-            GridPane(model: model, hideWindow: hideWindow)
-                .navigationSplitViewColumnWidth(min: 440, ideal: 620)
-        } detail: {
-            DetailPane(model: model, hideWindow: hideWindow)
-                .navigationSplitViewColumnWidth(min: 320, ideal: 400)
+        } trailing: {
+            SplitPane(key: "clip.library.detail", edge: .trailing, minWidth: 320, idealWidth: 400,
+                      maxWidth: .greatestFiniteMagnitude, otherMinWidth: 447) {
+                GridPane(model: model, hideWindow: hideWindow)
+            } trailing: {
+                DetailPane(model: model, hideWindow: hideWindow)
+            }
         }
-        .navigationSplitViewStyle(.balanced)
+        .defaultAppStorage(AppPreferences.defaults)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.updateAccessibility()
+        }
         .task { LaneSignal.applyWindowFrame() }
         .task(id: model.items.isEmpty) {
             guard !model.items.isEmpty else { return }

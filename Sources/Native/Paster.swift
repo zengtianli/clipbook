@@ -107,9 +107,8 @@ enum Paster {
         return entry
     }
 
-    static var dragDirectory: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("cyou.tianli.clipbook-drag", isDirectory: true)
-    }
+    static let dragDirectory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("cyou.tianli.clipbook-drag-\(UUID().uuidString)", isDirectory: true)
 
     /// 拖出去的图片落成一个有名字的文件（“图片 506×296.png”，有标题用标题），放在每条自己的临时目录里，同名不打架。
     static func dragFile(_ item: ClipItem, data: Data) -> URL? {

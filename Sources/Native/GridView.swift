@@ -6,31 +6,23 @@ import UniformTypeIdentifiers
 struct GridPane: View {
     @ObservedObject var model: AppModel
     let hideWindow: () -> Void
-    @FocusState private var searchFocused: Bool
     @State private var dropTargeted = false
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.selection.count > 1 { batchBar; Divider() }
             ScrollViewReader { proxy in
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 176, maximum: 260), spacing: 12)], spacing: 12) {
                     ForEach(model.items) { item in
-                        CardView(item: item, model: model, selected: model.selection.contains(item.id))
-                            .overlay(ClickCatcher(onClick: { flags, count in
-                                // 双击和回车一样：贴到前一个 App（本人 2026-11-27 定）
-                                if count == 2 { model.pasteSelection() } else { model.click(item.id, modifiers: flags) }
-                            }, onKey: { model.gridKey($0.keyCode, $0.modifierFlags, window: $0.window) },
-                               dragObjects: { model.dragObjects(from: item.id) },
-                               onDrag: { model.draggingOut = $0 },
-                               accessibilityLabel: String(localized: "选择\(L10n.display(item.kind.label))：\(item.title.isEmpty ? String(item.text.prefix(60)) : item.title)")))
+                        GridCard(item: item, model: model, onKey: handleGridKey)
                             .id(item.id)
-                            .contextMenu { ItemMenu(item: item, model: model, hideWindow: hideWindow) }
                     }
                 }
                 .padding(14)
+                .padding(.bottom, model.selection.count > 1 ? 36 : 0)
+                .id("grid.page.start")
             }
-            .background(GridKeyboard(onKey: { model.gridKey($0.keyCode, $0.modifierFlags, window: $0.window) },
+            .background(GridKeyboard(onKey: handleGridKey,
                                      onCommand: { model.gridCommand($0, window: $1) }, canCommand: { model.canGridCommand($0) }))
             .onDrop(of: ClipDrop.types, delegate: ClipDrop(model: model, targeted: $dropTargeted))
             .overlay {
@@ -45,8 +37,14 @@ struct GridPane: View {
                 Color.clear.onAppear { updateColumns(geo.size.width) }
                     .onChange(of: geo.size.width) { _, width in updateColumns(width) }
             })
-            .onChange(of: model.keyboardID) { _, id in
+            .onChange(of: model.keyboardID, initial: true) { _, id in
                 if let id { proxy.scrollTo(id) }
+            }
+            .onChange(of: model.page) { _, _ in
+                if model.keyboardID == nil { proxy.scrollTo("grid.page.start", anchor: .top) }
+            }
+            .overlay(alignment: .bottom) {
+                if model.selection.count > 1 { batchBar }
             }
             .overlay {
                 if model.items.isEmpty {
@@ -76,8 +74,21 @@ struct GridPane: View {
         }
         .frame(minWidth: 440)
         .onReceive(NotificationCenter.default.publisher(for: ClipAction.requested)) { note in
-            if note.object as? ClipAction == .search { searchFocused = true }
+            if note.object as? ClipAction == .search, let window = NSApp.keyWindow,
+               let field = GridSearch.Field.find(in: window.contentView) { window.makeFirstResponder(field) }
         }
+    }
+
+    private func handleGridKey(_ event: NSEvent) -> Bool {
+        if model.gridKey(event.keyCode, event.modifierFlags, window: event.window) { return true }
+        guard event.modifierFlags.intersection([.command, .control]).isEmpty,
+              let character = event.charactersIgnoringModifiers?.unicodeScalars.first,
+              character.value < 0xF700 || character.value > 0xF8FF,
+              !CharacterSet.controlCharacters.contains(character),
+              let window = event.window, let field = GridSearch.Field.find(in: window.contentView),
+              window.makeFirstResponder(field), let editor = field.currentEditor() else { return false }
+        editor.keyDown(with: event)
+        return true
     }
 
     private func updateColumns(_ width: CGFloat) {
@@ -86,7 +97,8 @@ struct GridPane: View {
 
     private var batchBar: some View {
         // English labels run wider than the Chinese ones: tighter spacing keeps every action whole at the minimum width.
-        HStack(spacing: 8) {
+        let selected = model.selectedItems
+        return HStack(spacing: 8) {
             Text("已选 \(model.selection.count) 条").font(.callout.weight(.medium))
             Button("复制") { model.copySelection() }.accessibilityIdentifier("batchCopy")
             Button("全选本页") { model.selectAll() }.accessibilityIdentifier("selectAll")
@@ -96,8 +108,8 @@ struct GridPane: View {
             }
             .fixedSize()  // "Add to Collection" is wider than 加入收藏夹: keep the menu title whole
             .accessibilityIdentifier("batchAddToCollection")
-            Button("合并成一条") { model.merge(model.items.filter { model.selection.contains($0.id) }.map(\.id)) }
-                .disabled(ClipRules.mergeRefusal(model.items.filter { model.selection.contains($0.id) }) != nil)
+            Button("合并成一条") { model.merge(selected.map(\.id)) }
+                .disabled(ClipRules.mergeRefusal(selected) != nil)
                 .accessibilityIdentifier("merge")
             Button("删除", role: .destructive) { model.deleteSelection() }.accessibilityIdentifier("batchDelete")
             Spacer()
@@ -105,73 +117,187 @@ struct GridPane: View {
         }
         .controlSize(.small)
         .padding(.horizontal, 14).padding(.vertical, 8)
-        .background(.bar)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9))
+        .padding(.horizontal, 10).padding(.bottom, 5)
     }
 
     private var bottomBar: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("搜索正文、标题、来源、图中文字", text: $model.search).textFieldStyle(.plain)
-                    .focused($searchFocused).accessibilityIdentifier("search")
-                    // Esc：清空搜索、回到网格（照访达的搜索框）
-                    .onExitCommand {
-                        model.search = ""; searchFocused = false
-                        if let w = NSApp.keyWindow, let grid = GridKeyboard.Responder.find(in: w.contentView) { w.makeFirstResponder(grid) }
-                    }
-                if !model.search.isEmpty {
-                    Button { model.search = "" } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.secondary)
-                        .accessibilityIdentifier("search.clear")
+        VStack(alignment: .leading, spacing: 4) {
+            if !model.accessibilityTrusted {
+                HStack(spacing: 6) {
+                    Image(systemName: "info.circle")
+                    #if APP_STORE
+                    Text("自动粘贴未开启。回车复制，切回后按 ⌘V。")
+                    #else
+                    Text("自动粘贴未开启。回车复制并切回，再按 ⌘V。")
+                    #endif
+                    Button("去授权…") { Paster.promptAccessibility() }.buttonStyle(.link)
                 }
+                .font(.caption).foregroundStyle(.secondary)
+                .accessibilityIdentifier("pastePermission")
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 7))
-            .frame(maxWidth: 360)
-            Spacer()
-            Text("\(model.total) 条").foregroundStyle(.secondary).font(.callout).monospacedDigit()
-            if model.pageCount > 1 {
-                HStack(spacing: 4) {
-                    Button { model.setPage(model.page - 1) } label: { Image(systemName: "chevron.left") }.disabled(model.page == 0)
-                        .accessibilityIdentifier("grid.previousPage")
-                    Text("\(model.page + 1) / \(model.pageCount)").font(.callout).monospacedDigit()
-                    Button { model.setPage(model.page + 1) } label: { Image(systemName: "chevron.right") }.disabled(model.page >= model.pageCount - 1)
-                        .accessibilityIdentifier("grid.nextPage")
+            HStack(spacing: 10) {
+                GridSearch(model: model)
+                    .frame(maxWidth: 360)
+                Spacer()
+                Text("\(model.total) 条").foregroundStyle(.secondary).font(.callout).monospacedDigit()
+                if model.pageCount > 1 {
+                    HStack(spacing: 4) {
+                        Button { model.setPage(model.page - 1) } label: { Image(systemName: "chevron.left") }.disabled(model.page == 0)
+                            .accessibilityIdentifier("grid.previousPage").help("上一页（⌥←）")
+                        Text("\(model.page + 1) / \(model.pageCount)").font(.callout).monospacedDigit()
+                        Button { model.setPage(model.page + 1) } label: { Image(systemName: "chevron.right") }.disabled(model.page >= model.pageCount - 1)
+                            .accessibilityIdentifier("grid.nextPage").help("下一页（⌥→）")
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
     }
 }
 
-/// 右键菜单（网格卡片与详情共用）
-struct ItemMenu: View {
+/// Use the native search field editor for input methods, including the first key forwarded by the grid.
+struct GridSearch: NSViewRepresentable {
+    @ObservedObject var model: AppModel
+
+    func makeCoordinator() -> Coordinator { Coordinator(model: model) }
+    func makeNSView(context: Context) -> Field {
+        let field = Field()
+        field.placeholderString = String(localized: "搜索正文、标题、来源、图中文字")
+        field.setAccessibilityIdentifier("search")
+        field.setAccessibilityLabel(field.placeholderString)
+        field.delegate = context.coordinator
+        return field
+    }
+
+    func updateNSView(_ field: Field, context: Context) {
+        if field.stringValue != model.search { field.stringValue = model.search }
+    }
+
+    final class Field: NSSearchField {
+        static func find(in view: NSView?) -> Field? {
+            guard let view else { return nil }
+            if let field = view as? Field { return field }
+            return view.subviews.lazy.compactMap { find(in: $0) }.first
+        }
+    }
+
+    @MainActor final class Coordinator: NSObject, NSSearchFieldDelegate {
+        let model: AppModel
+        init(model: AppModel) { self.model = model }
+
+        func controlTextDidChange(_ note: Notification) {
+            if let field = note.object as? NSSearchField { model.search = field.stringValue }
+        }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+            guard !textView.hasMarkedText(), let window = control.window else { return false }
+            let grid = GridKeyboard.Responder.find(in: window.contentView)
+            switch command {
+            case #selector(NSResponder.cancelOperation(_:)):
+                model.clearSearch()
+                window.makeFirstResponder(grid)
+            case #selector(NSResponder.moveDown(_:)):
+                model.selectFirstResult()
+                window.makeFirstResponder(grid)
+            case #selector(NSResponder.insertNewline(_:)):
+                guard !model.items.isEmpty else { return true }
+                model.selectFirstResult()
+                window.makeFirstResponder(grid)
+                model.pasteSelection()
+            default: return false
+            }
+            return true
+        }
+    }
+}
+
+private struct GridCard: View {
     let item: ClipItem
     @ObservedObject var model: AppModel
-    let hideWindow: () -> Void
+    let onKey: (NSEvent) -> Bool
+    @State private var hovered = false
 
     var body: some View {
-        Button("快速查看") {
-            if !model.selection.contains(item.id) { model.click(item.id, modifiers: []) }
-            model.toggleQuickLook(window: NSApp.keyWindow)
-        }
-        Divider()
-        Button("复制") { model.copy(item) }
-        Button("粘贴到 \(model.previousApp?.localizedName ?? String(localized: "前一个 app"))") { model.paste(item, hideWindow: hideWindow) }
-        Button(item.pinned ? String(localized: "取消置顶") : String(localized: "置顶")) { model.togglePin(item) }
-        Menu("加入收藏夹") {
-            ForEach(model.collections) { c in Button(c.name) { model.add([item.id], to: c.id) } }
-            if model.collections.isEmpty { Text("还没有收藏夹") }
-        }
-        if item.kind == .file {
-            Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting(item.filePaths.map { URL(fileURLWithPath: $0) }) }
-        }
-        if item.kind == .link {
-            Button("在浏览器打开") { if let u = URL(string: item.text.trimmingCharacters(in: .whitespacesAndNewlines)) { NSWorkspace.shared.open(u) } }
-        }
-        Divider()
-        Button("删除", role: .destructive) { model.delete(model.selection.contains(item.id) ? model.selection : [item.id]) }
+        CardView(item: item, model: model, selected: model.selection.contains(item.id))
+            .overlay(ClickCatcher(onClick: { flags, count in
+                if count == 2 { model.pasteSelection() } else { model.click(item.id, modifiers: flags) }
+            }, onKey: onKey, dragObjects: { model.dragObjects(from: item.id) },
+               onDrag: { if !$0 { model.draggedIDs = [] } },
+               isSelected: { model.selection.contains(item.id) }, contextMenu: contextMenu,
+               accessibilityLabel: String(localized: "选择\(L10n.display(item.kind.label))：\(item.title.isEmpty ? String(item.text.prefix(60)) : item.title)")))
+            .overlay(alignment: .topTrailing) {
+                if hovered {
+                    HStack(spacing: 8) {
+                        cardButton(model.accessibilityTrusted ? "arrow.turn.down.left" : "document.on.clipboard",
+                                   label: model.pasteActionTitle) { model.paste(item, hideWindow: model.hideWindowHandler) }
+                        cardButton("document.on.document", label: String(localized: "复制")) { model.copy(item) }
+                        cardButton(item.pinned ? "pin.slash" : "pin", label: pinTitle) { model.togglePin(item) }
+                    }
+                    .padding(5).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                    .padding(4)
+                }
+            }
+            .onHover { hovered = $0 }
     }
+
+    private var pinTitle: String { item.pinned ? String(localized: "取消置顶") : String(localized: "置顶") }
+
+    private func cardButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 18, height: 18) }
+            .buttonStyle(.borderless).help(label).accessibilityLabel(label)
+    }
+
+    private func contextMenu() -> NSMenu {
+        model.selectForContextMenu(item.id)
+        model.updateAccessibility()
+        let ids = model.selection
+        let selected = model.selectedItems
+        let menu = NSMenu()
+        menu.addItem(ClipMenuItem(String(localized: "快速查看")) { model.toggleQuickLook(window: NSApp.keyWindow) })
+        let copyTitle = ids.count == 1 ? String(localized: "复制") : String(localized: "复制 \(ids.count) 条")
+        menu.addItem(ClipMenuItem(copyTitle) { model.copySelection() })
+        menu.addItem(ClipMenuItem(model.pasteActionTitle) { model.pasteSelection() })
+        if ids.count == 1 { menu.addItem(ClipMenuItem(pinTitle) { model.togglePin(item) }) }
+        let folderTitle = String(localized: "加入收藏夹")
+        let folderMenu = NSMenu(title: folderTitle)
+        for folder in model.collections {
+            folderMenu.addItem(ClipMenuItem(folder.name) { model.add(ids, to: folder.id) })
+        }
+        if !model.collections.isEmpty {
+            let folders = NSMenuItem(title: folderTitle, action: nil, keyEquivalent: "")
+            folders.submenu = folderMenu
+            menu.addItem(folders)
+        }
+        if ids.count > 1, ClipRules.mergeRefusal(selected) == nil {
+            menu.addItem(ClipMenuItem(String(localized: "合并成一条")) { model.merge(selected.map(\.id)) })
+        }
+        if ids.count == 1, item.kind == .file {
+            menu.addItem(ClipMenuItem(String(localized: "在 Finder 中显示")) {
+                NSWorkspace.shared.activateFileViewerSelecting(item.filePaths.map { URL(fileURLWithPath: $0) })
+            })
+        }
+        if ids.count == 1, item.kind == .link,
+           let url = URL(string: item.text.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            menu.addItem(ClipMenuItem(String(localized: "在浏览器打开")) { NSWorkspace.shared.open(url) })
+        }
+        menu.addItem(.separator())
+        let deleteTitle = ids.count == 1 ? String(localized: "删除") : String(localized: "删除 \(ids.count) 条")
+        menu.addItem(ClipMenuItem(deleteTitle) { model.delete(ids) })
+        return menu
+    }
+}
+
+private final class ClipMenuItem: NSMenuItem {
+    let perform: () -> Void
+    init(_ title: String, perform: @escaping () -> Void) {
+        self.perform = perform
+        super.init(title: title, action: #selector(run(_:)), keyEquivalent: "")
+        target = self
+    }
+    required init(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
+    @objc private func run(_ sender: NSMenuItem) { perform() }
 }
 
 struct CardView: View {
@@ -203,13 +329,20 @@ struct CardView: View {
                         Circle().fill(Color(hex: c.color)).frame(width: 7, height: 7)
                     }
                 }
+                if model.drafts[item.id] != nil {
+                    Image(systemName: "pencil.circle").foregroundStyle(Color.accentColor)
+                        .help("有未保存的修改").accessibilityLabel("有未保存的修改")
+                }
                 if item.pinned { Image(systemName: "pin.fill").foregroundStyle(.orange) }
             }
             .font(.caption2).foregroundStyle(.secondary)
         }
         .padding(10)
         .frame(height: 150)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
+        .background {
+            RoundedRectangle(cornerRadius: 9).fill(Color(nsColor: .controlBackgroundColor))
+                .overlay { RoundedRectangle(cornerRadius: 9).fill(item.kind.groupColor.opacity(0.13)) }
+        }
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(selected ? Color.accentColor : Color.primary.opacity(0.08), lineWidth: selected ? 2 : 1))
         .contentShape(Rectangle())
     }

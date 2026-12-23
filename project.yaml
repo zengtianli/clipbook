@@ -109,8 +109,13 @@ sop:
       command: clip undelete
     - name: 删了还能撤回的记录（下次启动 Clip 时清空）
       command: clip trash
-    - name: ⌘Z 撤销置顶、加入收藏夹
+    - name: ⌘Z 撤销置顶
       command: clip unpin
+    - name: ⌘Z 撤销加入收藏夹
+      command: clip collection remove
+    - name: ⌘Z 撤销合并
+      command: clip delete
+      notes: CLI 合并新建的结果可用 clip delete <id> --yes 撤回，原条目保留。
     - name: 粘贴到前一个 app
       human: 只在窗口里有意义：「前一个 app」是打开 Clip 窗口之前的前台应用，粘贴要切回它并合成 ⌘V；命令不抢焦点、不合成按键，clip copy 写入剪贴板后由本人粘贴
     - name: 置顶
@@ -155,8 +160,10 @@ sop:
       human: 窗口显示，只在窗口里有意义
     - name: 打开设置窗口、「配置与更新…」窗口
       human: 窗口显示，只在窗口里有意义；设置项各有命令
-    - name: 聚焦搜索（⌘F；搜索框里 Esc 清空回到网格）
+    - name: 聚焦搜索（⌘F 或网格直接打字；↓ 选中结果；Esc 清空回网格）
       human: 窗口里的输入焦点，只在窗口里有意义；搜索用 clip search
+    - name: 分栏拖宽和收起、跨页保留选择（⌥←／⌥→）
+      human: 窗口布局与当前选区；CLI 用 clip list --page 和批量 ID
     - name: 编辑菜单（撤销、重做、剪切、粘贴、全选）
       human: 文本框里的系统编辑命令，只在窗口里有意义
     - name: 关于、隐藏、最小化、关闭窗口
@@ -283,6 +290,7 @@ sop:
       command: clip update options
     - name: 明天提醒
       command: clip update options
+  interaction: {sample: docs/直觉操作-方案.html, decided: 2026-11-27}
   account:
     mode: none
     rationale: 本地剪贴板工具，没有产品账号、注册或登录；可选的 iCloud 历史归档与配置同步使用本机已登录的 Apple 账户（系统管理的 CloudKit 私有库与 iCloud Drive），不由本产品创建或管理账号。

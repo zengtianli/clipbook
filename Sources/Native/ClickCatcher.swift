@@ -2,13 +2,15 @@ import AppKit
 import SwiftUI
 
 /// 卡片点选用 AppKit 收鼠标事件：拿得到修饰键与连击数，且 acceptsFirstMouse —— 窗口不在前台时第一下点击也算选中，
-/// 不像 SwiftUI TapGesture 那样第一下只激活窗口。右键放行给 SwiftUI 的 contextMenu。
+/// 不像 SwiftUI TapGesture 那样第一下只激活窗口。右键在取菜单前更新卡片选择。
 struct ClickCatcher: NSViewRepresentable {
     let onClick: (NSEvent.ModifierFlags, Int) -> Void
     var onKey: ((NSEvent) -> Bool)? = nil
     /// 从这张卡片拖出去时带走的东西（nil = 拖不了）；拖动开始、结束时告诉网格。
     var dragObjects: (() -> [NSPasteboardWriting]?)? = nil
     var onDrag: ((Bool) -> Void)? = nil
+    var isSelected: (() -> Bool)? = nil
+    var contextMenu: (() -> NSMenu)? = nil
     var accessibilityLabel: String = String(localized: "选择记录")
 
     func makeNSView(context: Context) -> CatcherView {
@@ -16,6 +18,7 @@ struct ClickCatcher: NSViewRepresentable {
         v.onClick = onClick
         v.onKey = onKey
         v.dragObjects = dragObjects; v.onDrag = onDrag
+        v.isSelected = isSelected; v.contextMenu = contextMenu
         v.setAccessibilityElement(true)
         v.setAccessibilityRole(.button)
         v.setAccessibilityLabel(accessibilityLabel)
@@ -25,6 +28,7 @@ struct ClickCatcher: NSViewRepresentable {
     func updateNSView(_ v: CatcherView, context: Context) {
         v.onClick = onClick; v.onKey = onKey
         v.dragObjects = dragObjects; v.onDrag = onDrag
+        v.isSelected = isSelected; v.contextMenu = contextMenu
         v.setAccessibilityLabel(accessibilityLabel)
     }
 
@@ -33,6 +37,9 @@ struct ClickCatcher: NSViewRepresentable {
         var onKey: ((NSEvent) -> Bool)?
         var dragObjects: (() -> [NSPasteboardWriting]?)?
         var onDrag: ((Bool) -> Void)?
+        var isSelected: (() -> Bool)?
+        var contextMenu: (() -> NSMenu)?
+        private var deferredClick = false
         private var downAt: NSPoint?
         private var dragging = false
         override func keyDown(with event: NSEvent) {
@@ -44,15 +51,26 @@ struct ClickCatcher: NSViewRepresentable {
             onClick?([], 1)
             return onClick != nil
         }
-        override func hitTest(_ point: NSPoint) -> NSView? {
-            // 右键按下时让开，SwiftUI 的 .contextMenu 才收得到
-            if NSEvent.pressedMouseButtons & 0b10 != 0 { return nil }
-            return super.hitTest(point)
+        override func menu(for event: NSEvent) -> NSMenu? {
+            window?.makeFirstResponder(GridKeyboard.Responder.find(in: window?.contentView) ?? self)
+            return contextMenu?()
         }
+
+        override func rightMouseDown(with event: NSEvent) {
+            if let menu = menu(for: event) { NSMenu.popUpContextMenu(menu, with: event, for: self) }
+            else { super.rightMouseDown(with: event) }
+        }
+
         override func mouseDown(with event: NSEvent) {
+            let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+            if flags == [.control], let menu = menu(for: event) {
+                NSMenu.popUpContextMenu(menu, with: event, for: self)
+                return
+            }
             downAt = event.locationInWindow
             window?.makeFirstResponder(GridKeyboard.Responder.find(in: window?.contentView) ?? self)
-            onClick?(event.modifierFlags.intersection([.command, .shift, .option, .control]), event.clickCount)
+            deferredClick = event.clickCount == 1 && flags.isEmpty && isSelected?() == true
+            if !deferredClick { onClick?(flags, event.clickCount) }
         }
 
         /// 拖出去（本人 2026-11-27 定）：按住卡片挪过 4 点就开始拖，带走的东西和复制同一份；所选几条一起拖。
@@ -72,14 +90,17 @@ struct ClickCatcher: NSViewRepresentable {
             beginDraggingSession(with: items, event: event, source: self)
         }
 
-        override func mouseUp(with event: NSEvent) { downAt = nil }
+        override func mouseUp(with event: NSEvent) {
+            if deferredClick && !dragging { onClick?([], 1) }
+            downAt = nil; deferredClick = false
+        }
 
         func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-            context == .outsideApplication ? .copy : []
+            .copy
         }
 
         func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
-            dragging = false; downAt = nil
+            dragging = false; downAt = nil; deferredClick = false
             onDrag?(false)
         }
 
