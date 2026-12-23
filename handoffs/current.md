@@ -3,7 +3,7 @@
 
 ## 现状
 
-本机回读是 **1.2.1 (211)**，与现有装机回执的源码 `782388c` 和可执行 SHA-256 `ffa6c54ae7c2…` 一致。本轮源代码已本地提交，未推送。2026-12-22 改了三处（Sources/Native）：
+**12-23 15:49 已装 1.2.1 (221)**，可执行 SHA-256 `cce7bc664e42…`，和签名构建一致，回执 `build/accept/ui-improvements.json` 核对通过。同一个包装机前验过：`--selftest` 326、离屏界面 28、恢复 18、隐私 17 加静态 6；装机后运行态 54。提交只在本地，公开仓没推。2026-12-22 改了三处（Sources/Native）：
 
 1. **历史上限 5,000 → 50,000**（`RecordingLimits.defaultMaxItems`）。原默认当天正好到顶（5,005 条、其中 5 条置顶），之后每复制一条就悄悄丢最早一条。没存过这个键的偏好跟随新默认；设置里仍可调，步长改为 1,000。合成 4.3 万条时搜索 0.04–0.06 秒。
 2. **图里的字搜得到**（`ImageText.swift`，表 `image_text`，按图片 hash 记）。760 张图里 735 张有字。运行中的 Clip 复制新图、开窗口、启动 30 秒后，起后台子进程 `clip index-images --limit 25`，认完就退（每批约 6 秒、占用峰值约 310 MB，不留在常驻进程里）。右栏图片下面显示字，能选能复制；`clip show` 给 `image_text`。图删掉字跟着删；不进 iCloud。
@@ -35,7 +35,7 @@
 - ~~10. 换卡草稿~~：文本类自动存正文和标题；富文本、与存量冲突或失败的修改留在对应条目，并在卡片显示草稿标记。
 - ~~11. 复制排序~~：窗口复制、粘贴和 `clip copy` 保留顺序、原时间；外部再次复制仍按原有去重规则更新入库时间。
 - ~~12. 分栏记忆~~：主窗接共享 `SplitPane`，双击折叠，保存两侧宽度与收起状态，移除左侧 280 pt 上限。
-- ~~13. 卡片颜色~~：38b5bd7 用 vendor-lifecycle --tone 下发 GroupTone。ClipItem.Kind.groupTone 供卡片 fill 和左栏 ink 共用，图片、文件、链接、代码上色，文字和颜色保持原底。GestureSelfTest 新断言待签名包运行。
+- ~~13. 卡片颜色~~：38b5bd7 用 vendor-lifecycle --tone 下发 GroupTone。ClipItem.Kind.groupTone 供卡片 fill 和左栏 ink 共用，图片、文件、链接、代码上色，文字和颜色保持原底。GestureSelfTest 新断言已在签名包里跑过。
 - ~~14. 收藏夹表单~~：3b53fa6 在 CollectionEditor 加回车提交和 Esc 取消，空名禁用。test_collection_editor.py 源码检查通过，未实按。
 - ~~15. 右键多选~~：点已选卡作用于已有多选，点未选卡先单选。复制、粘贴、收藏、合并和删除按同一组选择执行。
 - ~~16. 来源全量~~：左侧“来源”列全部应用。
@@ -47,7 +47,7 @@
 
 - `/Users/tianli/Dev/.venv/bin/python -m pytest -n auto -q tests` 共 55 通过、6 跳过（需单独的 Store 测试包）。HTML 样板用无头 Chrome 验了隐藏、悬停、复制、粘贴、置顶，5/5，页面错误 0。
 - 前置未签名构建中过离屏 `--keyboard-window-test` 9/9。该次 `--selftest` 有 1 条废纸篓断言失败，原因是新增草稿测试复用了废纸篓夹具并改变了它的分类。已改成独立夹具；最终签名包尚未复验。
-- Developer ID 确认本机有匹配证书和现有描述文件。本轮 38b5bd7 的签名构建在共享 `BuildSlot` 等模拟器开机 / 测量的安静窗口 120 秒，退出 **75**，无新包也无本轮构建回执。日志 build/ui-improvements-signed-xcodebuild.log，等待 19363-1798011340801231000。本轮回读已装仍为上述 211，未启动新包验收，未留后台测试。原队列按 `next_attempt_at` 接续。不要覆盖其他会话在 `perf/acceptance/` 和 `perf/build-receipt.json` 的修改。
+- （已过去：15:49 构建、验收、装机都已完成，见开头）Developer ID 确认本机有匹配证书和现有描述文件。本轮 38b5bd7 的签名构建在共享 `BuildSlot` 等模拟器开机 / 测量的安静窗口 120 秒，退出 **75**，无新包也无本轮构建回执。日志 build/ui-improvements-signed-xcodebuild.log，等待 19363-1798011340801231000。本轮回读已装仍为上述 211，未启动新包验收，未留后台测试。原队列按 `next_attempt_at` 接续。不要覆盖其他会话在 `perf/acceptance/` 和 `perf/build-receipt.json` 的修改。
 - 带权限粘贴到真实前台 App 需要实际授权与切换焦点，不在本轮离屏验证内。系统授权保持本人掌控。
 
 复用新一轮派发身份核对 claims 后，执行下面独立回执构建。返回 75 交原队列，成功才继续。
