@@ -161,6 +161,22 @@ enum ShortcutSelfTest {
         externalBoard.setString("internal copy", forType: .string)
         externalWatcher.suppressedChangeCount = externalBoard.changeCount; externalWatcher.poll()
         check(externalSounds == 2, "Clip已反馈的复制不由监听器重响")
+        // 轮询落在来源 App「清空」和「写入」之间：写入不再增加 changeCount，内容到了仍要记一次、响一次。
+        let lateBoard = NSPasteboard(name: .init("Clip-late-copy-\(UUID().uuidString)"))
+        defer { lateBoard.releaseGlobally() }
+        var lateSounds = 0, lateTexts: [String] = []
+        let lateWatcher = PasteboardWatcher(pasteboard: lateBoard, onCopy: { _ in lateSounds += 1 }) { lateTexts.append($0.text) }
+        lateBoard.clearContents(); lateWatcher.poll()
+        lateBoard.setString("late copy", forType: .string); lateWatcher.poll(); lateWatcher.poll()
+        check(lateSounds == 1 && lateTexts == ["late copy"], "清空后才写入的复制：补记一次、响一次")
+        lateBoard.declareTypes([.string], owner: nil); lateWatcher.poll()
+        lateBoard.setString("late data", forType: .string); lateWatcher.poll(); lateWatcher.poll()
+        check(lateSounds == 2 && lateTexts == ["late copy", "late data"], "先声明类型后给数据的复制：补记一次、响一次")
+        let cleared = ProcessInfo.processInfo.systemUptime
+        lateBoard.clearContents(); lateWatcher.poll(now: cleared)
+        lateWatcher.poll(now: cleared + PasteboardWatcher.retryWindow)
+        lateBoard.setString("too late", forType: .string); lateWatcher.poll(now: cleared + PasteboardWatcher.retryWindow + 0.25)
+        check(lateSounds == 2 && lateTexts.count == 2, "只清空剪贴板：到时限就不再读")
         var dedupSounds = 0
         let dedupPlayer = { dedupSounds += 1; return true }
         _ = CopyFeedback.completed(success: true, enabled: true, changeCount: 987654, play: dedupPlayer)
@@ -180,6 +196,7 @@ enum ShortcutSelfTest {
                   "真实多选复制：按显示顺序写入两条正文，保留选择")
             model.selection = [first.id]; model.copySelection(pasteboard: board)
             check(board.string(forType: .string) == "first", "单选复制仍只写入所选一条")
+            check(board.pasteboardItems?.first?.types.first == Paster.sourceType, "来源标记排在内容之前：别的进程读到内容时标记已在")
             model.selection = []; let change = board.changeCount; model.copySelection(pasteboard: board)
             check(board.changeCount == change, "空选择不清空剪贴板")
             let fileA = try model.store.ingest(Capture(kind: .file, text: "/tmp/clip-qa-a.txt", appName: "QA", appBundle: "test.app"))
@@ -187,6 +204,10 @@ enum ShortcutSelfTest {
             Paster.write([fileA, fileB], store: model.store, pasteboard: board)
             check(board.pasteboardItems?.count == 2 && board.pasteboardItems?.allSatisfy { $0.string(forType: .fileURL) != nil } == true,
                   "多文件复制保留两个原生文件URL载荷")
+            check(board.pasteboardItems?.first?.types.first == Paster.sourceType
+                  && board.pasteboardItems?.first?.string(forType: Paster.sourceType) == Paster.sourceID
+                  && (board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.map(\.path)
+                      == ["/tmp/clip-qa-a.txt", "/tmp/clip-qa-b.txt"], "多文件复制：来源标记随第一个文件写入，路径和顺序不变")
             settings.paused = true; settings.plainTextOnly = true
             settings.ignoredBundles = ["test.app"]; settings.maxItems = 700; settings.retentionDays = 30
             check(model.watcher.paused && model.watcher.plainTextOnly && model.watcher.ignoredBundles == ["test.app"]

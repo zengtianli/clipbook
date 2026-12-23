@@ -15,6 +15,13 @@ final class PasteboardWatcher {
 
     private let pb: NSPasteboard
     private var lastCount: Int
+    /// 别的 App 先 clearContents 再写内容，写入不会再增加 changeCount。轮询落在两步之间时读不到东西，
+    /// 所以同一个计数在这个时刻之前继续读；nil = 这个计数已经处理完。
+    private var retryUntil: TimeInterval?
+    private var announced = false
+    /// 计数刚变时的前台 App：内容晚到时来源和忽略名单仍按复制那一刻算。
+    private var front: NSRunningApplication?
+    static let retryWindow: TimeInterval = 2
     private var timer: Timer?
     private let onCapture: (Capture) -> Void
     private let onCopy: (Int) -> Void
@@ -40,20 +47,38 @@ final class PasteboardWatcher {
 
     func stop() { timer?.invalidate(); timer = nil }
 
-    func poll() {
+    func poll(now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         let c = pb.changeCount
-        guard c != lastCount else { return }
-        lastCount = c
+        if c != lastCount {
+            lastCount = c
+            retryUntil = now + Self.retryWindow
+            announced = false
+            front = NSWorkspace.shared.frontmostApplication
+        }
+        guard let deadline = retryUntil else { return }
+        retryUntil = nil
+        let retry = now < deadline ? deadline : nil
+        guard !(pb.types ?? []).isEmpty else { retryUntil = retry; return }
         // Written by Clip itself (e.g. `clip copy` from another process): no sound, no re-capture.
         if pb.string(forType: Paster.sourceType) == Paster.sourceID { return }
         // Feedback observes copying, independently of history capture preferences.
-        if c != suppressedChangeCount, !(pb.types ?? []).isEmpty { onCopy(c) }
+        if c != suppressedChangeCount, !announced { announced = true; onCopy(c) }
         guard !paused, c != suppressedChangeCount else { return }
-        let front = NSWorkspace.shared.frontmostApplication
         let bundle = front?.bundleIdentifier ?? ""
         guard !ignoredBundles.contains(bundle) else { return }
-        guard let cap = Self.extract(from: pb, appName: front?.localizedName ?? "", appBundle: bundle, plainTextOnly: plainTextOnly) else { return }
+        guard let cap = Self.extract(from: pb, appName: front?.localizedName ?? "", appBundle: bundle, plainTextOnly: plainTextOnly) else {
+            if Self.awaitingData(pb) { retryUntil = retry }
+            return
+        }
         onCapture(cap)
+    }
+
+    /// 类型已声明、能记的内容还没写进来（`declareTypes` 之后才给数据）。空白文字、解不开的图、密码条目不算，不必再读。
+    private static func awaitingData(_ pb: NSPasteboard) -> Bool {
+        let types = pb.types ?? []
+        if types.contains(concealed) || types.contains(transient) { return false }
+        let recordable: [NSPasteboard.PasteboardType] = [.fileURL, .string, .png, .tiff]
+        return recordable.allSatisfy { !types.contains($0) || pb.data(forType: $0) == nil }
     }
 
     /// 纯函数：从任意 pasteboard 抽一条 Capture。SelfTest 用私有 pasteboard 直接驱动**这同一个函数**。

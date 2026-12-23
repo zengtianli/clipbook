@@ -156,6 +156,28 @@ REPLACE_STATE="$(mktemp -t clip-replace)"
 if [ -f "$REPLACE" ]; then
   python3 "$REPLACE" stop "$DEST" --state "$REPLACE_STATE" || { echo "Clip did not quit; nothing was installed." >&2; exit 1; }
 fi
+# From here on Clip is stopped. Whatever step fails, put the previous bundle back and reopen it.
+ARCHIVE=""
+INSTALLED=0
+finish_install() {
+  local code=$?
+  trap - EXIT
+  set +e
+  if [ "$INSTALLED" = 0 ] && [ -n "$ARCHIVE" ] && [ -e "$ARCHIVE/Clip.app" ]; then
+    if [ -e "$DEST" ]; then mv "$DEST" "$ARCHIVE/Clip-incomplete.app"; fi
+    if [ ! -e "$DEST" ] && { mv "$ARCHIVE/Clip.app" "$DEST" 2>/dev/null || sudo -n /bin/mv "$ARCHIVE/Clip.app" "$DEST"; }; then
+      echo "Install failed; previous bundle restored: $DEST" >&2
+    else
+      echo "Install failed and the previous bundle could not be restored; it is at $ARCHIVE/Clip.app" >&2
+    fi
+  fi
+  if [ -f "$REPLACE" ] && [ -e "$DEST" ]; then
+    python3 "$REPLACE" reopen "$DEST" --state "$REPLACE_STATE" || { [ "$code" -ne 0 ] || code=1; }
+  fi
+  rm -f "$REPLACE_STATE"
+  exit "$code"
+}
+trap finish_install EXIT
 if [ -e "$DEST" ]; then
   ARCHIVE="$HOME/.Trash/clip-pre-icloud-$(date +%Y%m%d-%H%M%S)"
   mkdir -p "$ARCHIVE"
@@ -168,7 +190,6 @@ ditto "$APP" "$DEST"
 appship install check --app clipbook --direct --require-installed --json
 codesign --verify --deep --strict "$DEST"
 python3 "$GRADE" check --stage signed "$DEST"
+INSTALLED=1
 echo "Installed: $DEST"
-python3 scripts/install-cli.py "$DEST"
-[ -f "$REPLACE" ] && python3 "$REPLACE" reopen "$DEST" --state "$REPLACE_STATE"
-rm -f "$REPLACE_STATE"
+python3 scripts/install-cli.py "$DEST" || echo "Warning: Clip is installed, but the clip command was not linked (see above)." >&2

@@ -9,9 +9,21 @@ enum Paster {
     static let sourceType = NSPasteboard.PasteboardType("org.nspasteboard.source")
     static let sourceID = "cyou.tianli.clipbook"
 
-    private static func finish(_ pb: NSPasteboard, _ success: Bool) -> Int {
-        guard success else { return -1 }
-        pb.setString(sourceID, forType: sourceType)
+    /// `writeObjects` is not atomic for other processes: they see the types appear one by one, in the order they
+    /// were added to the item. So the marker must be the first type of the first item; added after the content, a
+    /// watcher in another process could read the content without it and record the write as an external copy.
+    private static func commit(_ objects: [NSPasteboardWriting], to pb: NSPasteboard) -> Int {
+        let head = NSPasteboardItem()
+        head.setString(sourceID, forType: sourceType)
+        if let entry = objects.first as? NSPasteboardItem {
+            for type in entry.types {
+                if let data = entry.data(forType: type) { head.setData(data, forType: type) }
+            }
+        } else if let url = (objects.first as? NSURL)?.absoluteString {
+            head.setString(url, forType: .fileURL)
+        } else { return -1 }
+        pb.clearContents()
+        guard pb.writeObjects([head as NSPasteboardWriting] + objects.dropFirst()) else { return -1 }
         return pb.changeCount
     }
 
@@ -19,26 +31,22 @@ enum Paster {
     /// 内容先备齐再清空：原文件读不到就返回 -1，剪贴板里原有的东西不动。
     @discardableResult
     static func write(_ item: ClipItem, store: ClipStore, pasteboard pb: NSPasteboard = .general) -> Int {
+        let entry = NSPasteboardItem()
         switch item.kind {
         case .text, .link, .code, .color:
-            pb.clearContents()
-            return finish(pb, pb.setString(item.text, forType: .string))
+            entry.setString(item.text, forType: .string)
         case .richText:
-            pb.clearContents()
             if let url = store.rtfURL(item), let rtf = try? Data(contentsOf: url) {
-                pb.setData(rtf, forType: .rtf)
+                entry.setData(rtf, forType: .rtf)
             }
-            return finish(pb, pb.setString(item.text, forType: .string))
+            entry.setString(item.text, forType: .string)
         case .file:
-            let urls = item.filePaths.map { URL(fileURLWithPath: $0) as NSURL }
-            guard !urls.isEmpty else { return -1 }
-            pb.clearContents()
-            return finish(pb, pb.writeObjects(urls))
+            return commit(item.filePaths.map { URL(fileURLWithPath: $0) as NSURL }, to: pb)
         case .image:
             guard let url = store.blobURL(item), let data = try? Data(contentsOf: url) else { return -1 }
-            pb.clearContents()
-            return finish(pb, pb.setData(data, forType: .png))
+            entry.setData(data, forType: .png)
         }
+        return commit([entry], to: pb)
     }
 
     /// Preserve display order. Text selections paste as one block; file/image payloads
@@ -48,8 +56,7 @@ enum Paster {
         guard !items.isEmpty else { return -1 }
         if items.count == 1 { return write(items[0], store: store, pasteboard: pb) }
         guard let objects = objects(items, store: store) else { return -1 }
-        pb.clearContents()
-        return finish(pb, pb.writeObjects(objects))
+        return commit(objects, to: pb)
     }
 
     /// 复制和拖出去给的是同一份东西（本人 2026-11-27 定）：几条文字并成一段，文件是文件本身，图片是原图。
