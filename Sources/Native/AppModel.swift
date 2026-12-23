@@ -843,13 +843,13 @@ extension Color {
 }
 
 extension ClipItem.Kind {
-    var groupColor: Color {
+    var groupTone: GroupTone? {
         switch self {
-        case .image: return .purple
+        case .image: return .violet
         case .file: return .teal
         case .link: return .blue
         case .code: return .orange
-        default: return .clear
+        default: return nil
         }
     }
 }

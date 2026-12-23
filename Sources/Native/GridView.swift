@@ -340,8 +340,7 @@ struct CardView: View {
         .padding(10)
         .frame(height: 150)
         .background {
-            RoundedRectangle(cornerRadius: 9).fill(Color(nsColor: .controlBackgroundColor))
-                .overlay { RoundedRectangle(cornerRadius: 9).fill(item.kind.groupColor.opacity(0.13)) }
+            RoundedRectangle(cornerRadius: 9).fill(item.kind.groupTone?.fill ?? Color(nsColor: .controlBackgroundColor))
         }
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(selected ? Color.accentColor : Color.primary.opacity(0.08), lineWidth: selected ? 2 : 1))
         .contentShape(Rectangle())

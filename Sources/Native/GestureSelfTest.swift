@@ -9,6 +9,8 @@ enum GestureSelfTest {
     @MainActor static func run() -> [(Bool, String)] {
         var results: [(Bool, String)] = []
         func check(_ value: Bool, _ name: String) { results.append((value, name)) }
+        let kinds: [ClipItem.Kind] = [.image, .file, .link, .code, .text, .color]
+        check(kinds.map { $0.groupTone } == [.violet, .teal, .blue, .orange, nil, nil], "卡片与侧栏 · 四种类型配色，文字和颜色保持原底")
         for (name, ok) in QuickPreview.selfTest().sorted(by: { $0.key < $1.key }) { check(ok, "共享快速查看模块 · \(name)") }
 
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("clip-gesture-\(UUID().uuidString)")

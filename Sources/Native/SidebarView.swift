@@ -69,7 +69,7 @@ struct SidebarView: View {
     }
 
     private func kindColor(_ selection: SidebarSelection) -> Color {
-        if case .kind(let kind) = selection, kind.groupColor != .clear { return kind.groupColor }
+        if case .kind(let kind) = selection, let tone = kind.groupTone { return tone.ink }
         return .primary
     }
 
