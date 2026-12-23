@@ -143,6 +143,10 @@ enum CLISelfTest {
               && clip("undelete", "\(id(link))").code == 3 && clip("undelete").code == 2, "undelete 撤回到原 id；不在废纸篓里的退出 3")
         _ = clip("delete", "\(id(link))", "--yes")
 
+        let manifest = clip("manifest", "--json")
+        let registry = manifest.json["commands"] as? [[String: Any]] ?? []
+        check(manifest.code == 0 && Set(registry.compactMap { $0["command"] as? String }).isSuperset(of: ["add", "trash", "undelete"]),
+              "AppCommands 登记 add、trash、undelete，保留 Clip JSON 入口")
         // add --file = 拖进窗口：一张 App 临时目录里的图记成图片，几个文件记成一条文件
         let dropDir = tmp.appendingPathComponent("cli-drop-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dropDir, withIntermediateDirectories: true)
@@ -163,17 +167,18 @@ enum CLISelfTest {
               && clip("export", "\(imgID)", "-o", dest.path).code == 2 && clip("export", "\(imgID)", "-o", dest.path, "--force").code == 0
               && clip("export", "\(id(s))", "-o", dest.path, "--force").code == 2, "export：图片原图；已存在需 --force；非图片退出 2")
 
-        // copy: private pasteboard, marker, touch; the watcher skips Clip's own marked write.
+        // copy: private pasteboard and marker; the watcher skips Clip's own marked write.
         var captured = 0, sounded = 0
         let watcher = PasteboardWatcher(pasteboard: board, onCopy: { _ in sounded += 1 }) { _ in captured += 1 }
         let dryChange = board.changeCount
         check(clip("copy", "\(id(t))", "--dry-run").code == 0 && board.changeCount == dryChange, "copy --dry-run 不写剪贴板")
+        let beforeCopy = clip("list", "--json").out
         let cp = clip("copy", "\(id(t))", "--json")
         watcher.poll()
         check(cp.code == 0 && board.string(forType: .string) == tText && board.string(forType: Paster.sourceType) == Paster.sourceID
               && captured == 0 && sounded == 0, "copy 写入正文并带来源标记；运行中的 Clip 不重复记录、不响")
-        check(((clip("list", "--json").json["items"] as? [[String: Any]])?.dropFirst().first?["id"] as? NSNumber)?.int64Value == id(t),
-              "单条 copy 与「复制」相同：顶到置顶之后的最上")
+        check(clip("list", "--json").out == beforeCopy && cp.json["moved_to_top"] as? Bool == false,
+              "单条 copy 与「复制」相同：保留顺序与原时间")
 
         // collections: whitelist, reorder, membership, delete needs --yes.
         let badIcon = clip("collection", "create", "工作", "--icon", "rocket", "--json")
