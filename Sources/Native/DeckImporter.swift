@@ -45,9 +45,26 @@ enum DeckImporter {
         let tmp = fm.temporaryDirectory.appendingPathComponent("clipbook-deck-import-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
         try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: tmp) }
-        for name in ["Deck.sqlite3", "Deck.sqlite3-wal", "Deck.sqlite3-shm"] {
-            let src = deckHome.appendingPathComponent(name)
-            if fm.fileExists(atPath: src.path) { try fm.copyItem(at: src, to: tmp.appendingPathComponent(name)) }
+        // 几个文件是先后拷的：拷的过程中 Deck 写过库就重拷，免得主库和 wal 对不上。
+        func stamp() -> [String] {
+            ["Deck.sqlite3", "Deck.sqlite3-wal"].map { name in
+                let info = try? fm.attributesOfItem(atPath: deckHome.appendingPathComponent(name).path)
+                let size = info?[.size] as? Int ?? -1
+                let modified = (info?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+                return "\(size) \(modified)"
+            }
+        }
+        var attempts = 0
+        while true {
+            let before = stamp()
+            for name in ["Deck.sqlite3", "Deck.sqlite3-wal", "Deck.sqlite3-shm"] {
+                let src = deckHome.appendingPathComponent(name), dest = tmp.appendingPathComponent(name)
+                try? fm.removeItem(at: dest)
+                if fm.fileExists(atPath: src.path) { try fm.copyItem(at: src, to: dest) }
+            }
+            if stamp() == before { break }
+            attempts += 1
+            guard attempts < 3 else { throw ClipStore.StoreError.open("Deck 正在写它的库，请稍后再导") }
         }
         var db: OpaquePointer?
         guard sqlite3_open_v2(tmp.appendingPathComponent("Deck.sqlite3").path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
@@ -66,7 +83,9 @@ enum DeckImporter {
         }
         var report = Report()
         let blobs = deckHome.appendingPathComponent("Blobs", isDirectory: true)
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        var step = sqlite3_step(stmt)
+        while step == SQLITE_ROW {
+            defer { step = sqlite3_step(stmt) }
             report.scanned += 1
             func str(_ i: Int32) -> String { sqlite3_column_text(stmt, i).map { String(cString: $0) } ?? "" }
             let uniqueID = str(0), itemType = str(1)
@@ -87,7 +106,11 @@ enum DeckImporter {
                 report.failed += 1
             }
         }
-        try store.setMeta("deck_imported", ISO8601DateFormatter().string(from: Date()))
+        guard step == SQLITE_DONE else {
+            throw ClipStore.StoreError.sql("Deck 的库没有读完（读到 \(report.scanned) 条，已导入 \(report.imported) 条）：\(String(cString: sqlite3_errmsg(db)))")
+        }
+        // 有没导进来的就不算导过，下次启动还会补。
+        if report.failed == 0 { try store.setMeta("deck_imported", ISO8601DateFormatter().string(from: Date())) }
         return report
     }
 

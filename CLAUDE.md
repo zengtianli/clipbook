@@ -17,7 +17,7 @@
 依据 `~/Apps/docs/owner-standard.md` 第 6 条；样板 `docs/直觉操作-方案.html`。网格有焦点时的按键只走 `AppModel.gridKey`（自检 `GestureSelfTest` 也驱动它）。
 - **空格**快速查看：共享 `Sources/Shared/QuickPreview.swift`（`chapter copies lifecycle --preview`）；看什么在 `AppModel.previewItems(for:)`，面板开着时的键在 `previewKey`。链接不联网加载。
 - **回车、双击**贴到前一个 App（`pasteSelection`）；⌘C 只复制。无辅助功能授权时按界面提示复制并切回，手动 ⌘V。开窗在当前筛选内选择最新非置顶条目。
-- **⌫ / ⌘⌫ / 向前删除**直接删、不弹框，各入口一样：`ClipStore.moveToTrash` 挪进 `trash` 表；底栏「撤销」和 ⌘Z 都撤（置顶、合并、加入收藏夹也进撤销栈）；下次启动 `purgeTrash()` 清空。`clip delete` 同样进废纸篓（`clip trash` / `clip undelete`）。淘汰、`clear` 直接删；「清空历史」仍先弹确认框（“清空”只能点、不给回车）。
+- **⌫ / ⌘⌫ / 向前删除**直接删、不弹框，各入口一样：`ClipStore.moveToTrash` 挪进 `trash` 表；底栏「撤销」和 ⌘Z 都撤（置顶、合并、加入收藏夹、转换也进撤销栈）；下次启动 `purgeTrash()` 清空。`clip delete` 同样进废纸篓（`clip trash` / `clip undelete`）。淘汰、`clear` 直接删；「清空历史」仍先弹确认框（“清空”只能点、不给回车）。
 - **⌘A / ⌘Z / ⌘Y** 是编辑菜单标准动作，由 `GridKeyboard.Responder` 接，文本框有焦点时归文本框；**⌘F** 是「查找…」。空格、⌫、回车**不能**放进菜单的按键（会盖过文本框里打字），只在网格 keyDown 里接。用户录的组合键优先。
 - **拖出去 / 拖进来**：拖动源 `ClickCatcher.CatcherView`，带的与复制同一份；拖进与 `clip add --file` 都走 `PasteboardWatcher.capture`。卡片拖到左栏收藏夹走同一条加入和撤销路径。
 - 只含一个图片文件的记录显示图，仍记文件、不转存。

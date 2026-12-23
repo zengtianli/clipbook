@@ -161,6 +161,22 @@
         }
       }
     },
+    "转换结果已改动，保留该条记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The converted text has changed since; this item is kept as it is."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转换结果已改动，保留该条记录。"
+          }
+        }
+      }
+    },
     "合并结果已改动，保留该条记录。": {
       "localizations": {
         "en": {
@@ -937,6 +953,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下移"
+          }
+        }
+      }
+    },
+    "不是有效的 JSON，内容没有改动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not valid JSON; nothing was changed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是有效的 JSON，内容没有改动"
           }
         }
       }

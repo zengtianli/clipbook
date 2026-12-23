@@ -432,6 +432,25 @@ final class ClipStore {
         }
     }
 
+    /// 撤销「转换」：正文、类型放回转换前，富文本连 RTF 一起写回。转换后又改过的不动；期间又复制了同样内容的，与保存同一条规则：并进这一条。
+    func undoTransform(_ original: ClipItem, rtf: Data?, result: ClipItem) throws {
+        try writeTransaction {
+            guard let current = try item(id: original.id), current.kind == result.kind, current.text == result.text else {
+                throw StoreError.sql(String(localized: "转换结果已改动，保留该条记录。"))
+            }
+            let capture = Capture(kind: original.kind, text: original.text, appName: "", appBundle: "")
+            let hash = Self.hash(of: capture)
+            if let dup = try existing(capture), dup.id != original.id { try delete(dup.id) }
+            var rtfName: String?
+            if original.kind == .richText, let rtf {
+                rtfName = "\(hash.prefix(24)).rtf"
+                try rtf.write(to: blobDir.appendingPathComponent(rtfName!), options: .atomic)
+            }
+            try run("UPDATE items SET kind = ?, text = ?, rtf = ?, hash = ?, bytes = ? WHERE id = ?",
+                    [original.kind.rawValue, original.text, rtfName as Any, hash, original.text.utf8.count, original.id])
+        }
+    }
+
     func saveDraft(_ original: ClipItem, text: String?, title: String?, automatically: Bool) throws {
         try writeTransaction {
             guard let current = try item(id: original.id) else { throw StoreError.missing("条目 \(original.id)") }

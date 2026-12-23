@@ -56,7 +56,7 @@ struct GridPane: View {
             }
             if let offer = model.undoOffer {
                 HStack(spacing: 12) {
-                    Text("已删除 \(offer) 条").font(.callout)
+                    Text("已删除 \(offer.count) 条").font(.callout)
                     Button("撤销") { model.undoLast() }.buttonStyle(.link).font(.callout.weight(.semibold)).accessibilityIdentifier("undoDelete")
                     Text("⌘Z").font(.caption).foregroundStyle(.secondary)
                 }

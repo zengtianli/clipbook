@@ -34,17 +34,118 @@ enum Transform: String, CaseIterable, Identifiable {
         case .lower:      return s.lowercased()
         case .capitalize: return s.capitalized
         case .oneLine:    return s.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
-        case .json:
-            guard let d = s.data(using: .utf8), let obj = try? JSONSerialization.jsonObject(with: d),
-                  let out = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),
-                  let str = String(data: out, encoding: .utf8) else { return s }
-            return str
+        case .json:       return JSONLayout.pretty(s) ?? s
         }
+    }
+    /// 转换不了时给用户看的原因；nil = 可以转换。拒绝时不写库、不动剪贴板。
+    func refusal(_ s: String) -> String? {
+        self == .json && JSONLayout.pretty(s) == nil ? "不是有效的 JSON，内容没有改动" : nil
     }
     /// What the editor offers for a record: editable kinds only, and 转纯文本 only for rich text.
     static func options(for kind: ClipItem.Kind) -> [Transform] {
         guard kind.editable else { return [] }
         return allCases.filter { $0 != .plain || kind == .richText }
+    }
+}
+
+/// JSON 排版：合法性交给 JSONSerialization，自己只重排空白和键序，字符串与数字按原文照抄
+/// （解析再输出会把 3.14 写成 3.1400000000000001、把网址里的 / 写成 \/）。缩进和键序与系统的 prettyPrinted + sortedKeys 相同。
+private struct JSONLayout {
+    private let bytes: [UInt8]
+    private var i = 0
+
+    private init(_ bytes: [UInt8]) { self.bytes = bytes }
+
+    /// nil = 不是有效的 JSON。
+    static func pretty(_ s: String) -> String? {
+        guard (try? JSONSerialization.jsonObject(with: Data(s.utf8))) != nil else { return nil }
+        var layout = JSONLayout(Array(s.utf8))
+        if layout.bytes.starts(with: [0xEF, 0xBB, 0xBF]) { layout.i = 3 }
+        guard let out = layout.value(depth: 0) else { return nil }
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    private mutating func skip(_ set: String) {
+        while i < bytes.count, set.utf8.contains(bytes[i]) { i += 1 }
+    }
+
+    private mutating func value(depth: Int) -> [UInt8]? {
+        skip(" \t\r\n")
+        guard i < bytes.count else { return nil }
+        switch bytes[i] {
+        case UInt8(ascii: "{"): return container(depth: depth, close: UInt8(ascii: "}"), keyed: true)
+        case UInt8(ascii: "["): return container(depth: depth, close: UInt8(ascii: "]"), keyed: false)
+        case UInt8(ascii: "\""): return string()
+        default:
+            let start = i
+            while i < bytes.count, !" \t\r\n,:]}".utf8.contains(bytes[i]) { i += 1 }
+            return i > start ? Array(bytes[start..<i]) : nil
+        }
+    }
+
+    /// 带引号的原文，转义不动。
+    private mutating func string() -> [UInt8]? {
+        guard i < bytes.count, bytes[i] == UInt8(ascii: "\"") else { return nil }
+        let start = i
+        i += 1
+        while i < bytes.count {
+            if bytes[i] == UInt8(ascii: "\\") { i += 2; continue }
+            i += 1
+            if bytes[i - 1] == UInt8(ascii: "\"") { return Array(bytes[start..<i]) }
+        }
+        return nil
+    }
+
+    private mutating func container(depth: Int, close: UInt8, keyed: Bool) -> [UInt8]? {
+        let open = bytes[i]
+        i += 1
+        var members: [(key: String, text: [UInt8])] = []
+        while true {
+            skip(" \t\r\n,")   // 逗号放得对不对已经校验过
+            guard i < bytes.count else { return nil }
+            if bytes[i] == close { i += 1; break }
+            var key = "", text: [UInt8] = []
+            if keyed {
+                guard let raw = string() else { return nil }
+                key = Self.unescaped(raw)
+                skip(" \t\r\n")
+                guard i < bytes.count, bytes[i] == UInt8(ascii: ":") else { return nil }
+                i += 1
+                text = raw + Array(" : ".utf8)
+            }
+            guard let member = value(depth: depth + 1) else { return nil }
+            text += member
+            members.append((key: key, text: text))
+        }
+        if keyed {
+            let order: String.CompareOptions = [.caseInsensitive, .numeric, .diacriticInsensitive, .widthInsensitive, .forcedOrdering]
+            let locale = Locale(identifier: "en_US")
+            members = members.enumerated().sorted { a, b in
+                let result = a.element.key.compare(b.element.key, options: order, range: nil, locale: locale)
+                return result == .orderedSame ? a.offset < b.offset : result == .orderedAscending
+            }.map { $0.element }
+        }
+        let newline = UInt8(ascii: "\n"), space = UInt8(ascii: " ")
+        let indent = [UInt8](repeating: space, count: 2 * depth)
+        var out: [UInt8] = [open, newline]
+        for (n, member) in members.enumerated() {
+            if n > 0 { out += [UInt8(ascii: ","), newline] }
+            out += indent
+            out += [space, space]
+            out += member.text
+        }
+        out.append(newline)
+        out += indent
+        out.append(close)
+        return out
+    }
+
+    /// 只用来排键序。
+    private static func unescaped(_ raw: [UInt8]) -> String {
+        if raw.contains(UInt8(ascii: "\\")),
+           let list = (try? JSONSerialization.jsonObject(with: Data([UInt8(ascii: "[")] + raw + [UInt8(ascii: "]")]))) as? [String],
+           let key = list.first { return key }
+        return String(decoding: raw.dropFirst().dropLast(), as: UTF8.self)
     }
 }
 
@@ -85,11 +186,12 @@ enum ClipRules {
         guard item.kind == .image, let src = store.blobURL(item) else { throw ActionError.invalid("只有图片记录可以导出 PNG") }
         let fm = FileManager.default
         guard fm.fileExists(atPath: src.path) else { throw ActionError.invalid("原图文件已不在数据目录里") }
-        if fm.fileExists(atPath: dest.path) {
-            guard overwrite else { throw ActionError.invalid("目标文件已存在：\(dest.path)") }
-            try fm.removeItem(at: dest)
-        }
-        try fm.copyItem(at: src, to: dest)
+        var isFolder: ObjCBool = false
+        guard fm.fileExists(atPath: dest.path, isDirectory: &isFolder) else { try fm.copyItem(at: src, to: dest); return }
+        guard !isFolder.boolValue else { throw ActionError.invalid("目标是文件夹，请写明文件名：\(dest.path)") }
+        guard overwrite else { throw ActionError.invalid("目标文件已存在：\(dest.path)") }
+        // 整份写好再替换：中途失败时原来的文件还在。
+        try Data(contentsOf: src).write(to: dest, options: .atomic)
     }
 
     /// 一张图片（任意 NSImage 可读格式）→ 入库用的 Capture；PNG 原样保留，其余转 PNG。

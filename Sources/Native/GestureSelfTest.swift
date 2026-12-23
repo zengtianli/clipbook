@@ -62,15 +62,17 @@ enum GestureSelfTest {
             let before = try store.count()
             model.selection = [text.id, link.id]
             check(try model.gridKey(51, [], window: nil) && (try store.count()) == before - 2 && (try store.item(id: text.id)) == nil
-                  && (try store.trash().map(\.item.id)).sorted() == [text.id, link.id].sorted() && model.undoOffer == 2 && model.selection.isEmpty,
+                  && (try store.trash().map(\.item.id)).sorted() == [text.id, link.id].sorted() && model.undoOffer?.count == 2 && model.selection.isEmpty,
                   "⌫：不弹框，两条进废纸篓，底部「已删除 2 条」")
             check(try model.canGridCommand(.undo) && model.undoLast() && (try store.count()) == before && (try store.item(id: text.id))?.createdAt == text.createdAt
                   && model.selection == [text.id, link.id] && (try store.trash()).isEmpty && model.undoOffer == nil,
                   "撤销：回到原 id、原时间，重新选中")
             model.selection = [color.id]
             check(try model.gridKey(51, [.command], window: nil) && (try store.item(id: color.id)) == nil, "⌘⌫ 也删")
+            let firstOffer = model.undoOffer
             model.selection = [code.id]
             check(try model.gridKey(117, [], window: nil) && (try store.item(id: code.id)) == nil, "向前删除键也删")
+            check(firstOffer?.count == 1 && model.undoOffer?.count == 1 && firstOffer != model.undoOffer, "连着两次各删一条：两次的「撤销」提示不相等，前一次的定时器收不掉后一次的")
             model.selection = [image.id]
             check(try !model.gridKey(51, [.option], window: nil) && (try store.item(id: image.id)) != nil, "⌥⌫ 不删（不是删除记录的键）")
 
@@ -96,6 +98,13 @@ enum GestureSelfTest {
             let folder = try store.createCollection(name: "工作"); model.reload()
             model.add([text.id], to: folder.id)
             check(try (try store.collectionIDs(of: text.id)) == [folder.id] && model.undoLast() && (try store.collectionIDs(of: text.id)).isEmpty, "加入收藏夹能撤")
+
+            // 不是 JSON 的点「JSON 格式化」：说清楚，不写库（富文本不降级）、不进撤销栈
+            let richNote = try store.ingest(Capture(kind: .richText, text: "不是 JSON", rtf: Data("{\\rtf1 x}".utf8), appName: "Notes", appBundle: "n"))
+            let steps = model.undoSteps.count
+            model.apply(.json, to: richNote)
+            check(try (try store.item(id: richNote.id)) == richNote && model.notice == "不是有效的 JSON，内容没有改动" && model.undoSteps.count == steps, "非 JSON 点「JSON 格式化」：记录不变，提示不是有效的 JSON")
+            try store.delete(richNote.id)
 
             let mergeIDs = [text.id, link.id]
             let beforeMerge = try store.count()

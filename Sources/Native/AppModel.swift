@@ -89,8 +89,10 @@ final class AppModel: ObservableObject {
 
     @Published var notice: String?
     /// 刚删了几条：底部那句“已删除 N 条”和「撤销」（本人 2026-11-27 定：⌫ 直接删、能撤）。
-    @Published var undoOffer: Int?
-    /// 窗口里能撤销的几步（删除、置顶、加入收藏夹），⌘Z 和「撤销」按钮从最近一步撤起。
+    @Published var undoOffer: UndoOffer?
+    /// 每次删除各是一条：条数相同也不相等，前一次的定时器才不会收掉后一次的提示。
+    struct UndoOffer: Equatable { let id = UUID(); let count: Int }
+    /// 窗口里能撤销的几步（删除、置顶、合并、加入收藏夹、转换），⌘Z 和「撤销」按钮从最近一步撤起。
     private(set) var undoSteps: [UndoStep] = []
     struct UndoStep { let title: String; let run: () throws -> Void }
     /// 卡片正被拖出去：拖回 Clip 自己的窗口不算“拖进来”。
@@ -642,7 +644,7 @@ final class AppModel: ObservableObject {
                     self.selection = Set(back)
                     self.keyboardID = back.first
                 }
-                undoOffer = gone.count
+                undoOffer = UndoOffer(count: gone.count)
             }
         } catch { notice = "删除失败：\(error)" }
         thumbs.removeAllObjects()
@@ -715,9 +717,14 @@ final class AppModel: ObservableObject {
     }
 
     func apply(_ t: Transform, to item: ClipItem) {
+        if let refusal = t.refusal(item.text) { notice = refusal; return }
         let out = t.apply(item.text)
+        let rtf = store.rtfURL(item).flatMap { try? Data(contentsOf: $0) }
         do {
             let it = try store.updateText(item.id, text: out)
+            if it != item {
+                pushUndo(t.label) { [weak self] in try self?.store.undoTransform(item, rtf: rtf, result: it) }
+            }
             let change = Paster.write(it, store: store)
             guard change >= 0 else { reload(); notice = "已保存，但复制失败"; return }
             watcher.suppressedChangeCount = change

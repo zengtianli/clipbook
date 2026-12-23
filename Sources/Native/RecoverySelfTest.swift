@@ -139,6 +139,39 @@ enum RecoverySelfTest {
             var schemaThrew = false
             do { _ = try DeckImporter.run(into: target, deckHome: badDeck) } catch { schemaThrew = true }
             report.check(try schemaThrew && (try target.count()) == 1 && (try target.meta("deck_imported")) == nil, "deck_wrong_schema_throws_library_unchanged")
+            // 读到一半出错、或有没导进来的：不标成已导入。
+            func deckLibrary(_ name: String, _ rows: String) throws -> URL {
+                let folder = home(name)
+                try fm.createDirectory(at: folder.appendingPathComponent("Blobs"), withIntermediateDirectories: true)
+                var handle: OpaquePointer?
+                sqlite3_open(folder.appendingPathComponent("Deck.sqlite3").path, &handle)
+                sqlite3_exec(handle, """
+                PRAGMA page_size = 4096;
+                CREATE TABLE ClipboardHistory(id INTEGER PRIMARY KEY, unique_id TEXT, item_type TEXT, data BLOB, preview_data BLOB, timestamp INTEGER,
+                  app_path TEXT, app_name TEXT, custom_title TEXT, blob_path TEXT, is_temporary INTEGER DEFAULT 0, is_encrypted INTEGER DEFAULT 0);
+                \(rows)
+                """, nil, nil, nil)
+                sqlite3_close(handle)
+                return folder
+            }
+            let torn = try deckLibrary("torn-deck", """
+            WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+              INSERT INTO ClipboardHistory(unique_id, item_type, data, timestamp) SELECT 'u' || i, 'text', CAST('row ' || i || hex(zeroblob(100)) AS BLOB), 1700000000 + i FROM n;
+            """)
+            let tornFile = try FileHandle(forWritingTo: torn.appendingPathComponent("Deck.sqlite3"))
+            try tornFile.seek(toOffset: 4096 * 60)
+            try tornFile.write(contentsOf: Data(repeating: 0xFF, count: 4096))
+            try tornFile.close()
+            var tornThrew = false
+            do { _ = try DeckImporter.run(into: target, deckHome: torn) } catch { tornThrew = true }
+            report.check(try tornThrew && (try target.meta("deck_imported")) == nil, "deck_read_error_throws_not_marked_imported")
+            let partial = try deckLibrary("partial-deck", "INSERT INTO ClipboardHistory(unique_id, item_type, data, timestamp) VALUES('img', 'image', X'', 1700000000);")
+            try AcceptanceReport.png(3, 2, .systemTeal).write(to: partial.appendingPathComponent("Blobs/img"))
+            let blobFolder = h5.appendingPathComponent("blobs")
+            try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: blobFolder.path)
+            let partialReport = try DeckImporter.run(into: target, deckHome: partial)
+            try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: blobFolder.path)
+            report.check(try partialReport.failed == 1 && (try target.meta("deck_imported")) == nil, "deck_failed_rows_not_marked_imported", "\(partialReport)")
             report.check(!fm.fileExists(atPath: fm.temporaryDirectory.appendingPathComponent("clipbook-deck-import-\(ProcessInfo.processInfo.processIdentifier)").path),
                          "deck_import_temp_copy_cleaned")
 

@@ -454,12 +454,12 @@ enum ClipCLI {
         "list": "usage: clip list [选项]\n与网格相同的排序与筛选。只读。\n" + filterHelp,
         "search": "usage: clip search <文本> [选项]\n等同 clip list --query <文本>。只读。\n" + filterHelp,
         "show": "usage: clip show <id> [--no-text] [--json]\n右栏详情：全文、标题、链接页面标题、来源、时间、大小、文件路径（含是否存在）、原图/RTF 文件路径、收藏夹、可用转换。只读。",
-        "export": "usage: clip export <id> -o <file.png> [--force] [--json]\n把图片记录的原图（PNG）复制到指定路径；目标已存在时需 --force。非图片记录退出码 2。",
+        "export": "usage: clip export <id> -o <file.png> [--force] [--json]\n把图片记录的原图（PNG）复制到指定路径；目标已存在时需 --force；目标是文件夹时一律拒绝。非图片记录退出码 2。",
         "manifest": "usage: clip manifest [--json]\n列出共享 AppCommands 登记的命令。",
         "copy": "usage: clip copy <id>... [--dry-run] [--json]\n把记录写入系统剪贴板（改写用户当前剪贴板，仅在用户明确要求时使用）。和窗口里的「复制」一样保留记录顺序。多条：按给出的顺序，文本以空行连接，文件和图片保留原生载荷。--dry-run 只检查不写入。\nClip 的写入带 org.nspasteboard.source 标记，运行中的 Clip 不会把它当成新复制再记录一次。",
         "add": "usage: clip add (--text <s> | --stdin | --image <file> | --file <path> [<path>...]) [--title <t>] [--from <id>] [--no-fetch-title] [--json]\n--file 与把文件拖进 Clip 窗口相同：几个文件记成一条文件记录；只给一个、放在 App 临时目录里的图片（微信、钉钉复制的那种）记成图片。\n新增一条记录（与复制入库同一路径：自动识别类型；同内容已存在时顶到最上，来源也像再次复制一样改记为这次的来源，JSON 的 previous_source 给出原来源）。来源记为 Clip CLI（cyou.tianli.clipbook.cli）；--from <id> 与「另存」相同，沿用那条记录的来源和标题。链接会按设置抓取页面标题（--no-fetch-title 跳过）。不受「暂停记录」影响（与「另存」一致）。按「最多保留 / 保留时长」淘汰旧的无保护记录。",
         "edit": "usage: clip edit <id> [--text <s> | --stdin] [--title <t>] [--json]\n与右栏「保存」相同，只写有变化的部分：改标题；正文与原来不同时才重写——重新识别类型、富文本降为纯文本（RTF 删除）、与另一条重复时删掉另一条；正文相同则保持原样（富文本不降级）。先校验全部参数再写，被拒绝时记录不变。图片、文件只能改标题。",
-        "transform": "usage: clip transform <id> <plain|trim|upper|lower|capitalize|one-line|json> [--copy] [--json]\n「转换」菜单：结果保存到这条记录。plain 只用于富文本；图片、文件不能转换。默认不动剪贴板，--copy 同时写入剪贴板（窗口里的行为）。",
+        "transform": "usage: clip transform <id> <plain|trim|upper|lower|capitalize|one-line|json> [--copy] [--json]\n「转换」菜单：结果保存到这条记录。plain 只用于富文本；图片、文件不能转换；正文不是有效 JSON 时 json 退出码 2、不改记录。默认不动剪贴板，--copy 同时写入剪贴板（窗口里的行为）。",
         "pin": "usage: clip pin <id> [--json]\n置顶（置顶的不会被淘汰或清空）。",
         "unpin": "usage: clip unpin <id> [--json]\n取消置顶。",
         "version": "usage: clip version [--json]\n版本、构建号与版本类型（icloud / local）。只读，不接受其他参数。",
@@ -933,7 +933,8 @@ enum ClipCLI {
         let it = try item(store, p.positionals[0])
         guard it.kind == .image else { throw Failure.invalid("记录 \(it.id) 是 \(it.kind.rawValue)，只有图片可以导出") }
         let dest = URL(fileURLWithPath: (out as NSString).expandingTildeInPath)
-        if FileManager.default.fileExists(atPath: dest.path) && !p.has("force") { throw Failure.invalid("目标已存在：\(dest.path)（--force 覆盖）") }
+        var isFolder: ObjCBool = false   // 文件夹由 exportImage 拒绝，--force 也不行
+        if FileManager.default.fileExists(atPath: dest.path, isDirectory: &isFolder) && !isFolder.boolValue && !p.has("force") { throw Failure.invalid("目标已存在：\(dest.path)（--force 覆盖）") }
         try ClipRules.exportImage(it, store: store, to: dest, overwrite: p.has("force"))
         if p.json { emitJSON(c, ["id": it.id, "path": dest.path, "bytes": (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? Int) ?? 0]) }
         else { c.out(dest.path) }
@@ -984,7 +985,7 @@ enum ClipCLI {
             guard data.count <= 50 * 1024 * 1024 else { throw Failure.invalid("图片超过 50 MB") }
             capture = cap
         } else {
-            let text = p.values["text"] ?? String(decoding: c.stdin(), as: UTF8.self)
+            let text = try p.values["text"] ?? stdinText(c)
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.invalid("内容为空（与复制一样，纯空白不记录）") }
             if let from = p.values["from"] {
                 capture = ClipRules.saveAsNew(from: try item(store, from), text: text)
@@ -1025,6 +1026,14 @@ enum ClipCLI {
         return done.wait(timeout: .now() + 8) == .success ? box.value : nil
     }
 
+    /// 标准输入当正文：不是 UTF-8 就拒绝，不把解不出的字节换成 � 存进库。
+    private static func stdinText(_ c: Context) throws -> String {
+        let data = c.stdin()
+        let text = String(decoding: data, as: UTF8.self)
+        guard Data(text.utf8) == data else { throw Failure.invalid("标准输入不是 UTF-8 文本，请先转成 UTF-8（例如 iconv -f GB18030 -t UTF-8）") }
+        return text
+    }
+
     @MainActor static func edit(_ args: [String], _ c: Context) throws {
         let p = try parse(args, flags: ["stdin"], options: ["text", "title"], positionals: 1...1)
         let wantsText = p.options["text"] != nil || p.has("stdin")
@@ -1036,7 +1045,7 @@ enum ClipCLI {
         var newText: String?
         if wantsText {
             guard it.kind.editable else { throw Failure.invalid("\(it.kind.rawValue) 记录的正文不能编辑（只能改标题）") }
-            let text = p.options["text"] ?? String(decoding: c.stdin(), as: UTF8.self)
+            let text = try p.options["text"] ?? stdinText(c)
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.invalid("正文不能为空") }
             newText = text
         }
@@ -1073,6 +1082,7 @@ enum ClipCLI {
         guard allowed.contains(t) else {
             throw Failure.invalid(allowed.isEmpty ? "\(it.kind.rawValue) 记录不能转换" : "\(it.kind.rawValue) 记录可用：\(allowed.map(\.cliName).joined(separator: " "))")
         }
+        if let refusal = t.refusal(it.text) { throw Failure.invalid(refusal) }
         let out = t.apply(it.text)
         let updated = try store.updateText(it.id, text: out)
         var copied = false
@@ -1902,8 +1912,8 @@ enum ClipCLI {
         let deck = p.options["deck-home"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath, isDirectory: true) } ?? c.deckHome
         guard DeckImporter.available(at: deck) else { throw Failure.notFound("没找到 Deck 的库：\(deck.appendingPathComponent("Deck.sqlite3").path)") }
         let store = try writeStore(c)
+        defer { changed(c) }   // 中途出错时已导进来的也要让运行中的 App 看到
         let report = try DeckImporter.run(into: store, deckHome: deck)
-        changed(c)
         if p.json {
             emitJSON(c, ["scanned": report.scanned, "imported": report.imported, "skipped": report.skipped, "failed": report.failed,
                                         "by_kind": Dictionary(uniqueKeysWithValues: report.byKind.map { ($0.key.rawValue, $0.value) }),

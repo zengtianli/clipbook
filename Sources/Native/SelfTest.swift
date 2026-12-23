@@ -169,6 +169,16 @@ enum SelfTest {
 
             print("· 合并 / 置顶 / 留存 / 清空")
             let m = try store.merge([a.id, b.id])
+            let richOld = try store.ingest(Capture(kind: .richText, text: "Rich body", rtf: rtf("Rich body"), appName: "", appBundle: ""), at: t0.addingTimeInterval(902))
+            let richData = try store.rtfURL(richOld).map { try Data(contentsOf: $0) }
+            let upper = try store.updateText(richOld.id, text: Transform.upper.apply(richOld.text))
+            try store.undoTransform(richOld, rtf: richData, result: upper)
+            check(try store.item(id: richOld.id) == richOld && store.rtfURL(richOld).map { try Data(contentsOf: $0) } == richData, "撤销转换：正文、类型、RTF 回到转换前")
+            try store.updateText(richOld.id, text: "后来又改了")
+            var undoRefused = false
+            do { try store.undoTransform(richOld, rtf: richData, result: upper) } catch { undoRefused = true }
+            check(try undoRefused && store.item(id: richOld.id)?.text == "后来又改了", "转换后又改过：撤销不覆盖")
+            try store.delete(richOld.id)
             check(m.text == "hello\n\nworld", "合并按顺序、空行分隔（\(m.text.replacingOccurrences(of: "\n", with: "⏎"))）")
             try store.setPinned(b.id, true)
             check(try store.list().first?.id == b.id, "置顶排到最上")
@@ -242,6 +252,11 @@ enum SelfTest {
         check(Transform.trim.apply("  a b \n") == "a b" && Transform.oneLine.apply("a\n  b\nc") == "a b c", "去空白 / 去换行")
         check(Transform.json.apply("{\"b\":1,\"a\":[2]}") == "{\n  \"a\" : [\n    2\n  ],\n  \"b\" : 1\n}", "JSON 格式化（键排序）")
         check(Transform.json.apply("not json") == "not json", "非 JSON 原样返回")
+        check(Transform.json.apply(#"{"v":1.10,"u":"https://x/y","p":3.14,"s":"\u4e2d\"{,","big":12345678901234567890.5}"#)
+              == "{\n  \"big\" : 12345678901234567890.5,\n  \"p\" : 3.14,\n  \"s\" : \"\\u4e2d\\\"{,\",\n  \"u\" : \"https://x/y\",\n  \"v\" : 1.10\n}", "JSON 格式化只动排版：数字、网址、转义照原文")
+        check(Transform.json.apply(#"{"b":[],"a10":{},"a2":[{"x":null}]}"#)
+              == "{\n  \"a2\" : [\n    {\n      \"x\" : null\n    }\n  ],\n  \"a10\" : {\n\n  },\n  \"b\" : [\n\n  ]\n}", "JSON 格式化：嵌套、空容器、键序与系统排版一致")
+        check(Transform.json.refusal("not json") != nil && Transform.json.refusal("[1]") == nil && Transform.upper.refusal("not json") == nil, "只有 JSON 格式化会拒绝")
 
         print("· Watcher.extract（私有 pasteboard 驱动同一函数）")
         let pb = NSPasteboard(name: .init("cyou.tianli.clipbook.selftest"))
@@ -323,6 +338,9 @@ enum SelfTest {
         print("· LinkTitle.parseTitle")
         check(LinkTitle.parseTitle("<html><head><TITLE>\n  A &amp; B\n</TITLE></head>") == "A & B", "大小写不敏感、解实体、压空白")
         check(LinkTitle.parseTitle("<html>no title</html>") == nil, "没有 title → nil")
+        check(LinkTitle.parseTitle("<title>A &#8211; B &#x2014; it&#39;s &amp;lt; &#1114112;</title>") == "A – B — it's &lt; &#1114112;", "数字实体；不重复解；不是字符的留着")
+        let gbkPage = Data("<title>".utf8) + Data([0xD6, 0xD0, 0xCE, 0xC4]) + Data("</title>".utf8)
+        check(LinkTitle.parseTitle(String(decoding: gbkPage, as: UTF8.self)) == nil, "GBK 页面不存乱码标题")
 
         sweepTestPreferences()
         if failures.isEmpty { print("✅ selftest 全部通过"); return 0 }

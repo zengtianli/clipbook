@@ -76,6 +76,11 @@ enum CLISelfTest {
         stdin = Data("from stdin\nsecond line".utf8)
         let s = clip("add", "--stdin", "--title", "标题", "--json")
         check(s.code == 0 && clip("show", "\(id(s))", "--json").json["item"].flatMap { ($0 as? [String: Any])?["title"] as? String } == "标题", "add --stdin 带标题")
+        let beforeGBK = clip("list", "--json").json["total"] as? Int
+        stdin = Data([0xD6, 0xD0, 0xCE, 0xC4])   // GBK 的“中文”
+        check(clip("add", "--stdin", "--json").code == 2 && clip("edit", "\(id(s))", "--stdin", "--json").code == 2
+              && clip("list", "--json").json["total"] as? Int == beforeGBK
+              && (clip("show", "\(id(s))", "--json").json["item"] as? [String: Any])?["text"] as? String == "from stdin\nsecond line", "--stdin 不是 UTF-8：add / edit 都拒绝，原文不变")
         check(clip("add", "--text", "   ", "--json").code == 2 && clip("add", "--json").code == 2, "空内容 / 未给来源 → 退出 2")
         let shown = clip("show", "\(id(a))", "--json").json["item"] as? [String: Any]
         check(shown?["app_bundle"] as? String == ClipRules.cliBundle && shown?["text"] as? String == "hello cli", "来源记为 Clip CLI")
@@ -119,6 +124,7 @@ enum CLISelfTest {
         check(tr.code == 0 && tr.json["copied"] as? Bool == false && tText == "{\n  \"a\" : 2,\n  \"b\" : 1\n}" && board.changeCount == before,
               "transform 保存结果，默认不动剪贴板")
         check(clip("transform", "\(id(t))", "plain").code == 2, "转纯文本只用于富文本")
+        check(clip("transform", "\(id(s))", "json").code == 2, "transform json：不是有效的 JSON 退出 2")
         let img = try? ClipStore(home: home).ingest(Capture(kind: .image, text: "图片 2×2", imagePNG: png(), width: 2, height: 2, appName: "T", appBundle: "t"))
         let imgID = img?.id ?? -1
         check(clip("transform", "\(imgID)", "upper").code == 2 && clip("edit", "\(imgID)", "--text", "x").code == 2, "图片不能转换或改正文（退出 2）")
@@ -166,6 +172,11 @@ enum CLISelfTest {
         check(clip("export", "\(imgID)", "-o", dest.path).code == 0 && FileManager.default.fileExists(atPath: dest.path)
               && clip("export", "\(imgID)", "-o", dest.path).code == 2 && clip("export", "\(imgID)", "-o", dest.path, "--force").code == 0
               && clip("export", "\(id(s))", "-o", dest.path, "--force").code == 2, "export：图片原图；已存在需 --force；非图片退出 2")
+        let folder = tmp.appendingPathComponent("cli-export-folder", isDirectory: true), precious = folder.appendingPathComponent("precious.txt")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? Data("keep".utf8).write(to: precious)
+        check(clip("export", "\(imgID)", "-o", folder.path).code == 2 && clip("export", "\(imgID)", "-o", folder.path, "--force").code == 2
+              && (try? Data(contentsOf: precious)) == Data("keep".utf8), "export 目标是文件夹：--force 也拒绝，里面的文件还在")
 
         // copy: private pasteboard and marker; the watcher skips Clip's own marked write.
         var captured = 0, sounded = 0

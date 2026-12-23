@@ -29,10 +29,34 @@ enum LinkTitle {
               let m = re.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
               let r = Range(m.range(at: 1), in: html) else { return nil }
         var t = String(html[r])
-        for (e, c) in [("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&nbsp;", " ")] {
-            t = t.replacingOccurrences(of: e, with: c)
-        }
-        t = t.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        // 解出 � 说明页面不是 UTF-8：不要标题，卡片照旧显示网址。
+        if t.contains("\u{FFFD}") { return nil }
+        t = decodeEntities(t).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return t.isEmpty ? nil : t
+    }
+
+    private static let entity = try! NSRegularExpression(pattern: "&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|nbsp));")
+    private static let named = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "nbsp": " "]
+
+    /// 常用实体和数字实体（&#8211; / &#x2013;），一遍扫完，不重复解。不是合法字符的原样留着。
+    private static func decodeEntities(_ s: String) -> String {
+        var out = "", last = s.startIndex
+        for m in entity.matches(in: s, range: NSRange(s.startIndex..., in: s)) {
+            guard let whole = Range(m.range, in: s) else { continue }
+            var decoded: String?
+            if let r = Range(m.range(at: 3), in: s) {
+                decoded = named[String(s[r])]
+            } else {
+                var code: UInt32?
+                if let r = Range(m.range(at: 1), in: s) { code = UInt32(String(s[r])) }
+                if let r = Range(m.range(at: 2), in: s) { code = UInt32(String(s[r]), radix: 16) }
+                if let code, code != 0, let scalar = Unicode.Scalar(code) { decoded = String(Character(scalar)) }
+            }
+            out.append(contentsOf: s[last..<whole.lowerBound])
+            out.append(contentsOf: decoded ?? String(s[whole]))
+            last = whole.upperBound
+        }
+        out.append(contentsOf: s[last...])
+        return out
     }
 }
