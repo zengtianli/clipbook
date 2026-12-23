@@ -487,7 +487,7 @@ final class ClipStore {
             var oldRTF: String?
             guard let current = try item(id: original.id) else { throw StoreError.noItem(original.id) }
             if let text {
-                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                guard !ClipRules.isBlank(text) else {
                     throw ClipRules.ActionError.invalid("正文不能为空，草稿已保留。")
                 }
                 if automatically {
@@ -697,6 +697,11 @@ final class ClipStore {
     func list(_ f: Filter = Filter(), page: Int = 0, pageSize: Int = 200) throws -> [ClipItem] {
         let (w, args) = whereClause(f)
         return try query("SELECT \(Self.columns) FROM items\(w) ORDER BY pinned DESC, created_at DESC, id DESC LIMIT ? OFFSET ?", args + [pageSize, page * pageSize])
+    }
+
+    /// 只按时间倒序，置顶不插队。
+    func newest(_ limit: Int) throws -> [ClipItem] {
+        try query("SELECT \(Self.columns) FROM items ORDER BY created_at DESC, id DESC LIMIT ?", [limit])
     }
 
     func count(_ f: Filter = Filter()) throws -> Int {

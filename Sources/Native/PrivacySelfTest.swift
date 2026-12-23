@@ -156,6 +156,11 @@ enum PrivacySelfTest {
             let rich = try mapModel.store.ingest(Capture(kind: .richText, text: "粗体富文本", rtf: AcceptanceReport.rtf("粗体富文本"), appName: "Notes", appBundle: "com.apple.Notes"))
             _ = try mapModel.store.ingest(Capture(kind: .text, text: "普通文本归档", appName: "T", appBundle: "t"))
             _ = try mapModel.store.ingest(Capture(kind: .image, text: "图片 12×12", imagePNG: AcceptanceReport.png(12, 12, .systemBlue), width: 12, height: 12, appName: "T", appBundle: "t"))
+            // The two newest records cannot be archived: blank text, and an image whose file is gone. Everything behind them still is.
+            let blank = try mapModel.store.ingest(Capture(kind: .text, text: "将被清空", appName: "T", appBundle: "t"), at: Date(timeIntervalSinceNow: 1))
+            _ = try mapModel.store.updateText(blank.id, text: " \n")
+            let lost = try mapModel.store.ingest(Capture(kind: .image, text: "图片 14×14", imagePNG: AcceptanceReport.png(14, 14, .systemRed), width: 14, height: 14, appName: "T", appBundle: "t"), at: Date(timeIntervalSinceNow: 2))
+            try fm.removeItem(at: mapModel.store.blobURL(lost)!)
             let sync = mapModel.cloud
             let started = AcceptanceReport.wait(15) { await sync.library.start(localOnly: true); return sync.library.ready }
             report.check(started.value == true && !sync.library.cloudEnabled && sync.library.container?.persistentStoreDescriptions.first?.cloudKitContainerOptions == nil,
@@ -170,6 +175,7 @@ enum PrivacySelfTest {
                          && entity?.attributesByName.keys.contains { $0.lowercased().contains("rtf") } == false,
                          "cloud_mapping_rich_text_as_plain_text")
             report.check(archived.count == 3 && archived.contains { $0.kind == "image" } && texts.contains("普通文本归档"), "cloud_mapping_text_and_image_archived")
+            report.check(sync.status.contains("1 条未能归档，如记录 \(lost.id)："), "cloud_mapping_reports_unarchived_record", sync.status)
             // A pass over the archive with nothing new leaves the window's data alone; a phone record still comes in.
             var reloads = 0
             let watching = mapModel.$items.dropFirst().sink { _ in reloads += 1 }

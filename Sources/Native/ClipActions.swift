@@ -161,6 +161,8 @@ enum ClipRules {
     /// Source recorded for records added by `clip add` (filterable with `--app`).
     static let cliAppName = "Clip CLI"
     static let cliBundle = "cyou.tianli.clipbook.cli"
+    /// 正文不能为空：窗口保存、`clip edit` 与 iCloud 归档同一条判据。
+    static func isBlank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     /// 合并成一条：至少两条，且只收文本家族（图片、文件不能合并）。nil = 可以合并。
     static func mergeRefusal(_ items: [ClipItem]) -> String? {
         if items.count < 2 { return "至少需要两条记录才能合并" }

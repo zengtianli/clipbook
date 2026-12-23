@@ -232,6 +232,11 @@ enum SelfTest {
             check(m.text == "hello\n\nworld", "合并按顺序、空行分隔（\(m.text.replacingOccurrences(of: "\n", with: "⏎"))）")
             try store.setPinned(b.id, true)
             check(try store.list().first?.id == b.id, "置顶排到最上")
+            let crowded = try ClipStore(home: tmp.appendingPathComponent("pinned-crowd", isDirectory: true))
+            for i in 0..<51 { try crowded.setPinned(crowded.ingest(cap(.text, "pinned \(i)"), at: t0.addingTimeInterval(Double(i))).id, true) }
+            let fresh = try crowded.ingest(cap(.text, "clip add 的新记录"), at: t0.addingTimeInterval(60))
+            let changed = try MacClipSync.changedRecords(in: crowded).map(\.id)
+            check(changed.first == fresh.id && changed.count == Set(changed).count && changed.count == 51, "置顶满 50 条，命令行新增的记录仍在随即归档之列")
             store.maxItems = 3
             for i in 0..<4 { _ = try store.ingest(cap(.text, "bulk \(i)"), at: t0.addingTimeInterval(Double(20 + i))) }
             let after = try store.list()

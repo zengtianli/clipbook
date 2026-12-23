@@ -2681,6 +2681,22 @@
         }
       }
     },
+    "已整理最近 %@ 条，%@ 条未能归档，如记录 %@：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived %@ of the latest clips; %@ could not be archived, such as clip %@: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已整理最近 %@ 条，%@ 条未能归档，如记录 %@：%@"
+          }
+        }
+      }
+    },
     "已整理最近 %@ 条，iCloud 将增量同步": {
       "localizations": {
         "en": {

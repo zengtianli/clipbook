@@ -1049,7 +1049,7 @@ enum ClipCLI {
         if wantsText {
             guard it.kind.editable else { throw Failure.invalid("\(it.kind.rawValue) 记录的正文不能编辑（只能改标题）") }
             let text = try p.options["text"] ?? stdinText(c)
-            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Failure.invalid("正文不能为空") }
+            guard !ClipRules.isBlank(text) else { throw Failure.invalid("正文不能为空") }
             newText = text
         }
         // Like the window's 保存: only what differs is written. An unchanged body is not rewritten, so a

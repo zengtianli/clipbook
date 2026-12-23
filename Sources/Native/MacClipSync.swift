@@ -38,9 +38,11 @@ final class MacClipSync: ObservableObject {
         let fingerprint = "\(item.kind.rawValue):\(item.text):\(item.blob ?? "")"
         return ("cloudArchive.\(scope).\(item.id)", ClipLibrary.key(text: fingerprint, image: nil))
     }
-    /// Whether archiving would upload this record: not a file, within the archive's size caps, not archived as is.
+    /// Whether archiving would upload this record: not a file, not blank text (the archive refuses it), within the
+    /// archive's size caps, not archived as is.
     static func needsArchive(_ item: ClipItem, store: ClipStore, scope: String) throws -> Bool {
-        guard item.kind != .file, item.text.utf8.count <= ClipLibrary.maxTextBytes, item.bytes <= ClipLibrary.maxImageBytes else { return false }
+        guard item.kind != .file, item.kind == .image || !ClipRules.isBlank(item.text),
+              item.text.utf8.count <= ClipLibrary.maxTextBytes, item.bytes <= ClipLibrary.maxImageBytes else { return false }
         let marker = archiveMarker(item, scope: scope)
         return try store.meta(marker.key) != marker.digest
     }
@@ -86,16 +88,25 @@ final class MacClipSync: ObservableObject {
         try model.store.setMeta(marker.key, marker.digest)
         try model.store.setMeta("cloudReceived.\(markerScope).\(key)", String(item.id))
     }
+    /// One record that cannot be archived (its image file is gone or unreadable) must not hold back the ones behind it.
+    private func send(_ item: ClipItem, failed: inout [String]) {
+        do { try send(item) } catch { failed.append("\(item.id)：\(error.localizedDescription)") }
+    }
+    private static func summary(_ total: Int, failed: [String]) -> String {
+        guard let first = failed.first else { return "已整理最近 \(total) 条，iCloud 将增量同步" }
+        return "已整理最近 \(total - failed.count) 条，\(failed.count) 条未能归档，如记录 \(first)"
+    }
     func sendRecent() async {
         guard library.ready, !busy else { return }
         busy = true; defer { busy = false }
         do {
             let items = try model.store.list(pageSize: Self.recentLimit)
+            var failed: [String] = []
             for (index, item) in items.enumerated() {
-                try send(item)
+                send(item, failed: &failed)
                 if index.isMultiple(of: 20) { await Task.yield() }
             }
-            status = "已整理最近 \(items.count) 条，iCloud 将增量同步"
+            status = Self.summary(items.count, failed: failed)
         } catch { status = "整理未完成：\(error.localizedDescription)" }
     }
     /// `clip cloud push`: the 「补充最近历史」 button, only when the button would be enabled.
@@ -103,12 +114,21 @@ final class MacClipSync: ObservableObject {
         guard library.cloudEnabled else { return }
         await sendRecent()
     }
+    /// The newest by time, plus the top of the grid: pinned records fill the grid's first places and would hide a new one.
+    nonisolated static func changedRecords(in store: ClipStore) throws -> [ClipItem] {
+        let newest = try store.newest(50), ids = Set(newest.map(\.id))
+        return newest + (try store.list(pageSize: 50)).filter { !ids.contains($0.id) }
+    }
     /// Another process (`clip add`, `clip edit`, Deck import) changed the store while iCloud is on: archive the newest
     /// records the way a capture is archived. Idempotent through the per-record marker; never deletes from the archive.
     func storeChangedExternally() {
         guard library.ready, library.cloudEnabled, !importing, !busy else { return }
-        do { for item in try model.store.list(pageSize: 50) { try send(item) } }
-        catch { status = error.localizedDescription }
+        do {
+            let items = try Self.changedRecords(in: model.store)
+            var failed: [String] = []
+            for item in items { send(item, failed: &failed) }
+            if !failed.isEmpty { status = Self.summary(items.count, failed: failed) }
+        } catch { status = error.localizedDescription }
     }
     /// `clip cloud favorite|unfavorite|delete`: what the phone's 收藏 / 取消收藏 / 删除 do, through the same
     /// `ClipLibrary.mutate`. Only a record the phone's list shows can be changed. It changes the synced history alone:

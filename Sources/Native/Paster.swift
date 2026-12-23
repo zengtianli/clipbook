@@ -16,27 +16,29 @@ enum Paster {
     }
 
     /// 写剪贴板。返回写完后的 changeCount，Watcher 用它跳过自己这次写入。
+    /// 内容先备齐再清空：原文件读不到就返回 -1，剪贴板里原有的东西不动。
     @discardableResult
     static func write(_ item: ClipItem, store: ClipStore, pasteboard pb: NSPasteboard = .general) -> Int {
-        pb.clearContents()
-        var success = false
         switch item.kind {
         case .text, .link, .code, .color:
-            success = pb.setString(item.text, forType: .string)
+            pb.clearContents()
+            return finish(pb, pb.setString(item.text, forType: .string))
         case .richText:
+            pb.clearContents()
             if let url = store.rtfURL(item), let rtf = try? Data(contentsOf: url) {
                 pb.setData(rtf, forType: .rtf)
             }
-            success = pb.setString(item.text, forType: .string)
+            return finish(pb, pb.setString(item.text, forType: .string))
         case .file:
             let urls = item.filePaths.map { URL(fileURLWithPath: $0) as NSURL }
-            success = !urls.isEmpty && pb.writeObjects(urls)
+            guard !urls.isEmpty else { return -1 }
+            pb.clearContents()
+            return finish(pb, pb.writeObjects(urls))
         case .image:
-            if let url = store.blobURL(item), let data = try? Data(contentsOf: url) {
-                success = pb.setData(data, forType: .png)
-            }
+            guard let url = store.blobURL(item), let data = try? Data(contentsOf: url) else { return -1 }
+            pb.clearContents()
+            return finish(pb, pb.setData(data, forType: .png))
         }
-        return finish(pb, success)
     }
 
     /// Preserve display order. Text selections paste as one block; file/image payloads

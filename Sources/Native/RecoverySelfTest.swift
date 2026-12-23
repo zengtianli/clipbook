@@ -96,10 +96,12 @@ enum RecoverySelfTest {
             report.check(model.items.contains { $0.id == img.id } && model.thumbnail(img) == nil
                          && AppModel.downsample(model.store.blobURL(img)!, maxPixels: 64) == nil,
                          "missing_blob_listed_thumbnail_nil")
+            board.clearContents(); board.setString("剪贴板里原有的内容", forType: .string)
             report.check(Paster.write(img, store: model.store, pasteboard: board) == -1, "missing_blob_copy_fails_cleanly")
             model.selection = [img.id]
             model.copySelection(pasteboard: board)
             report.check(model.notice?.contains("复制失败") == true, "missing_blob_copy_selection_reports_error", model.notice ?? "nil")
+            report.check(board.string(forType: .string) == "剪贴板里原有的内容", "missing_blob_copy_keeps_previous_pasteboard")
             report.check(model.richText(rich) == nil && Paster.write(rich, store: model.store, pasteboard: board) >= 0
                          && board.string(forType: .string) == rich.text, "missing_rtf_falls_back_to_plain_text")
             model.delete([img.id, rich.id])
