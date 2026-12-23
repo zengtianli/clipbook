@@ -170,6 +170,21 @@ final class ClipStore {
         try run("INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [key, value])
     }
 
+    /// Which of these meta keys exist, in one query.
+    func existingMetaKeys(_ keys: [String]) throws -> Set<String> {
+        guard !keys.isEmpty else { return [] }
+        let marks = Array(repeating: "?", count: keys.count).joined(separator: ",")
+        var stmt: OpaquePointer?
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_prepare_v2(db, "SELECT key FROM meta WHERE key IN (\(marks))", -1, &stmt, nil) == SQLITE_OK else { throw err() }
+        try bind(stmt, keys)
+        var out = Set<String>()
+        var rc = sqlite3_step(stmt)
+        while rc == SQLITE_ROW { out.insert(String(cString: sqlite3_column_text(stmt, 0))); rc = sqlite3_step(stmt) }
+        guard rc == SQLITE_DONE else { throw err() }
+        return out
+    }
+
     /// Number of meta keys starting with `prefix` (iCloud archive markers per scope).
     func metaCount(prefix: String) throws -> Int {
         try scalarInt("SELECT COUNT(*) FROM meta WHERE substr(key, 1, ?) = ?", [prefix.count, prefix])

@@ -121,6 +121,32 @@ enum KeyboardMemorySelfTest {
             let other = model.items[1]
             model.selectForContextMenu(other.id)
             check(model.selection == [other.id], "右键未选项先改为单选")
+            let field = NSSearchField(), typing = GridSearch.Coordinator(model: model), beforeTyping = model.items.map(\.id)
+            field.stringValue = "navigation 7"
+            typing.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+            check(model.search == "navigation 7" && model.items.map(\.id) == beforeTyping, "搜索框打字先不查，字已记下")
+            let deadline = Date(timeIntervalSinceNow: 5)
+            while model.items.map(\.text) != ["navigation 7"], Date() < deadline { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05)) }
+            check(model.items.map(\.text) == ["navigation 7"] && model.total == 1, "停顿后按搜索框里的字查出结果")
+            field.stringValue = "navigation 6"
+            typing.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+            typing.controlTextDidEndEditing(Notification(name: NSControl.textDidEndEditingNotification, object: field))
+            check(model.items.map(\.text) == ["navigation 6"], "离开搜索框时没查的马上查")
+            model.search = ""
+            func bitmap(_ width: Int, _ height: Int) -> Data {
+                NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
+                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+                    .representation(using: .png, properties: [:])!
+            }
+            // 10 张卡片约 10 MB，加一张 1600 像素大图约 10 MB：大图不能把卡片的缩略图挤掉。
+            var pictures: [ClipItem] = []
+            for i in 0..<10 {
+                pictures.append(try model.store.ingest(Capture(kind: .image, text: "图片", imagePNG: bitmap(512, 500 + i), width: 512, height: 500 + i, appName: "Test", appBundle: "test")))
+            }
+            let big = try model.store.ingest(Capture(kind: .image, text: "图片", imagePNG: bitmap(1600, 1600), width: 1600, height: 1600, appName: "Test", appBundle: "test"))
+            let cards = pictures.map { model.thumbnail($0) }, large = model.thumbnail(big, maxPixels: 1600)
+            check(large != nil && zip(pictures, cards).allSatisfy { $1 != nil && model.thumbnail($0) === $1 }
+                  && model.thumbnail(big, maxPixels: 1600) === large, "右栏大图不挤掉卡片缩略图，重绘都命中缓存")
             let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2400, pixelsHigh: 1200,
                 bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                 colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!

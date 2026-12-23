@@ -188,8 +188,11 @@ struct GridSearch: NSViewRepresentable {
         init(model: AppModel) { self.model = model }
 
         func controlTextDidChange(_ note: Notification) {
-            if let field = note.object as? NSSearchField { model.search = field.stringValue }
+            guard let field = note.object as? NSSearchField else { return }
+            model.typeSearch(field.stringValue, composing: (field.currentEditor() as? NSTextView)?.hasMarkedText() ?? false)
         }
+
+        func controlTextDidEndEditing(_ note: Notification) { model.flushSearch() }
 
         func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
             guard !textView.hasMarkedText(), let window = control.window else { return false }
@@ -199,9 +202,11 @@ struct GridSearch: NSViewRepresentable {
                 model.clearSearch()
                 window.makeFirstResponder(grid)
             case #selector(NSResponder.moveDown(_:)):
+                model.flushSearch()
                 model.selectFirstResult()
                 window.makeFirstResponder(grid)
             case #selector(NSResponder.insertNewline(_:)):
+                model.flushSearch()
                 guard !model.items.isEmpty else { return true }
                 model.selectFirstResult()
                 window.makeFirstResponder(grid)

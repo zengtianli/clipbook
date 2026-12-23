@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Darwin
 
 /// Loopback-only HTTP responder that counts connections, so link-title fetching is observable
@@ -169,6 +170,22 @@ enum PrivacySelfTest {
                          && entity?.attributesByName.keys.contains { $0.lowercased().contains("rtf") } == false,
                          "cloud_mapping_rich_text_as_plain_text")
             report.check(archived.count == 3 && archived.contains { $0.kind == "image" } && texts.contains("普通文本归档"), "cloud_mapping_text_and_image_archived")
+            // A pass over the archive with nothing new leaves the window's data alone; a phone record still comes in.
+            var reloads = 0
+            let watching = mapModel.$items.dropFirst().sink { _ in reloads += 1 }
+            _ = AcceptanceReport.wait(15) { sync.start(); try? await Task.sleep(nanoseconds: 500_000_000); return true }
+            let quiet = reloads
+            _ = try sync.library.save(text: "手机上新记的一条", source: "iPhone")
+            _ = AcceptanceReport.wait(15) { () async -> Bool in
+                for _ in 0..<100 {
+                    if mapModel.items.contains(where: { $0.text == "手机上新记的一条" }) { break }
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                }
+                return true
+            }
+            watching.cancel()
+            report.check(quiet == 0 && mapModel.items.contains { $0.text == "手机上新记的一条" },
+                         "cloud_receive_reloads_only_for_new_records", "无新内容时刷新 \(quiet) 次")
             report.check(NSPasteboard.general.changeCount == generalBefore, "general_pasteboard_untouched")
         } catch {
             report.check(false, "privacy_test_error", "\(error)")

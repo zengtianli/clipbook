@@ -9,7 +9,7 @@ struct SidebarView: View {
         List(selection: Binding(get: { Optional(model.sidebar) }, set: { if let v = $0 { model.sidebar = v } })) {
             Section {
                 row(String(localized: "全部"), "tray.full", model.totalAll, .all)
-                row(String(localized: "置顶"), "pin", model.kindCounts.values.reduce(0, +) > 0 ? (try? model.store.count(.init(pinnedOnly: true))) ?? 0 : 0, .pinned)
+                row(String(localized: "置顶"), "pin", model.pinnedCount, .pinned)
             }
             Section("类型") {
                 ForEach(ClipItem.Kind.allCases) { k in

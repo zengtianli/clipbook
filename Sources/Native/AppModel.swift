@@ -34,8 +34,18 @@ final class AppModel: ObservableObject {
     private(set) var watcher: PasteboardWatcher!
 
     @Published var sidebar: SidebarSelection = .all { didSet { if sidebar != oldValue { resetGrid(); reload() } } }
-    @Published var search = "" { didSet { if search != oldValue { resetGrid(preservingSelection: preserveSearchSelection); reload() } } }
+    @Published var search = "" {
+        didSet {
+            guard search != oldValue else { return }
+            resetGrid(preservingSelection: preserveSearchSelection)
+            if typingSearch { searchPending = true } else { reload(counts: false) }
+        }
+    }
     private var preserveSearchSelection = false
+    private var typingSearch = false
+    /// 搜索框里的字已经变了、列表还没按它查。
+    private var searchPending = false
+    private var searchDelay: Task<Void, Never>?
     @Published private(set) var page = 0
     let pageSize = 120
 
@@ -67,7 +77,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var detailCollections: Set<Int64> = []
     /// 所选那张图里认出来的字；没有字、还没认过都是空串。
     @Published private(set) var detailImageText = ""
+    /// 所选那条富文本的样式（读盘解析一次，不在每次重绘里做）。
+    @Published private(set) var detailRichText: NSAttributedString?
 
+    @Published private(set) var pinnedCount = 0
     @Published private(set) var kindCounts: [ClipItem.Kind: Int] = [:]
     @Published private(set) var appCounts: [ClipStore.AppCount] = []
     @Published private(set) var collections: [Collection] = []
@@ -112,6 +125,8 @@ final class AppModel: ObservableObject {
     #endif
 
     private let thumbs = NSCache<NSString, NSImage>()
+    /// 右栏大图（1600 像素，一张可到 10 MB）单独放，不把卡片的缩略图挤出 `thumbs`。
+    private let largeThumbs = NSCache<NSString, NSImage>()
     private var iconCache: [String: NSImage] = [:]
 
     init(home: URL = ClipStore.defaultHome(), settings suppliedSettings: AppSettings? = nil) throws {
@@ -119,6 +134,7 @@ final class AppModel: ObservableObject {
         self.settings = settings
         thumbs.totalCostLimit = 12 * 1024 * 1024
         thumbs.countLimit = 48
+        largeThumbs.countLimit = 2
         store = try ClipStore(home: home)
         watcher = PasteboardWatcher(pasteboard: ProductIdentity.pasteboard, onCopy: { [weak self] count in
             guard let self else { return }
@@ -200,18 +216,24 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func reload() {
+    /// `counts: false`：只是换了搜索词或翻页，库没变，左栏的计数不重算。
+    func reload(counts: Bool = true) {
         guard interfaceActive else { return }
+        searchDelay?.cancel(); searchDelay = nil
+        searchPending = false
         do {
             let f = filter
             total = try store.count(f)
             if page >= pageCount { page = pageCount - 1 }
             items = try store.list(f, page: page, pageSize: pageSize)
-            totalAll = try store.count()
-            kindCounts = try store.kindCounts()
-            appCounts = try store.appCounts()
-            collections = try store.collections()
-            collectionCounts = try store.collectionCounts()
+            if counts {
+                totalAll = try store.count()
+                pinnedCount = try store.count(.init(pinnedOnly: true))
+                kindCounts = try store.kindCounts()
+                appCounts = try store.appCounts()
+                collections = try store.collections()
+                collectionCounts = try store.collectionCounts()
+            }
             collectionMap = try store.collectionMap(for: items.map(\.id))
         } catch {
             notice = "读取失败：\(error)"
@@ -222,10 +244,11 @@ final class AppModel: ObservableObject {
     }
 
     private func refreshDetail() {
-        guard selection.count == 1, let id = selection.first else { detail = nil; detailCollections = []; detailImageText = ""; return }
+        guard selection.count == 1, let id = selection.first else { detail = nil; detailCollections = []; detailImageText = ""; detailRichText = nil; return }
         detail = try? store.item(id: id)
         detailCollections = (try? store.collectionIDs(of: id)) ?? []
         detailImageText = detail?.kind == .image ? ((try? store.imageText(of: id)) ?? nil) ?? "" : ""
+        detailRichText = detail.flatMap { $0.kind == .richText ? richText($0) : nil }
     }
 
     func setPage(_ p: Int) {
@@ -233,7 +256,7 @@ final class AppModel: ObservableObject {
         guard page != next else { return }
         page = next
         keyboardID = nil
-        reload()
+        reload(counts: false)
     }
 
     private func resetGrid(preservingSelection: Bool = false) {
@@ -241,6 +264,24 @@ final class AppModel: ObservableObject {
         keyboardID = nil
         anchorID = nil
         if !preservingSelection { selection = [] }
+    }
+
+    /// 搜索框里打字：字立刻记下（和搜索框保持一致），停顿一下再查；输入法组字没完时不查。
+    func typeSearch(_ text: String, composing: Bool) {
+        typingSearch = true
+        search = text
+        typingSearch = false
+        searchDelay?.cancel(); searchDelay = nil
+        guard searchPending, !composing else { return }
+        searchDelay = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            if !Task.isCancelled { self?.flushSearch() }
+        }
+    }
+
+    /// 要用到搜索结果了（回车、↓、离开搜索框），还没查的马上查。
+    func flushSearch() {
+        if searchPending { reload(counts: false) }
     }
 
     func clearSearch() {
@@ -441,10 +482,11 @@ final class AppModel: ObservableObject {
 
     func fileThumbnail(_ item: ClipItem, maxPixels: Int = 512) -> NSImage? {
         let key = "f\(item.id)-\(maxPixels)"
-        if let hit = thumbs.object(forKey: key as NSString) { return hit }
+        let cache = thumbCache(maxPixels)
+        if let hit = cache.object(forKey: key as NSString) { return hit }
         guard !fileThumbFailed.contains(key), let url = imageFile(item) else { return nil }
         guard let img = Self.downsample(url, maxPixels: maxPixels) else { fileThumbFailed.insert(key); return nil }
-        thumbs.setObject(img, forKey: key as NSString, cost: Int(img.size.width * img.size.height) * 4)
+        cache.setObject(img, forKey: key as NSString, cost: Int(img.size.width * img.size.height) * 4)
         return img
     }
 
@@ -491,6 +533,7 @@ final class AppModel: ObservableObject {
         // Keep selected records for explicitly configured global copy, and keep draft state.
         items = selectedItems
         thumbs.removeAllObjects()
+        largeThumbs.removeAllObjects()
         iconCache.removeAll()
     }
 
@@ -703,7 +746,7 @@ final class AppModel: ObservableObject {
     func clearHistory() {
         mutate {
             try store.clear(keepPinned: true)
-            thumbs.removeAllObjects(); selection = []
+            thumbs.removeAllObjects(); largeThumbs.removeAllObjects(); selection = []
         }
     }
 
@@ -766,12 +809,15 @@ final class AppModel: ObservableObject {
 
     // MARK: - 图
 
+    private func thumbCache(_ maxPixels: Int) -> NSCache<NSString, NSImage> { maxPixels > 512 ? largeThumbs : thumbs }
+
     func thumbnail(_ item: ClipItem, maxPixels: Int = 512) -> NSImage? {
         guard item.kind == .image else { return nil }
         let key = "\(item.id)-\(maxPixels)" as NSString
-        if let hit = thumbs.object(forKey: key) { return hit }
+        let cache = thumbCache(maxPixels)
+        if let hit = cache.object(forKey: key) { return hit }
         guard let url = store.blobURL(item), let img = Self.downsample(url, maxPixels: maxPixels) else { return nil }
-        thumbs.setObject(img, forKey: key, cost: Int(img.size.width * img.size.height) * 4)
+        cache.setObject(img, forKey: key, cost: Int(img.size.width * img.size.height) * 4)
         return img
     }
 

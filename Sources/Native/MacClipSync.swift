@@ -142,10 +142,13 @@ final class MacClipSync: ObservableObject {
     private func receive() {
         guard library.ready, !importing else { return }
         importing = true; defer { importing = false }
+        var received = 0
         do {
-            for item in try library.list(limit: 500) {
+            let archived = try library.list(limit: 500)
+            let known = try model.store.existingMetaKeys(archived.map { "cloudReceived.\(markerScope).\($0.id)" })
+            for item in archived {
                 let marker = "cloudReceived.\(markerScope).\(item.id)"
-                if try model.store.meta(marker) != nil { continue }
+                if known.contains(marker) { continue }
                 let image = item.kind == "image" ? try library.imageData(item) : nil
                 var width = 0, height = 0
                 if let image, let source = CGImageSourceCreateWithData(image as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
@@ -157,11 +160,12 @@ final class MacClipSync: ObservableObject {
                     text: image == nil ? item.text : "图片 \(width)×\(height)", imagePNG: image, width: width, height: height,
                     appName: "Clip iCloud", appBundle: "cyou.tianli.clipmobile", title: item.title)
                 let imported = try model.store.ingest(capture, at: item.date)
+                received += 1
                 if item.favorite { try model.store.setPinned(imported.id, true) }
                 try model.store.setMeta(marker, String(imported.id))
             }
-            model.reload()
         } catch { status = "接收未完成：\(error.localizedDescription)" }
+        if received > 0 { model.reload() }
     }
 }
 

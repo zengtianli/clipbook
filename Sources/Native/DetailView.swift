@@ -116,7 +116,7 @@ struct DetailPane: View {
         case .richText where !model.draft(for: item).rich:
             VStack(alignment: .leading, spacing: 6) {
                 ScrollView {
-                    if let a = model.richText(item) {
+                    if let a = model.detailRichText {
                         Text(AttributedString(a)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                     } else {
                         Text(item.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
