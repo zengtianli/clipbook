@@ -761,6 +761,22 @@
         }
       }
     },
+    "iCloud 归档已暂停，会自动重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud archive is paused; Clip will retry automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 归档已暂停，会自动重试"
+          }
+        }
+      }
+    },
     "iCloud 登录状态改变，已暂停同步；本地记录保留。": {
       "localizations": {
         "en": {

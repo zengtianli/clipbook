@@ -646,6 +646,18 @@ enum CLISelfTest {
             let pushDry = clip("cloud", "push", "--dry-run", "--json")
             check(pushDry.code == 0 && pushDry.json["would_send"] as? Int == pending && pending > 0 && clip("cloud", "push", "--yes", "--json").json["requested"] as? Bool == true,
                   "cloud push --dry-run 报告待归档条数（MacClipSync 同一标记规则）；--yes 请 App 补充最近历史")
+            func reportCloud(_ on: Bool) {
+                ClipRuntimeState(pid: 99999, updatedAt: Date(), accessibilityTrusted: false, shortcuts: [:],
+                                 cloud: .init(syncStatus: "自检", archiveStatus: "自检", error: nil, busy: false, enabled: on)).write(home: home)
+            }
+            reportCloud(false)
+            let pausedPush = clip("cloud", "push", "--yes", "--json"), pausedOn = clip("cloud", "on", "--yes", "--json")
+            reportCloud(true)
+            let activePush = clip("cloud", "push", "--yes", "--json"), activeOn = clip("cloud", "on", "--yes", "--json")
+            check(pausedPush.code == 1 && pausedPush.json["error"] as? String == "icloud_paused" && pausedOn.json["requested"] as? Bool == true
+                  && activePush.json["requested"] as? Bool == true && activeOn.json["requested"] as? Bool == false,
+                  "开关开着但 App 没连上 iCloud：push 退出 1、icloud_paused，on 请 App 立即再试；连上后 push 照发、on 无变化")
+            try? FileManager.default.removeItem(at: ClipRuntimeState.url(home: home))
             defaults.removeObject(forKey: "cloudEnabled")
             appPIDs = []
 

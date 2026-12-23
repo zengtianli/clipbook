@@ -31,6 +31,7 @@ final class MacClipSync: ObservableObject {
         markerScope = Self.markerScope
         library = ClipLibrary(home: Self.archiveHome(store: model.store.home), preferences: AppPreferences.defaults,
                               cloudAccountKey: Self.accountKey)
+        library.onCloudResumed = { [weak self] in Task { await self?.opened() } }
     }
 
     /// Per-record archive marker. A capture is exported once; edits with a new content hash form a new archive item.
@@ -50,13 +51,16 @@ final class MacClipSync: ObservableObject {
         Task {
             await library.start()
             observeChanges()
-            if library.cloudEnabled {
-                NSApplication.shared.registerForRemoteNotifications()
-                // Also catch up copies made while the archive was opening or on a previous failed start.
-                await sendRecent()
-            }
+            if library.cloudEnabled { await opened() }
             receive()
         }
+    }
+    /// The archive is on now: at launch, by the switch, or when the library's own retry reached iCloud again.
+    private func opened() async {
+        NSApplication.shared.registerForRemoteNotifications()
+        observeChanges()
+        // Also catch up copies made while the archive was opening or on a previous failed start.
+        await sendRecent()
     }
     private func observeChanges() {
         guard subscription == nil else { return }
@@ -67,11 +71,7 @@ final class MacClipSync: ObservableObject {
     func enable(_ value: Bool) async {
         if !library.ready { await library.start(localOnly: true) }
         await library.setCloudEnabled(value)
-        if value && library.cloudEnabled {
-            NSApplication.shared.registerForRemoteNotifications()
-            observeChanges()
-            await sendRecent()
-        }
+        if value && library.cloudEnabled { await opened() }
     }
     func captured(_ item: ClipItem) {
         guard library.ready, library.cloudEnabled, !importing else { return }
@@ -200,7 +200,7 @@ struct ClipCloudSettings: View {
     var body: some View {
         Form {
             Section("iPhone / iPad") {
-                Toggle("iCloud 历史归档", isOn: Binding(get: { library.cloudEnabled }, set: { enabled in Task { await sync.enable(enabled) } }))
+                Toggle("iCloud 历史归档", isOn: Binding(get: { library.cloudEnabled || library.cloudWaiting }, set: { enabled in Task { await sync.enable(enabled) } }))
                     .accessibilityIdentifier("clipCloudSync")
                 Text(L10n.display(library.syncStatus)).foregroundStyle(.secondary)
                 Text("首次开启整理最近 500 条，随后记录的新内容自动加入。文本、链接、图片可在 iOS Clip 取用；文件路径不上传，富文本按纯文本归档。")

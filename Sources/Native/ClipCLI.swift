@@ -599,12 +599,12 @@ enum ClipCLI {
                    clip cloud favorite|unfavorite <key> [--wait <秒>] [--dry-run] [--json]
                    clip cloud delete <key> --yes [--wait <秒>] [--dry-run] [--json]
             status：iCloud 历史归档开关、是否已绑定账户（只给是否）、归档标记计数、最近 500 条里待归档条数、来自 iPhone 的记录数、本机归档缓存统计。
-            status 读的是这台 Mac 的开关与归档缓存；live 是运行中的 Clip 报告的同步状态文字、整理状态与错误（Clip 未运行或还没打开归档时为 null，live_status 写明原因）。手机那一侧的开关与状态读不到。
+            status 读的是这台 Mac 的开关与归档缓存；live 是运行中的 Clip 报告的同步状态文字、整理状态、错误，以及此刻是否真的连上（live.enabled）（Clip 未运行或还没打开归档时为 null，live_status 写明原因）。手机那一侧的开关与状态读不到。
             list：本机归档缓存里 iPhone/iPad 可见的历史。只读打开，列表规则就是手机端 ClipLibrary.list（同一份代码：每个内容取最新一行、删除标记隐藏、新的在上），新鲜度取决于 App 上次同步。
                   JSON 每条带 local_id：Mac 库里对应的记录 id（没有或已清理为 null），可接 clip copy / clip show。
             show：手机详情页的内容——全文、标题、来源、日期、是否收藏；图片给出字节数，-o <file> 导出原图（已存在要 --force）。key 可只给前缀（唯一即可）。只读。
-            push：请运行中的 Clip 执行 设置 → iCloud「补充最近历史」（归档未开时退出码 2）。
-            on / off：请运行中的 Clip 拨动「iCloud 历史归档」开关（App 做账户检查）。
+            push：请运行中的 Clip 执行 设置 → iCloud「补充最近历史」（归档未开时退出码 2；开着但还没连上 iCloud 时退出码 1、icloud_paused）。
+            on / off：请运行中的 Clip 拨动「iCloud 历史归档」开关（App 做账户检查）。开着但还没连上时，on 请它立即再试。
             push/on/off 会上传或停止同步你的 iCloud：必须 --yes；--dry-run 只报告；Clip 未运行时退出码 4；结果用 cloud status 回读。
             favorite / unfavorite / delete：iPhone / iPad 上的「收藏」「取消收藏」「删除」，改的是同一份同步历史（cloud list 列出的那些；key 可只给唯一前缀）。
                   命令自己不打开同步库：把请求交给运行中的 Clip，由它调用手机端同一个 ClipLibrary.mutate，等它回应（最多 --wait 秒，默认 10，1–120），
@@ -1943,7 +1943,7 @@ enum ClipCLI {
             if let archive, let state = archive.cloud {
                 body["live_status"] = state.syncStatus
                 body["live"] = ["sync_status": state.syncStatus, "archive_status": state.archiveStatus, "error": state.error as Any? ?? NSNull(),
-                                "busy": state.busy, "as_of": iso(archive.updatedAt)]
+                                "busy": state.busy, "enabled": state.enabled.map { $0 as Any } ?? NSNull(), "as_of": iso(archive.updatedAt)]
             } else {
                 body["live_status"] = pids.isEmpty ? "Clip 未运行，没有同步在进行" : "运行中的 Clip 还没打开 iCloud 归档（归档未开启，或还没报告）"
                 body["live"] = NSNull()
@@ -2130,16 +2130,22 @@ enum ClipCLI {
         guard ProductIdentity.cloudSupported else { throw Failure(exit: .needsApp, code: "unsupported_edition", message: "本地版不含 iCloud 归档") }
         let enabled = c.defaults.bool(forKey: "cloudEnabled")
         let pids = c.runningApp()
-        var body: [String: Any] = ["action": sub, "icloud_enabled": enabled, "app_running": !pids.isEmpty, "check_with": "clip cloud status"]
+        // The switch is on but the running Clip has not reached iCloud (it retries by itself): `on` asks it to try now,
+        // `push` would send nothing.
+        let live = ClipRuntimeState.read(home: c.home).flatMap { pids.contains($0.pid) ? $0.cloud?.enabled : nil }
+        let paused = enabled && live == false
+        var body: [String: Any] = ["action": sub, "icloud_enabled": enabled, "icloud_active": live.map { $0 as Any } ?? NSNull(),
+                                   "app_running": !pids.isEmpty, "check_with": "clip cloud status"]
         if sub == "push" {
             guard enabled else { throw Failure.invalid("iCloud 历史归档未开启（先 clip cloud on --yes，或在 App 的 设置 → iCloud 里打开）") }
             if FileManager.default.fileExists(atPath: ClipStore.databaseURL(home: c.home).path) { body["would_send"] = try pendingArchive(try readStore(c)) }
         }
+        let pausedPush = "iCloud 历史归档开着，但 Clip 还没连上 iCloud，现在补充不会上传。Clip 会自动重试；要立即再试用 clip cloud on --yes，原因看 clip cloud status --json 的 live"
         let target = sub == "on"
-        let noop = sub != "push" && enabled == target
+        let noop = sub != "push" && enabled == target && !(target && paused)
         if p.has("dry-run") {
-            body["dry_run"] = true; body["would_change"] = !noop
-            if p.json { emitJSON(c, body) } else { c.out(noop ? "iCloud 历史归档已是\(target ? "开" : "关")，不会发请求" : "将请 Clip \(sub == "push" ? "补充最近历史（\(body["would_send"] ?? 0) 条待归档）" : (target ? "打开" : "关闭") + " iCloud 历史归档")（未执行）") }
+            body["dry_run"] = true; body["would_change"] = !noop && !(sub == "push" && paused)
+            if p.json { emitJSON(c, body) } else if sub == "push" && paused { c.out(pausedPush) } else { c.out(noop ? "iCloud 历史归档已是\(target ? "开" : "关")，不会发请求" : "将请 Clip \(sub == "push" ? "补充最近历史（\(body["would_send"] ?? 0) 条待归档）" : (target ? "打开" : "关闭") + " iCloud 历史归档")（未执行）") }
             return
         }
         if noop {
@@ -2154,6 +2160,7 @@ enum ClipCLI {
         guard !pids.isEmpty else {
             throw Failure(exit: .needsApp, code: "app_not_running", message: "iCloud 由运行中的 Clip 同步：请先打开 Clip 再重试")
         }
+        if sub == "push" && paused { throw Failure(exit: .failure, code: "icloud_paused", message: pausedPush) }
         let name = sub == "push" ? ClipSignal.cloudPushRequested : target ? ClipSignal.cloudEnableRequested : ClipSignal.cloudDisableRequested
         if c.notify { ClipSignal.post(name, scope: c.home.path) }
         body["requested"] = true

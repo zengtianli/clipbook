@@ -9,7 +9,9 @@ import Foundation
 /// setting, so its last reported value stays useful and carries its time.
 struct ClipRuntimeState: Codable, Equatable {
     struct Shortcut: Codable, Equatable { var keys: String; var registered: Bool; var status: String }
-    struct Cloud: Codable, Equatable { var syncStatus: String; var archiveStatus: String; var error: String?; var busy: Bool }
+    struct Cloud: Codable, Equatable { var syncStatus: String; var archiveStatus: String; var error: String?; var busy: Bool
+        /// Whether the archive is syncing now; the preference can be on while iCloud is not reached yet. nil from an older Clip.
+        var enabled: Bool? = nil }
     var pid: Int32
     var updatedAt: Date
     var accessibilityTrusted: Bool
@@ -77,7 +79,8 @@ final class ClipRuntimePublisher {
             keys[action.rawValue] = .init(keys: binding.chord.label, registered: shortcuts.isRegistered(action), status: shortcuts.status(action))
         }
         let sync = cloud()
-        let archive = sync.map { ClipRuntimeState.Cloud(syncStatus: $0.library.syncStatus, archiveStatus: $0.status, error: $0.library.error, busy: $0.busy) }
+        let archive = sync.map { ClipRuntimeState.Cloud(syncStatus: $0.library.syncStatus, archiveStatus: $0.status, error: $0.library.error, busy: $0.busy,
+                                                              enabled: $0.library.cloudEnabled) }
         var state = ClipRuntimeState(pid: ProcessInfo.processInfo.processIdentifier, updatedAt: Date(), accessibilityTrusted: trusted(),
                                      shortcuts: keys, cloud: archive)
         #if !APP_STORE
