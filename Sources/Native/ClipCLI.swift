@@ -182,7 +182,10 @@ enum ClipCLI {
         } catch let f as Failure {
             return fail(c, f, json: wantsJSON)
         } catch let e as ClipStore.StoreError {
-            if case .missing = e { return fail(c, .notFound(e.description), json: wantsJSON) }
+            switch e {
+            case .missing, .noItem: return fail(c, .notFound(e.description), json: wantsJSON)
+            default: break
+            }
             if e.isBusy { return fail(c, Failure(exit: .busy, code: "busy", message: "剪贴板库正被占用，请稍后重试：\(e)"), json: wantsJSON) }
             return fail(c, Failure(exit: .failure, code: "store", message: e.description), json: wantsJSON)
         } catch let e as DeckImporter.ImportError {

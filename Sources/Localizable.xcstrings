@@ -209,6 +209,22 @@
         }
       }
     },
+    "正文不能为空，草稿已保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text can’t be empty. Your draft was kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正文不能为空，草稿已保留。"
+          }
+        }
+      }
+    },
     "标题已变化，草稿已保留。": {
       "localizations": {
         "en": {
@@ -2469,6 +2485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已另存为新条目"
+          }
+        }
+      }
+    },
+    "已有相同记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有相同记录"
           }
         }
       }

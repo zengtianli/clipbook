@@ -137,6 +137,65 @@ enum GestureSelfTest {
             check(try (try store.item(id: rich.id))?.kind == .richText && model.drafts[rich.id]?.text == "暂存的富文本",
                   "换卡保留富文本草稿，库中原样式不变")
 
+            // 右栏有没保存的修改时：转换、另存、清空、删除，以及只改标题
+            func editing(_ capture: Capture) throws -> ClipItem {
+                let it = try store.ingest(capture)
+                model.reload(); model.click(it.id, modifiers: [])
+                return it
+            }
+            func words(_ text: String) -> Capture { Capture(kind: .text, text: text, appName: "Test", appBundle: "test") }
+            let board = NSPasteboard(name: .init("clip-gesture-\(UUID().uuidString)"))
+            defer { board.releaseGlobally() }
+            let transformed = try editing(words("alpha body"))
+            model.changeDraft(transformed) { $0.text = "alpha edited"; $0.title = "转换时的标题" }
+            model.apply(.upper, to: transformed, pasteboard: board)
+            let afterTransform = try store.item(id: transformed.id)
+            check(afterTransform?.text == "ALPHA EDITED" && afterTransform?.title == "转换时的标题"
+                  && board.string(forType: .string) == "ALPHA EDITED" && model.drafts[transformed.id] == nil,
+                  "转换的是眼前没保存的正文，标题一并保存，草稿清掉")
+            let undone = model.undoLast(), afterUndo = try store.item(id: transformed.id)
+            check(undone && afterUndo?.text == "alpha body" && afterUndo?.title == "" && model.drafts[transformed.id]?.text == "alpha edited"
+                  && model.drafts[transformed.id]?.title == "转换时的标题", "撤销转换：库里回到转换前，没保存的修改回到编辑框")
+
+            let kept = try editing(words("另存前的原文"))
+            model.changeDraft(kept) { $0.text = "另存出来的正文"; $0.title = "另存的标题" }
+            model.saveAsNew(from: kept)
+            let savedID = model.selection.first ?? -1
+            let saved = try store.item(id: savedID)
+            check(savedID != kept.id && saved?.text == "另存出来的正文" && saved?.title == "另存的标题"
+                  && model.drafts[kept.id] == nil && model.notice == "已另存为新条目", "另存带上改过的标题，原条目不再挂草稿")
+            try store.updateText(savedID, text: "另存后又改了")
+            model.click(kept.id, modifiers: []); model.click(link.id, modifiers: [])
+            check(try store.item(id: kept.id)?.text == "另存前的原文", "另存后改了新条目，再经过原条目，原文不变")
+            model.click(kept.id, modifiers: [])
+            model.changeDraft(kept) { $0.title = "只改了标题" }
+            let beforeSame = try store.count()
+            model.saveAsNew(from: kept)
+            check(try store.count() == beforeSame && model.notice == "已有相同记录" && model.drafts[kept.id]?.title == "只改了标题",
+                  "只改标题点另存：没有新记录就不说另存了")
+
+            let full = try editing(words("不能被清空的正文"))
+            model.changeDraft(full) { $0.text = " \n" }
+            model.click(link.id, modifiers: [])
+            check(try store.item(id: full.id)?.text == full.text && model.drafts[full.id]?.text == " \n"
+                  && model.notice?.contains("正文不能为空") == true && !model.saveDraft(for: full.id), "清空正文后换卡或保存：不写空内容，草稿留着")
+
+            let removed = try editing(words("带草稿删掉的正文"))
+            model.changeDraft(removed) { $0.text = "删之前改的" }
+            model.notice = nil
+            model.delete([removed.id])
+            check(model.notice == nil && model.undoLast() && model.drafts[removed.id]?.text == "删之前改的", "删掉带草稿的记录不报保存失败，撤销后草稿还在")
+
+            let named = try editing(ClipRules.imageCapture(png(9, 4), appName: "CleanShot", appBundle: "c")!)
+            model.changeDraft(named) { $0.title = "截图的名字" }
+            model.click(link.id, modifiers: [])
+            let styled = try editing(Capture(kind: .richText, text: "只改标题的富文本", rtf: Data("{\\rtf1 title}".utf8), appName: "Test", appBundle: "test"))
+            model.changeDraft(styled) { $0.title = "富文本的名字" }
+            model.click(link.id, modifiers: [])
+            let afterStyled = try store.item(id: styled.id)
+            check(try store.item(id: named.id)?.title == "截图的名字" && model.drafts[named.id] == nil
+                  && afterStyled?.title == "富文本的名字" && afterStyled?.kind == .richText, "图片和富文本只改标题，换卡时自动保存")
+
             // 废纸篓：收藏夹跟着回来；删后又复制同样内容的并进那一条；启动时清空，文件没人用了才删
             try store.add([text.id], to: folder.id); try store.setPinned(text.id, true)
             try store.moveToTrash([text.id])

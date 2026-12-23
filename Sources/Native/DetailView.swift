@@ -172,7 +172,7 @@ struct DetailPane: View {
                 Button("保存") { model.saveDraft(for: item.id) }
                     .accessibilityIdentifier("save")
                     .disabled(model.drafts[item.id] == nil)
-                Button("另存") { model.saveAsNew(from: item, text: draft) }.accessibilityIdentifier("saveAsNew").help("保留原条目，把当前内容另存成一条新的").disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("另存") { model.saveAsNew(from: item) }.accessibilityIdentifier("saveAsNew").help("保留原条目，把当前内容另存成一条新的").disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             if item.kind == .image { Button("导出…") { model.exportImage(item) } }
             if item.kind == .file { Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting(item.filePaths.map { URL(fileURLWithPath: $0) }) } }

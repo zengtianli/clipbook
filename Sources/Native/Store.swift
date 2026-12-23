@@ -8,12 +8,13 @@ import SQLite3
 /// 留存：非置顶、不在收藏夹的条目超过 `maxItems` 或超过 `retentionDays` 时淘汰，blob 一起删。
 final class ClipStore {
     enum StoreError: Error, CustomStringConvertible {
-        case open(String), sql(String), missing(String)
+        case open(String), sql(String), missing(String), noItem(Int64)
         var description: String {
             switch self {
             case .open(let m): return "打不开数据库：\(m)"
             case .sql(let m):  return "SQL 失败：\(m)"
             case .missing(let m): return "还没有剪贴板库：\(m)"
+            case .noItem(let id): return "条目 \(id) 不存在"
             }
         }
         /// SQLITE_BUSY / SQLITE_LOCKED after the busy timeout: another process (the app) holds the write lock.
@@ -241,7 +242,7 @@ final class ClipStore {
 
     /// `updateText` 写库的部分，在事务里调用。返回原来的 RTF 文件名：本条不再引用、事务提交之后才能删。
     private func replaceText(_ id: Int64, text: String) throws -> String? {
-        guard let old = try item(id: id) else { throw StoreError.sql("条目 \(id) 不存在") }
+        guard let old = try item(id: id) else { throw StoreError.noItem(id) }
         let newKind: ClipItem.Kind = old.kind.isTextFamily || old.kind == .richText ? Classifier.kind(of: text) : old.kind
         let hash = Self.hash(of: Capture(kind: newKind, text: text, appName: "", appBundle: ""))
         let dup = try first("SELECT \(Self.columns) FROM items WHERE hash = ? AND id != ?", [hash, id])
@@ -436,7 +437,7 @@ final class ClipStore {
     /// The Undo operation must never delete a pre-existing clip or an item evicted by trimming.
     func mergeForUndo(_ ids: [Int64]) throws -> (item: ClipItem, created: Bool) {
         let parts = try ids.map { id in
-            guard let item = try item(id: id) else { throw StoreError.missing("条目 \(id)") }
+            guard let item = try item(id: id) else { throw StoreError.noItem(id) }
             return item
         }
         if let refusal = ClipRules.mergeRefusal(parts) { throw StoreError.sql(refusal) }
@@ -459,7 +460,8 @@ final class ClipStore {
     }
 
     /// 撤销「转换」：正文、类型放回转换前，富文本连 RTF 一起写回。转换后又改过的不动；期间又复制了同样内容的，与保存同一条规则：并进这一条。
-    func undoTransform(_ original: ClipItem, rtf: Data?, result: ClipItem) throws {
+    /// `restoringTitle`：标题也是随转换一起改的，之后没再改过就一起放回。
+    func undoTransform(_ original: ClipItem, rtf: Data?, result: ClipItem, restoringTitle: Bool = false) throws {
         try writeTransaction {
             guard let current = try item(id: original.id), current.kind == result.kind, current.text == result.text else {
                 throw StoreError.sql(String(localized: "转换结果已改动，保留该条记录。"))
@@ -473,17 +475,21 @@ final class ClipStore {
                 rtfName = "\(hash.prefix(24)).rtf"
                 try rtf.write(to: blobDir.appendingPathComponent(rtfName!), options: .atomic)
             }
-            try run("UPDATE items SET kind = ?, text = ?, rtf = ?, hash = ?, bytes = ?, pinned = ?, extra = ? WHERE id = ?",
+            try run("UPDATE items SET kind = ?, text = ?, rtf = ?, hash = ?, bytes = ?, pinned = ?, title = ?, extra = ? WHERE id = ?",
                     [original.kind.rawValue, original.text, rtfName as Any, hash, original.text.utf8.count,
-                     (current.pinned || dup?.pinned == true) ? 1 : 0, original.extra, original.id])
+                     (current.pinned || dup?.pinned == true) ? 1 : 0,
+                     restoringTitle && current.title == result.title ? original.title : current.title, original.extra, original.id])
         }
     }
 
     func saveDraft(_ original: ClipItem, text: String?, title: String?, automatically: Bool) throws {
         let oldRTF = try writeTransaction { () -> String? in
             var oldRTF: String?
-            guard let current = try item(id: original.id) else { throw StoreError.missing("条目 \(original.id)") }
+            guard let current = try item(id: original.id) else { throw StoreError.noItem(original.id) }
             if let text {
+                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw ClipRules.ActionError.invalid("正文不能为空，草稿已保留。")
+                }
                 if automatically {
                     let target = Capture(kind: Classifier.kind(of: text), text: text, appName: "", appBundle: "")
                     guard current.kind == original.kind, current.text == original.text,

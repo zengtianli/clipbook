@@ -203,20 +203,29 @@ final class AppModel: ObservableObject {
 
     private func ingest(_ cap: Capture) {
         do {
-            let it = try store.ingest(cap)
-            if ProductIdentity.cloudSupported && AppPreferences.defaults.bool(forKey: "cloudEnabled") { cloud.captured(it) }
+            recorded(try store.ingest(cap))
             reload()
-            if it.kind == .image { readImages() }
-            if it.kind == .link, it.extra.isEmpty, settings.fetchLinkTitles {
-                Task { [weak self] in
-                    guard let title = await LinkTitle.fetch(it.text) else { return }
-                    try? self?.store.setLinkTitle(it.id, title, url: it.text)
-                    self?.reload()
-                }
-            }
         } catch {
             notice = "记录失败：\(error)"
         }
+    }
+
+    /// 新记下一条之后的事，复制和拖入共用：归档、认图里的字、抓链接标题。
+    private func recorded(_ it: ClipItem) {
+        archive(it)
+        if it.kind == .image { readImages() }
+        if it.kind == .link, it.extra.isEmpty, settings.fetchLinkTitles {
+            Task { [weak self] in
+                guard let title = await LinkTitle.fetch(it.text) else { return }
+                try? self?.store.setLinkTitle(it.id, title, url: it.text)
+                self?.reload()
+            }
+        }
+    }
+
+    /// iCloud 历史归档开着就把这条加进去；窗口里保存、另存、转换、合并出来的新内容也走这里。
+    private func archive(_ it: ClipItem) {
+        if ProductIdentity.cloudSupported && AppPreferences.defaults.bool(forKey: "cloudEnabled") { cloud.captured(it) }
     }
 
     /// `counts: false`：只是换了搜索词或翻页，库没变，左栏的计数不重算。
@@ -523,7 +532,7 @@ final class AppModel: ObservableObject {
         }
         do {
             let it = try store.ingest(cap)
-            if ProductIdentity.cloudSupported && AppPreferences.defaults.bool(forKey: "cloudEnabled") { cloud.captured(it) }
+            recorded(it)
             reload()
             selection = [it.id]; keyboardID = it.id
             notice = "已记下拖进来的\(L10n.display(it.kind.label))"
@@ -726,41 +735,69 @@ final class AppModel: ObservableObject {
     @discardableResult
     func saveDraft(for id: Int64, automatically: Bool = false) -> Bool {
         guard let draft = drafts[id] else { return false }
-        if automatically && (!draft.original.kind.isTextFamily || draft.rich) { return false }
+        // 富文本正文存了会丢样式，不自动存；只改标题的（图片、文件、富文本也一样）照存。
+        if automatically && (draft.rich || (!draft.original.kind.isTextFamily && draft.text != draft.original.text)) { return false }
         let text = draft.rich || draft.text != draft.original.text ? draft.text : nil
         let title = draft.title == draft.original.title ? nil : draft.title
         do {
+            // 刚删掉的那条：没什么可存，草稿留着，撤销删除后还在。
+            if automatically, try store.item(id: id) == nil { return false }
             try store.saveDraft(draft.original, text: text, title: title, automatically: automatically)
             drafts[id] = nil
             persistDrafts()
+            if text != nil, let it = try? store.item(id: id) { archive(it) }
             notice = "已保存"
             if !automatically { reload() }
             return true
         } catch { notice = "保存失败：\(error)"; return false }
     }
 
-    func saveAsNew(from item: ClipItem, text: String) {
+    /// 眼前的正文和标题另记一条；原条目不动，它的草稿随之清掉（留着会在下次离开时盖掉原文）。
+    func saveAsNew(from item: ClipItem) {
+        let draft = draft(for: item)
+        var capture = ClipRules.saveAsNew(from: item, text: draft.text)
+        capture.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            let it = try store.ingest(ClipRules.saveAsNew(from: item, text: text))
+            let same = try store.existing(capture)
+            if same?.id == item.id { notice = "已有相同记录"; return }
+            var it = try store.ingest(capture)
+            if same != nil, draft.title != draft.original.title, !capture.title.isEmpty {
+                try store.setTitle(it.id, capture.title)
+                it = try store.item(id: it.id) ?? it
+            }
+            drafts[item.id] = nil
+            persistDrafts()
+            archive(it)
             reload()
             selection = [it.id]
-            notice = "已另存为新条目"
+            notice = same == nil ? "已另存为新条目" : "已有相同记录"
         } catch { notice = "另存失败：\(error)" }
     }
 
-    func apply(_ t: Transform, to item: ClipItem) {
-        if let refusal = t.refusal(item.text) { notice = refusal; return }
-        let out = t.apply(item.text)
-        let rtf = store.rtfURL(item).flatMap { try? Data(contentsOf: $0) }
+    /// 转换编辑框里眼前的正文（含没保存的修改），连同改过的标题一起保存。撤销时库里和编辑框都回到转换前。
+    func apply(_ t: Transform, to item: ClipItem, pasteboard: NSPasteboard = ProductIdentity.pasteboard) {
+        let edited = drafts[item.id], draft = draft(for: item)
+        if let refusal = t.refusal(draft.text) { notice = refusal; return }
+        let title = draft.title == draft.original.title ? nil : draft.title
         do {
-            let it = try store.updateText(item.id, text: out)
-            if it != item {
-                pushUndo(t.label) { [weak self] in try self?.store.undoTransform(item, rtf: rtf, result: it) }
+            guard let before = try store.item(id: item.id) else { throw ClipStore.StoreError.noItem(item.id) }
+            let rtf = store.rtfURL(before).flatMap { try? Data(contentsOf: $0) }
+            try store.saveDraft(draft.original, text: t.apply(draft.text), title: title, automatically: false)
+            drafts[item.id] = nil
+            persistDrafts()
+            guard let it = try store.item(id: item.id) else { throw ClipStore.StoreError.noItem(item.id) }
+            if it != before {
+                pushUndo(t.label) { [weak self] in
+                    guard let self else { return }
+                    try self.store.undoTransform(before, rtf: rtf, result: it, restoringTitle: title != nil)
+                    if let edited, self.drafts[item.id] == nil { self.drafts[item.id] = edited }
+                }
             }
-            let change = Paster.write(it, store: store)
+            archive(it)
+            let change = Paster.write(it, store: store, pasteboard: pasteboard)
             guard change >= 0 else { reload(); notice = "已保存，但复制失败"; return }
-            watcher.suppressedChangeCount = change
-            CopyFeedback.completed(success: true, enabled: settings.copySound, changeCount: change)
+            if pasteboard === NSPasteboard.general { watcher.suppressedChangeCount = change }
+            CopyFeedback.completed(success: pasteboard === NSPasteboard.general, enabled: settings.copySound, changeCount: change)
             reload()
             notice = "\(t.label)：已保存并进剪贴板"
         } catch { notice = "转换失败：\(error)" }
@@ -769,6 +806,7 @@ final class AppModel: ObservableObject {
     func merge(_ ids: [Int64]) {
         do {
             let result = try store.mergeForUndo(ids)
+            archive(result.item)
             reload()
             selection = [result.item.id]
             if result.created {
