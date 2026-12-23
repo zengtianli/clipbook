@@ -1,8 +1,8 @@
 import Foundation
 
 /// 一条剪贴板记录。类型按 PastePal 的「智能类型」分：文本 / 富文本 / 链接 / 图片 / 文件 / 代码 / 颜色。
-struct ClipItem: Identifiable, Hashable {
-    enum Kind: String, CaseIterable, Identifiable {
+struct ClipItem: Identifiable, Hashable, Codable {
+    enum Kind: String, CaseIterable, Identifiable, Codable {
         case text, richText, link, image, file, code, color
         var id: String { rawValue }
 

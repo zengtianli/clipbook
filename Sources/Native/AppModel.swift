@@ -65,7 +65,7 @@ final class AppModel: ObservableObject {
     @Published var keyboardID: Int64?
     var gridColumns = 3
     private(set) var interfaceActive = true
-    struct Draft {
+    struct Draft: Codable {
         let original: ClipItem
         var text: String
         var title: String
@@ -143,6 +143,7 @@ final class AppModel: ObservableObject {
             CopyFeedback.completed(success: true, enabled: self.settings.copySound, changeCount: count)
         }) { [weak self] cap in self?.ingest(cap) }
         applySettings()
+        restoreDrafts()
         Publishers.CombineLatest4(settings.$paused, settings.$ignoredBundles, settings.$plainTextOnly, settings.$maxItems)
             .sink { [weak self] paused, ignored, plain, maximum in
                 self?.watcher.paused = paused
@@ -532,8 +533,9 @@ final class AppModel: ObservableObject {
 
     func suspendInterface() {
         interfaceActive = false
-        // Keep selected records for explicitly configured global copy, and keep draft state.
+        // Keep selected records for explicitly configured global actions, and keep draft state.
         items = selectedItems
+        persistDrafts()
         thumbs.removeAllObjects()
         largeThumbs.removeAllObjects()
         iconCache.removeAll()
@@ -692,6 +694,35 @@ final class AppModel: ObservableObject {
         drafts[item.id] = draft.text == draft.original.text && draft.title == draft.original.title && !draft.rich ? nil : draft
     }
 
+    private var draftsURL: URL { store.home.appendingPathComponent("drafts.json") }
+
+    /// 没保存的草稿写进数据目录，下次启动接着改：收起窗口、退出（菜单、`clip quit`、更新重启、注销）时调，不弹框、不拦退出。
+    func persistDrafts() {
+        do {
+            // 已删的条目下次启动不恢复，不把它的原文留在文件里。
+            let kept = drafts.values.filter { draft in do { return try store.item(id: draft.original.id) != nil } catch { return true } }
+            if !kept.isEmpty {
+                try JSONEncoder().encode(kept).write(to: draftsURL, options: .atomic)
+            } else if FileManager.default.fileExists(atPath: draftsURL.path) {
+                try FileManager.default.removeItem(at: draftsURL)
+            }
+        } catch { clipLog.error("drafts not written: \(error.localizedDescription, privacy: .public)") }
+    }
+
+    /// 条目已经不在库里的草稿不恢复；条目在退出期间变了的照样恢复，自动保存自会核对原文（`ClipStore.saveDraft`）。
+    private func restoreDrafts() {
+        guard let data = try? Data(contentsOf: draftsURL) else { return }
+        do {
+            for draft in try JSONDecoder().decode([Draft].self, from: data) {
+                if try store.item(id: draft.original.id) != nil { drafts[draft.original.id] = draft }
+            }
+        } catch {
+            // 读不懂的留底，不让下一次写盘盖掉。
+            try? FileManager.default.moveItem(at: draftsURL, to: draftsURL.appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970))"))
+            clipLog.error("drafts not restored: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     @discardableResult
     func saveDraft(for id: Int64, automatically: Bool = false) -> Bool {
         guard let draft = drafts[id] else { return false }
@@ -701,6 +732,7 @@ final class AppModel: ObservableObject {
         do {
             try store.saveDraft(draft.original, text: text, title: title, automatically: automatically)
             drafts[id] = nil
+            persistDrafts()
             notice = "已保存"
             if !automatically { reload() }
             return true

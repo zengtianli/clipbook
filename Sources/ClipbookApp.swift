@@ -429,7 +429,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard window != nil else { pendingActions.append(action); return }
         let model = AppModel.shared!
         if globally && action == .copy { model.copySelection(); return }
-        if globally && ![ClipAction.toggleWindow, .settings, .pause, .quit].contains(action) { showWindow() }
+        // 全局动作用的是收起前保留的选择：粘贴不必开窗；要开窗的也不重选最新一条（只有搜索照常重选）。
+        if globally && ![ClipAction.toggleWindow, .settings, .pause, .quit, .paste].contains(action) {
+            showWindow(keepingSelection: action != .search)
+        }
         switch action {
         case .toggleWindow: toggleWindow()
         case .settings: showSettings()
@@ -439,7 +442,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case .closeWindow: NSApp.keyWindow?.performClose(nil)
         case .quit: NSApp.terminate(nil)
         default:
-            guard NSApp.keyWindow === window else { return }
+            // 在别的 App 里按全局键时，刚请出来的窗口还没成为钥匙窗口，不能拿它当条件；弹着面板时仍不执行。
+            guard globally ? window.attachedSheet == nil : NSApp.keyWindow === window else { return }
             switch action {
             case .paste: _ = model.pasteSelection()
             case .pin: if let item = model.detail { model.togglePin(item) }
@@ -458,6 +462,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         shortcuts.suspend()
+        AppModel.shared.persistDrafts()
         try? FileManager.default.removeItem(at: Paster.dragDirectory)
         if let home = Boot.laneHome {
             try? FileManager.default.removeItem(at: home)
@@ -490,17 +495,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.center()
     }
 
-    private func installInterface() {
+    private func installInterface(keepingSelection: Bool = false) {
         guard window.contentView == nil else { return }
         AppModel.shared.resumeInterface()
-        AppModel.shared.selectOnOpen()
+        if !keepingSelection { AppModel.shared.selectOnOpen() }
         window.contentView = NSHostingView(rootView: MainView(model: AppModel.shared, hideWindow: { [weak self] in self?.hideWindow() }))
         AppModel.shared.hideWindowHandler = { [weak self] in self?.hideWindow() }
     }
 
-    func showWindow() {
+    func showWindow(keepingSelection: Bool = false) {
         AppModel.shared.updateAccessibility()
-        installInterface()
+        installInterface(keepingSelection: keepingSelection)
         if LaneSignal.quiet { return }
         if ProductIdentity.backgroundPreview {
             window.orderBack(nil)

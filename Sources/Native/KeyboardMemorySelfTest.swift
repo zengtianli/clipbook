@@ -62,6 +62,26 @@ enum KeyboardMemorySelfTest {
             check(window.contentView == nil && !model.interfaceActive, "关主窗后 HostingView 释放且查询暂停")
             _ = delegate.prepareOpenWindow(); window.displayIfNeeded(); settle()
             check(model.selection == [newest] && model.drafts[visible.id]?.text == "Unsaved keyboard draft", "重新开窗恢复最新选择和同条草稿")
+            let kept = Array(try store.list().filter { !$0.pinned }.suffix(2))
+            model.selection = Set(kept.map(\.id))
+            delegate.hideWindow(); settle()
+            ProductIdentity.pasteboard.clearContents()
+            delegate.perform(.paste, globally: true)
+            let pasted = ProductIdentity.pasteboard.string(forType: .string) ?? ""
+            check(kept.count == 2 && kept.allSatisfy { pasted.contains($0.text) } && window.contentView == nil,
+                  "窗口收起时全局粘贴用保留的选择，不开窗")
+            // Registration domain: this process only, never saved. Keeps the window the action opens off the screen.
+            UserDefaults.standard.register(defaults: ["lane_quiet": true])
+            delegate.perform(.delete, globally: true); settle()
+            UserDefaults.standard.register(defaults: ["lane_quiet": false])
+            let left = Set(try store.list().map(\.id))
+            check(left.isDisjoint(with: kept.map(\.id)) && left.contains(newest) && model.undoOffer?.count == 2,
+                  "窗口收起时全局删除删的是保留的选择，最新一条不动，可撤销")
+            let rest = try store.item(id: newest)!
+            model.changeDraft(rest) { $0.title = "Quit draft" }
+            delegate.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+            let relaunched = try AppModel(home: store.home, settings: AppSettings.shared)
+            check(relaunched.drafts[newest]?.title == "Quit draft", "开着窗口直接退出，重启后草稿还在")
             check(!window.isVisible && !app.isActive, "合成按键只进离屏窗口，应用未激活")
             delegate.shortcuts.suspend()
         } catch { check(false, String(describing: error)) }
@@ -99,6 +119,9 @@ enum KeyboardMemorySelfTest {
             model.changeDraft(model.items[2]) { $0.text = "unsaved"; $0.title = "draft" }
             model.suspendInterface()
             check(model.items.map(\.id) == [ids[2]] && model.drafts[ids[2]]?.text == "unsaved", "隐藏界面只保留所选记录与未保存草稿")
+            let relaunched = try AppModel(home: root, settings: model.settings)
+            check(relaunched.drafts[ids[2]]?.text == "unsaved" && relaunched.drafts[ids[2]]?.title == "draft",
+                  "收起后退出再启动，未保存草稿还在")
             _ = try model.store.ingest(Capture(kind: .text, text: "background capture", appName: "Test", appBundle: "test"))
             model.reload()
             check(model.items.count == 1, "后台数据变化不重建整页界面数据")
@@ -109,6 +132,8 @@ enum KeyboardMemorySelfTest {
             }
             model.reload()
             model.selectOnOpen()
+            let afterSave = try AppModel(home: root, settings: model.settings)
+            check(model.drafts.isEmpty && afterSave.drafts.isEmpty, "草稿保存后，下次启动不再恢复旧稿")
             let first = model.items[0]
             _ = model.gridKey(124, [.option], window: nil)
             let next = model.items[0]

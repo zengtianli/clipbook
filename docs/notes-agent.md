@@ -66,7 +66,7 @@ iOS 客户端在 `/Users/tianli/Apps/clip/ios`。容器 `iCloud.cyou.tianli.clip
 ## 硬约束 / 踩过的坑
 
 - 键盘友好是应用基本要求：网格方向键与 Shift 扩选由稳定的 `GridKeyboard.Responder` 接收，不能让会被 LazyVGrid 回收的单张卡片持有导航焦点。编辑器、侧栏沿用自身按键行为，不用全局监视器抢方向键。
-- 隐藏主窗口走 `hideWindow()`：卸载 HostingView，保留当前草稿与全局复制所需选择，暂停界面查询，恢复时重载。图片使用 ImageIO 按预览尺寸解码及有界缓存，禁止把原图当无限缓存的缩略图。
+- 隐藏主窗口走 `hideWindow()`：卸载 HostingView，保留当前草稿（同时写进数据目录 `drafts.json`，退出时也写，下次启动恢复）与全局动作所需选择，暂停界面查询，恢复时重载。图片使用 ImageIO 按预览尺寸解码及有界缓存，禁止把原图当无限缓存的缩略图。
 
 - **卡片点选走 AppKit `ClickCatcher`**（mouseDown 拿修饰键 + acceptsFirstMouse）：SwiftUI TapGesture 在窗口不在前台时第一下只激活不选中，`NSApp.currentEvent` 拿不到修饰键。
 - **macOS 14 协作式激活**：切回别的 app 必须 `NSApp.yieldActivation(to:)` + `app.activate(from: .current)`；`open clipbook://` 能否把本 app 拉到前台**不稳定**，用户配热键建议 `osascript -e 'tell application "Clip" to activate' -e 'open location "clipbook://toggle"'`（这是给用户自己的热键配置用的，agent 不用 osascript 驱动界面，走 `clip` 命令行）。
