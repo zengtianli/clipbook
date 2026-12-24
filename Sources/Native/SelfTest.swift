@@ -391,11 +391,7 @@ enum SelfTest {
         pb.releaseGlobally()
 
         print("· LinkTitle.parseTitle")
-        check(LinkTitle.parseTitle("<html><head><TITLE>\n  A &amp; B\n</TITLE></head>") == "A & B", "大小写不敏感、解实体、压空白")
-        check(LinkTitle.parseTitle("<html>no title</html>") == nil, "没有 title → nil")
-        check(LinkTitle.parseTitle("<title>A &#8211; B &#x2014; it&#39;s &amp;lt; &#1114112;</title>") == "A – B — it's &lt; &#1114112;", "数字实体；不重复解；不是字符的留着")
-        let gbkPage = Data("<title>".utf8) + Data([0xD6, 0xD0, 0xCE, 0xC4]) + Data("</title>".utf8)
-        check(LinkTitle.parseTitle(String(decoding: gbkPage, as: UTF8.self)) == nil, "GBK 页面不存乱码标题")
+        LinkTitleSelfTest.run().forEach { check($0.0, $0.1) }
 
         sweepTestPreferences()
         if failures.isEmpty { print("✅ selftest 全部通过"); return 0 }
