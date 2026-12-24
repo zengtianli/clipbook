@@ -8,6 +8,8 @@ The app/status menu includes **Configuration and updates…** for settings expor
 
 **Quick access. A lighter footprint.** A keyboard-friendly, local clipboard library.
 
+<p align="center"><img src="docs/media/demo-en.gif" width="800" alt="Clip demo: browse what you copied, search it, then edit, copy or paste"></p>
+
 [Product page and real demo](https://app-mac-clips.tianli.cyou/) · [Measured comparison and limitations](promotion/COMPARISON.md)
 
 Keys and gestures work like Finder: **Space opens Quick Look** on the selection (the original image, the file itself, the full text in large type, a link's title and address, a colour swatch; Space or Esc closes it, arrows move on; also ⌘Y and the first item of the context menu). **Return or a double-click pastes into the app you were in before Clip** (⌘C only copies). **⌫ or ⌘⌫ deletes without asking** and a bar offers Undo; ⌘Z also undoes, until Clip next starts. ⌘A selects the page, ⌘F focuses search, and ⌘S saves edits. Typing in the grid starts a search. Down selects the first match, Return pastes it, and Esc clears search. Option–Left and Option–Right change pages and keep the selection. Drag cards out to WeChat, Finder or Notes and they carry what a copy would: the original image (a file named “Image W×H.png” in Finder), the file itself, the text. Drop files, images or text onto the grid to save them, or drag selected clips to a collection in the sidebar. A clip holding one image file (copied from Photos) shows the picture. These are the keys every Mac app has, so they are on by default; custom shortcuts are still unassigned until you record them.

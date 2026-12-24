@@ -10,6 +10,8 @@
 
 原生 macOS 剪贴板库：快速取用，轻装常驻。左边筛、中间挑、右边改，全 Swift，本地存储。
 
+<p align="center"><img src="docs/media/demo-zh.gif" width="800" alt="Clip 演示：浏览复制过的内容，搜索，点开修改后再复制或粘贴"></p>
+
 设置 → iCloud 可开启独立历史归档，首次整理最近 500 条及之后的新记录，在 iPhone/iPad 的 Clip 中取用；Mac 本地清理不删除云端归档。默认关闭，不开启时不初始化云端数据库。上方实测为默认关闭同步时的占用，开启后会增加。
 
 要让 Mac 复制的内容出现在 iPhone：两端使用同一 Apple 账户并启用 iCloud Drive；Mac 打开 **设置 → iCloud → iCloud 历史归档**，iPhone Clip 打开 **设置 → iCloud 同步 → 同步 Clip 历史**。保持 Mac Clip 运行，新复制的文本、链接和图片会加入同步归档；在手机的「全部历史」查看、点开并复制，再到其他 App 粘贴。首次验证让两端都保持打开，等待同步状态更新。手机接收历史不会自动覆盖系统剪贴板；文件路径不上传，富文本按纯文本归档。App Store／TestFlight 的手机端使用 Production，Mac 构建也需要匹配的 CloudKit 环境。
