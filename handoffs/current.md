@@ -1,7 +1,16 @@
 # Clip（Mac）· 交接
-更新：2026-12-23
+更新：2026-12-25
 
 ## 现状
+
+**12-25 改了三处，源码已提交，没装机**（本机装的仍是旧包）：
+
+- 链接标题按网页声明的编码解：响应头 charset → 正文前 4 KB 的 meta（含 http-equiv）→ UTF-8；GB2312 / GBK 都按 GB18030。没多发请求，仍只取前 256 KB。用例 `Sources/Native/LinkTitleSelfTest.swift`，`bash tests/test-link-title.sh` 27 条过（旧代码 12 条红）。旧记录不会重抓标题。
+- `sop.shareable.import` 登记为不适用，原因在 project.yaml；依据固化在 `tests/test-cli.sh`（逐种试文件夹、Finder 包、GBK 名 ZIP、文本、别的 App 的 JSON），60 项过。
+- 整包还没编：01:04–01:22 六次 `./build.sh --compile-only` 都因构建槽占满、swap 快满退出 75。改过的文件在整个模块里做过类型检查，过。
+- 已排进成章原队列：`accept / gestures`，任务 `6e71080560f14aa195cde1b733d8d7e5`，会按当前源码编候选包再跑 `--selftest`。结果看 `perf/acceptance/gestures.json`，日志在 `~/Library/Application Support/app-sop/workbench/logs/`。
+
+接着做：上面那一项绿了，按本人需要装机（`./build.sh`）；红了先看日志里的 🔴 行。没有等本人定的。
 
 **12-23 15:49 已装 1.2.1 (221)**，可执行 SHA-256 `cce7bc664e42…`，和签名构建一致，回执 `build/accept/ui-improvements.json` 核对通过。同一个包装机前验过：`--selftest` 326、离屏界面 28、恢复 18、隐私 17 加静态 6；装机后运行态 54。提交只在本地，公开仓没推。2026-12-22 改了三处（Sources/Native）：
 
