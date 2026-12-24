@@ -1,262 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "复制并切回 %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy and switch to %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制并切回 %@"
-          }
-        }
-      }
-    },
-    "自动粘贴未开启。回车复制，切回后按 ⌘V。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto-paste is off. Press Return to copy, then switch back and press ⌘V."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动粘贴未开启。回车复制，切回后按 ⌘V。"
-          }
-        }
-      }
-    },
-    "自动粘贴未开启。回车复制并切回，再按 ⌘V。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto-paste is off. Press Return to copy and switch back, then press ⌘V."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动粘贴未开启。回车复制并切回，再按 ⌘V。"
-          }
-        }
-      }
-    },
-    "已复制到剪贴板，请在目标应用按 ⌘V。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copied. Press ⌘V in the destination app."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已复制到剪贴板，请在目标应用按 ⌘V。"
-          }
-        }
-      }
-    },
-    "上一页（⌥←）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous page (⌥←)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上一页（⌥←）"
-          }
-        }
-      }
-    },
-    "下一页（⌥→）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next page (⌥→)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下一页（⌥→）"
-          }
-        }
-      }
-    },
-    "复制 %lld 条": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy %lld items"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制 %lld 条"
-          }
-        }
-      }
-    },
-    "删除 %lld 条": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete %lld items"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除 %lld 条"
-          }
-        }
-      }
-    },
-    "已加入 %lld 条": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added %lld items"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已加入 %lld 条"
-          }
-        }
-      }
-    },
-    "已存在相同的合并结果": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This merged clip already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已存在相同的合并结果"
-          }
-        }
-      }
-    },
-    "转换结果已改动，保留该条记录。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The converted text has changed since; this item is kept as it is."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "转换结果已改动，保留该条记录。"
-          }
-        }
-      }
-    },
-    "合并结果已改动，保留该条记录。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The merged clip has changed and was kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "合并结果已改动，保留该条记录。"
-          }
-        }
-      }
-    },
-    "正文已变化或与已有记录重复，草稿已保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The text changed or matches another clip. Your draft was kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正文已变化或与已有记录重复，草稿已保留。"
-          }
-        }
-      }
-    },
-    "正文不能为空，草稿已保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The text can’t be empty. Your draft was kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正文不能为空，草稿已保留。"
-          }
-        }
-      }
-    },
-    "标题已变化，草稿已保留。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The title changed. Your draft was kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标题已变化，草稿已保留。"
-          }
-        }
-      }
-    },
-    "按 ⌘C 或使用网格底部的批量操作。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press ⌘C or use the actions below the grid."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按 ⌘C 或使用网格底部的批量操作。"
-          }
-        }
-      }
-    },
     "%@ · %@ · %@": {
       "localizations": {
         "en": {
@@ -745,22 +489,6 @@
         }
       }
     },
-    "iCloud 文件协调没有返回结果": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud file coordination returned no result"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 文件协调没有返回结果"
-          }
-        }
-      }
-    },
     "iCloud 归档已暂停，会自动重试": {
       "localizations": {
         "en": {
@@ -773,6 +501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud 归档已暂停，会自动重试"
+          }
+        }
+      }
+    },
+    "iCloud 文件协调没有返回结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud file coordination returned no result"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 文件协调没有返回结果"
           }
         }
       }
@@ -941,6 +685,22 @@
         }
       }
     },
+    "上一页（⌥←）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous page (⌥←)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一页（⌥←）"
+          }
+        }
+      }
+    },
     "上次导入 %@": {
       "localizations": {
         "en": {
@@ -969,6 +729,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "上移"
+          }
+        }
+      }
+    },
+    "下一页（⌥→）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next page (⌥→)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一页（⌥→）"
           }
         }
       }
@@ -1485,6 +1261,22 @@
         }
       }
     },
+    "删除 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %lld 条"
+          }
+        }
+      }
+    },
     "删除失败：%@": {
       "localizations": {
         "en": {
@@ -1945,6 +1737,22 @@
         }
       }
     },
+    "合并结果已改动，保留该条记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The merged clip has changed and was kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并结果已改动，保留该条记录。"
+          }
+        }
+      }
+    },
     "同步历史没有打开": {
       "localizations": {
         "en": {
@@ -2153,6 +1961,22 @@
         }
       }
     },
+    "复制 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy %lld items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 %lld 条"
+          }
+        }
+      }
+    },
     "复制声音": {
       "localizations": {
         "en": {
@@ -2181,6 +2005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制失败：无法写入剪贴板或原文件不可读"
+          }
+        }
+      }
+    },
+    "复制并切回 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy and switch to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制并切回 %@"
           }
         }
       }
@@ -2489,6 +2329,22 @@
         }
       }
     },
+    "已加入 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加入 %lld 条"
+          }
+        }
+      }
+    },
     "已另存为新条目": {
       "localizations": {
         "en": {
@@ -2501,22 +2357,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已另存为新条目"
-          }
-        }
-      }
-    },
-    "已有相同记录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This clip already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已有相同记录"
           }
         }
       }
@@ -2617,6 +2457,22 @@
         }
       }
     },
+    "已复制到剪贴板，请在目标应用按 ⌘V。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied. Press ⌘V in the destination app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制到剪贴板，请在目标应用按 ⌘V。"
+          }
+        }
+      }
+    },
     "已复制并切回 %@；授权「辅助功能」后才会自动粘贴": {
       "localizations": {
         "en": {
@@ -2629,6 +2485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已复制并切回 %@；授权「辅助功能」后才会自动粘贴"
+          }
+        }
+      }
+    },
+    "已存在相同的合并结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This merged clip already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存在相同的合并结果"
           }
         }
       }
@@ -2741,6 +2613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已暂停记录"
+          }
+        }
+      }
+    },
+    "已有相同记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有相同记录"
           }
         }
       }
@@ -3061,6 +2949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "拷贝"
+          }
+        }
+      }
+    },
+    "按 ⌘C 或使用网格底部的批量操作。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press ⌘C or use the actions below the grid."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 ⌘C 或使用网格底部的批量操作。"
           }
         }
       }
@@ -3497,6 +3401,22 @@
         }
       }
     },
+    "有未保存的修改": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有未保存的修改"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved changes"
+          }
+        }
+      }
+    },
     "未启用：系统拒绝注册（%@）。可重新录制或清除。": {
       "localizations": {
         "en": {
@@ -3673,6 +3593,22 @@
         }
       }
     },
+    "标题已变化，草稿已保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The title changed. Your draft was kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题已变化，草稿已保留。"
+          }
+        }
+      }
+    },
     "标题（留空用正文首行）": {
       "localizations": {
         "en": {
@@ -3733,6 +3669,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在整理…"
+          }
+        }
+      }
+    },
+    "正文不能为空，草稿已保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text can’t be empty. Your draft was kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正文不能为空，草稿已保留。"
+          }
+        }
+      }
+    },
+    "正文已变化或与已有记录重复，草稿已保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text changed or matches another clip. Your draft was kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正文已变化或与已有记录重复，草稿已保留。"
           }
         }
       }
@@ -4281,6 +4249,38 @@
         }
       }
     },
+    "自动粘贴未开启。回车复制并切回，再按 ⌘V。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-paste is off. Press Return to copy and switch back, then press ⌘V."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动粘贴未开启。回车复制并切回，再按 ⌘V。"
+          }
+        }
+      }
+    },
+    "自动粘贴未开启。回车复制，切回后按 ⌘V。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-paste is off. Press Return to copy, then switch back and press ⌘V."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动粘贴未开启。回车复制，切回后按 ⌘V。"
+          }
+        }
+      }
+    },
     "自动粘贴（辅助功能）": {
       "localizations": {
         "en": {
@@ -4597,6 +4597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "转换失败：%@"
+          }
+        }
+      }
+    },
+    "转换结果已改动，保留该条记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The converted text has changed since; this item is kept as it is."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转换结果已改动，保留该条记录。"
           }
         }
       }
