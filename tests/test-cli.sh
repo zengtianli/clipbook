@@ -167,6 +167,30 @@ code, e, _ = run("config", "import", cfg, "--json")
 code2, im, _ = run("config", "import", cfg, "--yes", "--json")
 check(code == 2 and e["error"] == "confirmation_required" and code2 == 0 and im["settings"]["maxItems"] == 800
       and os.path.isdir(os.path.join(os.environ["HOME_DIR"], "Configuration")), "config import 要 --yes；恢复导出时的值，备份留在隔离目录")
+# project.yaml 的 sop.shareable.import 写“不适用”的依据：导入只认 Clip 自己导出的配置；别人的材料进网格只记成一条文件记录，不解析。
+forms = os.path.join(work, "别人的材料"); os.makedirs(os.path.join(forms, "资料"))
+note = os.path.join(forms, "资料", "笔记.txt"); open(note, "w", encoding="utf-8").write("随手笔记\n")
+other = os.path.join(forms, "别的App.json"); open(other, "w", encoding="utf-8").write('{"version": 1, "product": "com.example.other", "values": {}}')
+finder_zip = os.path.join(forms, "Finder压的.zip")
+subprocess.run(["/usr/bin/ditto", "-c", "-k", "--keepParent", "--sequesterRsrc", os.path.join(forms, "资料"), finder_zip], check=True)
+import struct, zlib
+def gbk_zip(path):   # Windows 压缩软件的写法：文件名是 GBK 字节，不带 UTF-8 标志（zipfile 写不出来）
+    name, body = "资料/笔记.txt".encode("gbk"), "随手笔记".encode("gbk"); crc = zlib.crc32(body)
+    local = struct.pack("<4s5H3I2H", b"PK\3\4", 20, 0, 0, 0, 33, crc, len(body), len(body), len(name), 0) + name + body
+    entry = struct.pack("<4s6H3I5H2I", b"PK\1\2", 20, 20, 0, 0, 0, 33, crc, len(body), len(body), len(name), 0, 0, 0, 0, 0, 0) + name
+    open(path, "wb").write(local + entry + struct.pack("<4s4H2IH", b"PK\5\6", 0, 0, 1, 1, len(entry), len(local), 0))
+windows_zip = os.path.join(forms, "GBK名.zip"); gbk_zip(windows_zip)
+kept_settings = run("settings", "--json")[1]["settings"]
+refused = [run("config", "import", f, "--yes", "--json")[0] for f in (os.path.join(forms, "资料"), finder_zip, windows_zip, note, other)]
+check(all(code in (2, 3) for code in refused) and run("settings", "--json")[1]["settings"] == kept_settings,
+      f"config import 不收文件夹、Finder 包、GBK 名 ZIP、文本、别的 App 的 JSON，设置不变（退出码 {refused}）")
+recorded = []
+for f in (os.path.join(forms, "资料"), finder_zip, windows_zip):
+    code, made, _ = run("add", "--file", f, "--json")
+    recorded.append(code == 0 and made["kind"] == "file"
+                    and os.path.realpath(run("show", str(made["id"]), "--json")[1]["item"]["text"]) == os.path.realpath(f))
+    if code == 0: run("delete", str(made["id"]), "--yes")
+check(all(recorded), f"文件夹、Finder 包、GBK 名 ZIP 加进来（与拖进网格同一条路）各记成一条文件记录，只记路径、不解包 {recorded}")
 code, cs, _ = run("config", "status", "--json"); code2, dry, _ = run("config", "sync", "on", "--dry-run", "--json")
 check(code == 0 and cs["sync_enabled"] is False and code2 == 0 and dry["would_change"] is True and dry["dry_run"] is True
       and run("config", "sync", "on")[0] == 2, "config status 只读；config sync 没有 --yes 不发请求")
