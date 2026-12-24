@@ -23,7 +23,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             body=b'<title>bounded response</title>'
             self.wfile.write(body+b'x'*(262144-len(body)));self.wfile.flush()
-            time.sleep(3)
+            time.sleep(20)   # 远大于客户端的上限：电脑忙时慢几秒不误判，等到正文收完才返回的照样判红
             self.wfile.write(b'x'*(10485760-262144))
         except (BrokenPipeError,ConnectionResetError): pass
     def log_message(self,*args): pass
