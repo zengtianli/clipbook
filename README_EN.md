@@ -21,7 +21,7 @@ Opening the window selects the most recent unpinned clip in the current filter. 
 
 | Download | Idle memory | Idle CPU | Cold launch to window |
 |---|---|---|---|
-| **2.1 MB** (installed 3.1 MB) | **59.8 MB** | **0.05%** | **406 ms** |
+| **2.1 MB** (installed 3.1 MB) | **68.2 MB** | **0.02%** | **761 ms** |
 
 Native SwiftUI/AppKit with no third-party dependencies; history is stored with the system SQLite. Every 0.25 s it only compares the pasteboard change counter; images are decoded at preview size with a 48-image cache, and hiding the main window unloads the interface.
 
